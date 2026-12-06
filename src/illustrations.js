@@ -232,3 +232,25 @@ generalFigure=function(id){
  if(id==="eqcm-method"){const s='<rect x="95" y="106" width="450" height="96" rx="8" fill="var(--pale)" stroke="currentColor"/><path d="M95 106H545M95 202H545" stroke="var(--green)" stroke-width="10"/><path d="M95 92H545" stroke="#d18b4e" stroke-width="18"/>'+dlabel(320,153,"Quartz resonator",19)+dlabel(320,69,"Rigid coupled film",17)+dlabel(320,229,"Electrodes",14)+darr(205,170,435,170)+darr(435,185,205,185);return svgFigure("Quartz shear-mode mass sensing",s,"Conceptual rigid-film loading on a thickness-shear resonator. Liquid and viscoelastic changes may violate the Sauerbrey approximation.");}
  return generalFigureOriginal(id);
 };
+
+// Scientific notation for the new model catalog. Explicit fraction markers
+// produce native MathML fractions; other notation remains readable Unicode.
+for(const [id,title,question,equation,scope,fields,label,unit] of targetModelSpecs){
+ const pieces=equation.split(/(\{\{[^}]+\}\})/g).filter(Boolean);
+ mathSpecs[id]=mr(...pieces.map(piece=>{
+   const match=piece.match(/^\{\{([^|]+)\|([^}]+)\}\}$/);
+   return match?mf(mt(esc(match[1].trim())),mt(esc(match[2].trim()))):mt(esc(piece));
+ }));
+ symbolNotes[id]=null;
+}
+const oldSymbolTableV03=symbolTable;
+symbolTable=function(id){
+ const spec=targetModelSpecs.find(r=>r[0]===id);
+ if(!spec)return oldSymbolTableV03(id);
+ const [, , , , ,fields,label,unit]=spec;
+ const rows=fields.map(([key,name])=>{
+   const m=name.match(/^(.*?) \(([^()]*)\)$/);
+   return [key,m?m[1]:name,m?m[2]:"dimensionless or as indicated"];
+ }).concat([["Output",label,unit]]);
+ return '<div class="tablewrap symbol-table"><table><thead><tr><th>Input / output</th><th>Quantity</th><th>Unit / convention</th></tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+};

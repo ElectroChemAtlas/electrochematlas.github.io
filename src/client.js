@@ -138,7 +138,7 @@ function mountModel(m) {
     tafel: "j0",
     screening: "c",
   };
-  const field = m.fields.find(([key]) => key === sliderKeys[m.id]);
+  const field = m.fields.find(([key]) => key === (m.sweep || sliderKeys[m.id]));
   let slider;
   if (field) {
     const [key, label, value, min, max] = field;
