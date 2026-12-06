@@ -99,6 +99,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                 if i==0:
                     Path('screenshots').mkdir(exist_ok=True)
                     fig.screenshot(path=f'screenshots/characterization-{method}-{width}.png')
+                    if width==360:
+                        theme=p.locator('html').get_attribute('data-theme')
+                        p.locator('html').evaluate("el=>el.dataset.theme='dark'")
+                        assert fig.evaluate("el=>getComputedStyle(el).color")=='rgb(23, 46, 41)',method
+                        fig.screenshot(path=f'screenshots/characterization-{method}-dark-{width}.png')
+                        p.locator('html').evaluate("(el,theme)=>{if(theme===null)el.removeAttribute('data-theme');else el.setAttribute('data-theme',theme)}",theme)
         p.goto(base+'characterization/atr-seiras/');assert p.locator('math mfrac').count()>=1
         p.locator('.figure-expand').first.click();assert p.locator('.figure-expanded').count()==1
         p.keyboard.press('Escape');assert p.locator('.figure-expanded').count()==0

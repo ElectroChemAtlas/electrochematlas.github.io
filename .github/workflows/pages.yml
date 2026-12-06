@@ -28,6 +28,13 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Browser regression (root, project path, responsive, offline)
         run: python tests/browser.py
+      - name: Retain browser screenshots for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-regression-screenshots
+          path: screenshots/*.png
+          if-no-files-found: ignore
       - name: PWA installation and offline regression
         run: python tests/pwa.py
       - uses: actions/upload-pages-artifact@v4

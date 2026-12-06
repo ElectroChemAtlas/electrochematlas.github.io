@@ -1002,3 +1002,6 @@ footer a{overflow-wrap:anywhere}
 @media print{.figure-expand{display:none}.figure-expanded{position:static!important;box-shadow:none}}
 
 .adv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.adv-grid>div,.adv-grid>article{min-width:0}.adv-grid label,#adv-experiment,#adv-ads,#adv-kind{display:block;max-width:100%;margin-bottom:10px}.adv-grid input,.adv-grid select,#adv-experiment,#adv-ads,#adv-kind{width:100%;max-width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px}.adv-grid .plot{width:100%;height:auto}.adv-grid #adv-output{min-width:0}.adv-grid button{margin:4px 4px 4px 0}.adv-grid #adv-surface-summary{font-size:14px;line-height:1.6}.adv-grid input[type=range]{padding:4px 0}@media(max-width:700px){.adv-grid{grid-template-columns:1fr}}
+
+/* Instrument schematics use a consistent light scientific plate, including in dark mode, for legibility over fixed material colors. */
+.lib-instrument{color:#172e29;background:#f8fbfa;border-radius:6px;}
