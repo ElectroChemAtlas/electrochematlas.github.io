@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             route='' if route=='.' else route+'/'
             assert p.goto(base+route).status==200
             assert p.locator('h1').inner_text()
-            assert p.locator('.brand .mark').inner_text() == 'Ec'
+            assert p.locator('.brand .mark').text_content() == 'Ec'
             assert p.locator('link[rel=icon]').get_attribute('href').startswith('data:image/svg+xml,')
             if (route.startswith('explore/') and route != 'explore/') or p.locator('[data-article-model]').count(): assert p.locator('.readout strong').inner_text()
             for u in p.locator('a[href]').evaluate_all('(as)=>as.map(a=>a.href)'):

@@ -826,3 +826,14 @@ article h2{scroll-margin-top:16px;margin-top:36px}
 }
 @media(max-width:380px){.embedded-model .fields{grid-template-columns:1fr}.reaction-card span{font-size:12px}.math-scroll{padding:12px 5px}}
 @media print{.article-toc,.compare-controls,.model-picker,.step-tabs{display:none!important}.mechanism-steps .acid-step,.mechanism-steps .alk-step{display:block!important}.science-figure,.math-scroll,.symbol-table{break-inside:avoid}.science-figure svg{max-height:250px}}
+
+header{position:sticky;top:0}
+#side{position:fixed;top:70px;bottom:0;overflow-y:auto;min-height:0}
+article h2,[id^=chapter-]{scroll-margin-top:85px}
+.side-chapters{border-top:1px solid var(--line);margin-top:15px}
+.side-chapters summary{font-size:13px;color:var(--muted)}
+.side-chapters a{font-size:12px;line-height:1.4;margin:0;padding:5px 0}
+.peroxide-branch{margin:12px 0 5px;padding:10px 12px;border:1px solid var(--accent);border-radius:8px;color:var(--accent);display:flex;flex-direction:column;gap:3px}
+.peroxide-branch span{font-size:12px;color:var(--muted)}
+@media(max-width:700px){#side{position:fixed;top:61px;left:0;right:0;bottom:auto;width:100%;max-height:calc(100dvh - 61px);z-index:3;box-shadow:0 12px 24px #0002}.side-chapters a{min-height:36px;padding:8px 0}article h2,[id^=chapter-]{scroll-margin-top:75px}}
+@media print{header,#side{display:none!important}}

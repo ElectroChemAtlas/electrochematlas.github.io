@@ -60,7 +60,7 @@ function page(route, url) {
   const chaptersUI = chapters
     .map(
       (c, i) =>
-        '<details class="chapter"><summary><span>' +
+        '<details class="chapter" id="chapter-'+(i+1)+'"><summary><span>' +
         String(i + 1).padStart(2, "0") +
         "</span>" +
         c +
@@ -353,6 +353,7 @@ function page(route, url) {
     kicker("STUDY GUIDE") +
     a("paths", "Learning paths →") +
     a("search", "Search the atlas") +
+    '<details class="side-chapters"><summary>Chapter index</summary>'+chapters.map((name,i)=>'<a href="'+url("learn")+(url("learn").startsWith("#/")?"?open=":"#")+"chapter-"+(i+1)+'">'+esc(String(i+1).padStart(2,"0")+" · "+name)+'</a>').join("")+'</details>' +
     (!url("").startsWith("#/")?'<a href="'+url("")+'offline.html">Offline edition ↓</a>':"") +
     '</div></aside><main id="main" tabindex="-1">' +
     body +
