@@ -9,7 +9,7 @@ function graph({ points, axes }, baseline=null, energy=false) {
     pad = 67,
     top = 18,
     bt = 60,
-    right = 22;
+    right = 36;
   const all=baseline?[...points,...baseline.points]:points;
   let xs = all.map((v) => v[0]),
     ys = all.map((v) => v[1]);
@@ -17,6 +17,7 @@ function graph({ points, axes }, baseline=null, energy=false) {
     xmax = Math.max(...xs),
     ymin = Math.min(...ys),
     ymax = Math.max(...ys);
+  if(energy){xmin-=.22;xmax+=.22;}
   if (xmin === xmax) {
     xmin -= 1;
     xmax += 1;
@@ -72,9 +73,9 @@ function graph({ points, axes }, baseline=null, energy=false) {
     (baseline?'<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 4" points="'+baseline.points.map(([x,y])=>px(x)+","+py(y)).join(" ")+'"/>':"") +
     (energy?points.map(([x,y],i)=>'<path d="M'+px(x-.12)+' '+py(y)+'H'+px(x+.12)+'" stroke="var(--green)" stroke-width="3" fill="none"/>'+(i?'<path d="M'+px(points[i-1][0]+.12)+' '+py(points[i-1][1])+'L'+px(x-.12)+' '+py(y)+'" stroke="var(--green)" stroke-dasharray="4 3" fill="none"/>':"")).join(""):'<polyline fill="none" stroke="var(--green)" stroke-width="3" points="'+points.map(([x,y])=>px(x)+","+py(y)).join(" ")+'"/>') +
     '<text x="310" y="249" text-anchor="middle">' +
-    axes[0] +
+    esc(axes[0]) +
     '</text><text transform="translate(15 110) rotate(-90)" text-anchor="middle">' +
-    axes[1] +
+    esc(axes[1]) +
     "</text></svg>"
   );
 }
@@ -359,6 +360,7 @@ function init() {
     root.innerHTML = page(titleFor(route) || route === "" ? route : "404", url);
     window.scrollTo(0, 0);
   }
+  document.querySelector(".brand")?.setAttribute("aria-label","ElectroChem Atlas home");
   document.title =
     (titleFor(route) || "Page unavailable") + " · ElectroChem Atlas";
   document.querySelector("#menu").onclick = (e) => {
@@ -366,6 +368,8 @@ function init() {
     e.currentTarget.setAttribute("aria-expanded", open);
   };
   document.body.classList.remove("open");
+  document.querySelector("#side")?.addEventListener("click",e=>{if(e.target.closest("a")){document.body.classList.remove("open");document.querySelector("#menu").setAttribute("aria-expanded","false");}});
+  document.onkeydown=e=>{if(e.key==="Escape"&&document.body.classList.contains("open")){document.body.classList.remove("open");const m=document.querySelector("#menu");m.setAttribute("aria-expanded","false");m.focus();}};
   document.querySelector("#theme").onclick = () => {
     let dark =
       getComputedStyle(document.documentElement)

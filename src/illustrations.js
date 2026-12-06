@@ -227,8 +227,15 @@ const generalFigureOriginal=generalFigure;
 generalFigure=function(id){
  if(id==="gcs-interface")return generalFigureOriginal("interface");
  if(id==="kl-method")return generalFigureOriginal("rotation");
- if(id==="cpe-method"||id==="warburg-method")return generalFigureOriginal("impedance");
- if(id==="xrd"){const s='<g stroke="currentColor" opacity=".55" stroke-width="2"><path d="M75 132H565M75 190H565M75 248H565"/></g><g stroke="var(--green)" stroke-width="3" fill="none"><path d="M110 32L320 132L530 32M110 90L320 190L530 90"/></g>'+dlabel(190,122,"θ",18)+dlabel(440,122,"θ",18)+dlabel(590,164,"d",16)+dlabel(320,270,"Parallel lattice planes",14)+dlabel(120,20,"Incident",14)+dlabel(525,20,"Diffracted",14);return svgFigure("Bragg diffraction geometry",s,"Ideal reflection geometry; θ is measured from the lattice plane, and the scattering angle is 2θ. Constructive interference occurs when the path difference is an integer wavelength.");}
+ if(id==="cpe-method"){
+  const s='<g stroke="currentColor" stroke-width="3" fill="none"><path d="M25 126H78l10-17 16 34 16-34 16 34 16-34 12 17H230V68H270l10-17 16 34 16-34 16 34 16-34 12 17H456V126H600"/><path d="M230 126V184H285M400 184H456V126"/><rect x="285" y="160" width="115" height="48" rx="5"/></g><circle cx="230" cy="126" r="4" fill="currentColor"/><circle cx="456" cy="126" r="4" fill="currentColor"/>'+dlabel(120,98,"Rₛ",18)+dlabel(315,38,"R꜀ₜ",18)+dlabel(342,190,"Q, α",17);
+  return svgFigure("Resistance in parallel with a constant-phase element",s,"Circuit used in the CPE model: series Rₛ followed by a parallel R꜀ₜ and CPE (Q, α). At α=1 the element is an ideal capacitor; Q otherwise is not capacitance.");
+ }
+ if(id==="warburg-method"){
+  const s='<g stroke="currentColor" stroke-width="3" fill="none"><path d="M35 126H78l10-17 16 34 16-34 16 34 16-34 12 17H255M440 126H605"/><rect x="255" y="96" width="185" height="60" rx="6"/></g>'+dlabel(130,92,"Rₛ",18)+dlabel(347,132,"Zᴡ",20)+dlabel(347,180,"Diffusion impedance",15);
+  return svgFigure("Series resistance and diffusion impedance",s,"The semi-infinite Warburg model contains Rₛ and Zᴡ in series. Finite diffusion models use different boundary conditions; this circuit omits charge transfer and double-layer capacitance.");
+ }
+ if(id==="xrd"){const s='<g stroke="currentColor" opacity=".55" stroke-width="2"><path d="M75 132H565M75 190H565M75 248H565"/></g><g stroke="var(--green)" stroke-width="3" fill="none"><path d="M110 32L320 132L530 32M110 90L320 190L530 90"/></g>'+dlabel(190,122,"θ",18)+dlabel(440,122,"θ",18)+dlabel(590,164,"d",16)+dlabel(320,270,"Parallel lattice planes",14)+dlabel(120,20,"Incident",14)+dlabel(525,20,"Diffracted",14);return svgFigure("Bragg diffraction geometry",s,"Ideal reflection geometry; θ is measured from the lattice plane, and the scattering angle is 2θ. Constructive interference occurs when the path difference is an integer wavelength.","0 0 640 290");}
  if(id==="eqcm-method"){const s='<rect x="95" y="106" width="450" height="96" rx="8" fill="var(--pale)" stroke="currentColor"/><path d="M95 106H545M95 202H545" stroke="var(--green)" stroke-width="10"/><path d="M95 92H545" stroke="#d18b4e" stroke-width="18"/>'+dlabel(320,153,"Quartz resonator",19)+dlabel(320,69,"Rigid coupled film",17)+dlabel(320,229,"Electrodes",14)+darr(205,170,435,170)+darr(435,185,205,185);return svgFigure("Quartz shear-mode mass sensing",s,"Conceptual rigid-film loading on a thickness-shear resonator. Liquid and viscoelastic changes may violate the Sauerbrey approximation.");}
  return generalFigureOriginal(id);
 };
@@ -261,13 +268,5 @@ reactionFigure=function(id){
  const m=reactionModulesV03.find(r=>r.id===id);
  if(!m)return oldReactionFigureV03(id);
  const [root,...nodes]=m.network;
- const w=640,h=300;
- // A branch network, not an asserted elementary reaction trajectory.
- let body='<rect x="183" y="12" width="274" height="70" rx="8" fill="var(--pale)" stroke="var(--green)" stroke-width="2"/>'+dlabel(320,39,root[0],17)+dlabel(320,60,root[1],13);
- nodes.forEach(([a,b],i)=>{
-  const x=12+i*212,center=x+100;
-  body+=darr(320,83,center,130);
-  body+='<rect x="'+x+'" y="136" width="200" height="95" rx="8" fill="var(--surface)" stroke="currentColor" opacity=".8"/>'+dlabel(center,164,a,12)+dlabel(center,192,b,11);
- });
- return svgFigure("Reaction and interpretation network",body,"Original conceptual product/adsorbate network. Arrows group possible branches and observations, not universally established elementary steps. See balanced reactions and controls.","0 0 "+w+" 250");
+ return '<figure class="science-figure v03-network"><div class="fig-title">Reaction and interpretation network</div><div class="network-root"><strong>'+esc(root[0])+'</strong><span>'+esc(root[1])+'</span></div><div class="network-branches">'+nodes.map(([a,b])=>'<div><span aria-hidden="true">↓</span><strong>'+esc(a)+'</strong><small>'+esc(b)+'</small></div>').join("")+'</div><figcaption>Original conceptual product/adsorbate network. Arrows group possible branches and observations, not universally established elementary steps. See balanced reactions and controls.</figcaption></figure>';
 };

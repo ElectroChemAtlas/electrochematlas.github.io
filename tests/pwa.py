@@ -1,0 +1,59 @@
+"""Exercise PWA manifest, home link, offline cache and offline navigation at two host scopes."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import json,tempfile,os
+from playwright.sync_api import sync_playwright,expect
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self,*args):pass
+here=Path.cwd()
+manifest=json.loads((here/'dist/site.webmanifest').read_text())
+assert manifest['start_url']=='./' and manifest['scope']=='./' and manifest['display']=='standalone'
+assert manifest['id']=='./'
+for icon in manifest['icons']:
+    raw=(here/'dist'/icon['src']).read_bytes()
+    assert raw[:8]==b'\x89PNG\r\n\x1a\n'
+    w,h=int.from_bytes(raw[16:20],'big'),int.from_bytes(raw[20:24],'big')
+    assert icon['sizes']==f'{w}x{h}'
+with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
+    project=Path(tmp)/'electrochem-atlas'
+    project.symlink_to(here/'dist',target_is_directory=True)
+    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None,args=['--no-sandbox'])
+    for i,root in enumerate([here/'dist',Path(tmp)]):
+        server=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(root)))
+        Thread(target=server.serve_forever,daemon=True).start()
+        base=f'http://127.0.0.1:{server.server_port}/'+('electrochem-atlas/' if i else '')
+        ctx=browser.new_context(viewport={'width':390,'height':844})
+        p=ctx.new_page()
+        errors=[]
+        p.on('pageerror',lambda err:errors.append(str(err)))
+        assert p.goto(base+'learn/oer/').status==200
+        assert p.locator('link[rel=manifest]').evaluate('e=>e.href')==base+'site.webmanifest'
+        p.wait_for_function('navigator.serviceWorker.controller !== null',timeout=120000)
+        assert p.evaluate('async()=> (await navigator.serviceWorker.ready).scope')==base
+        keys=p.evaluate('async()=>{const keys=await caches.keys();return (await caches.open(keys.find(k=>k.startsWith("electrochem-atlas-")))).keys().then(x=>x.map(r=>r.url));}')
+        assert len(keys)>=169 and base in keys and base+'explore/ionic-strength/' in keys
+        ctx.set_offline(True)
+        p.locator('.brand').click()
+        expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
+        assert p.locator('#install-atlas').count()==1
+        p.goto(base+'explore/ionic-strength/')
+        p.locator('[name=c2]').fill('10')
+        assert '40' in p.locator('.readout strong').inner_text()
+        with p.expect_download() as save:p.locator('#csv').click()
+        assert save.value.suggested_filename=='ionic-strength.csv'
+        p.goto(base+'search/?q=RRDE')
+        assert p.locator('#results .row').count()>0
+        p.goto(base+'learn/quinone-redox/')
+        assert p.locator('.v03-network').is_visible()
+        p.goto(base+'paths/');assert p.locator('.learning-path').count()==15
+        p.goto(base+'rights/');assert 'Historical grants' in p.locator('main').inner_text()
+        p.goto(base+'nonexistent/deep/path/')
+        expect(p.locator('h1')).to_have_text('Page unavailable offline')
+        p.get_by_role('link',name='Return to Atlas home').click()
+        expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
+        assert not errors,errors
+        ctx.close();server.shutdown()
+    browser.close()
+print('PWA manifest, icon dimensions, release cache, scope isolation, offline model, search, lessons, rights, navigation and fallback passed.')

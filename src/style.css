@@ -841,3 +841,16 @@ article h2,[id^=chapter-]{scroll-margin-top:85px}
 .data-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}.data-fields label,#data-workbench>label{display:flex;flex-direction:column;gap:6px;margin:6px 0}#data-workbench input,#data-workbench select,#data-workbench textarea{min-width:0;max-width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:8px}#data-workbench textarea{width:100%;box-sizing:border-box;font-family:monospace}#data-workbench input[type=checkbox]{align-self:flex-start}#data-workbench button:disabled{opacity:.5;cursor:not-allowed}
 
 .learning-path{border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:12px 0;background:var(--surface)}.learning-path h2{margin-top:0}.learning-path ol{margin-bottom:0}.learning-path li{padding:4px 0}
+
+/* Mobile installation, provenance and scientific figure readability. */
+.overview-credit{font-size:14px;color:var(--muted);margin:0 0 9px}
+.install-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,230px);gap:22px;align-items:center;margin:26px 0;padding:20px;border:1px solid var(--line);border-radius:11px;background:var(--surface);scroll-margin-top:85px}
+.install-panel h2{margin:0 0 8px;font-size:25px}.install-panel p{margin:6px 0}.install-actions{display:flex;flex-direction:column;align-items:stretch;gap:12px;font-size:13px}.install-actions button{min-height:44px}.install-actions button[hidden]{display:none}
+.v03-network .network-root{display:flex;flex-direction:column;gap:3px;white-space:normal;overflow-wrap:anywhere}
+.v03-network .network-root span{font-size:13px;color:var(--muted)}
+.v03-network .network-branches{grid-template-columns:repeat(3,minmax(0,1fr))}
+.v03-network .network-branches>div{min-width:0;overflow-wrap:anywhere;padding:10px}
+.v03-network .network-branches small{color:var(--muted)}
+footer a{overflow-wrap:anywhere}
+@media(max-width:700px){.install-panel{grid-template-columns:1fr;padding:14px;gap:12px;scroll-margin-top:76px}.v03-network .network-branches{grid-template-columns:1fr}.v03-network .network-branches>div{min-height:60px}.install-panel h2{font-size:23px}.overview-credit{font-size:13px}}
+@media print{.install-panel{display:none!important}}

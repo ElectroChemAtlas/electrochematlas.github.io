@@ -12,3 +12,9 @@
 - More mechanism-specific atomic graphics, virtual experiments, interactive scientific exercises, advanced data processing, spectroscopy and materials depth.
 - Independent topic-by-topic expert review, primary-reference verification beyond the added starting references, reproducibility assessment, and wider browser and physical-device testing.
 - Laboratory entries are educational planning and interpretation guides, not approved SOPs. Toxic gases and reactive species are covered through theory and existing-data analysis, not generation or handling instructions.
+
+## Version 0.4 maintenance
+- Installable progressive web app with a scoped home start URL, home-screen icons, explicit offline release caching and standalone download.
+- Official personal-site attribution, citation metadata and clarified legacy and newly reserved material scope.
+- Corrected CPE/Warburg diagrams, Bragg geometry label clipping and narrow-screen reaction networks.
+- Added real offline service-worker regression checks at both root and project scope. Native device installation behavior remains subject to platform support.

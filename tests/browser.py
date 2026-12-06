@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         Thread(target=server.serve_forever,daemon=True).start()
         servers.append(server)
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None,args=['--no-sandbox'])
-    p=browser.new_page()
+    p=browser.new_page(service_workers='block')
     errors=[]; externals=[]
     p.on('pageerror',lambda err:errors.append(str(err)))
     p.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
@@ -29,6 +29,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             route='' if route=='.' else route+'/'
             assert p.goto(base+route).status==200
             assert p.locator('h1').inner_text()
+            assert p.locator('.brand').get_attribute('aria-label')=='ElectroChem Atlas home'
+            assert p.locator('link[rel=manifest]').count()==1
+            assert 'drpouyahosseini.github.io' in p.locator('footer').inner_html()
             assert p.locator('.brand .mark').text_content() == 'Ec'
             assert p.locator('link[rel=icon]').get_attribute('href').startswith('data:image/svg+xml,')
             if (route.startswith('explore/') and route != 'explore/') or p.locator('[data-article-model]').count(): assert p.locator('.readout strong').inner_text()
@@ -39,7 +42,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                     assert (here/'dist'/local/'index.html').is_file() or (here/'dist'/local).is_file(),u
         for width in [360,390,768,1440]:
             p.set_viewport_size({'width':width,'height':900})
-            for route in ['','learn/pd-case/','learn/oer/','learn/her/','learn/quinone-redox/','learn/urea-oxidation/','explore/finite-diffusion-block/','explore/','paths/','learn/potential/','explore/rrde/','explore/oer-che/','reference/','lab/','analyze/','reactions/']:
+            for route in ['','rights/','learn/cpe-method/','learn/warburg-method/','learn/xrd/','learn/pd-case/','learn/oer/','learn/her/','learn/quinone-redox/','learn/urea-oxidation/','explore/finite-diffusion-block/','explore/','paths/','learn/potential/','explore/rrde/','explore/oer-che/','reference/','lab/','analyze/','reactions/']:
                 p.goto(base+route)
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(route,width)
             if width in (360,1440) and i==0:
@@ -54,6 +57,10 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('input[name=q]').fill('RRDE');p.locator('.search button').click()
         assert p.locator('#results .row').count()>0
         p.goto(base+'learn/orr-balance/');p.locator('.check summary').first.click();assert p.locator('.check p').first.is_visible()
+        p.goto(base+'learn/xrd/');assert p.locator('.science-figure svg').first.get_attribute('viewBox')=='0 0 640 290'
+        p.locator('.brand').click();expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
+        p.goto(base+'learn/cpe-method/');assert 'constant-phase element' in p.locator('.fig-title').first.inner_text()
+        p.goto(base+'learn/warburg-method/');assert 'diffusion impedance' in p.locator('.fig-title').first.inner_text()
         p.goto(base+'reactions/');assert p.locator('.all-reactions .reaction-card').count()==20
         p.goto(base+'lab/');assert p.locator('[id^=protocol-]').count()==50
         p.goto(base+'paths/');assert p.locator('.learning-path').count()==15

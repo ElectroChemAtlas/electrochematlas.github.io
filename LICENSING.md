@@ -1,10 +1,11 @@
 # Licensing and attribution
 
-ElectroChem Atlas uses separate licenses for its original software and original educational materials.
+ElectroChem Atlas uses separate licenses for original software and original educational materials. The existing grants remain in effect. See [RIGHTS.md](RIGHTS.md) for the precisely designated new reserved files and brand assets.
 
 | Material | License |
 | --- | --- |
-| Software, build scripts, tests, programmatic model implementations, UI code and software documentation | MIT (see LICENSE) |
+| Legacy software, build scripts, tests, programmatic model implementations, UI code, software documentation and maintenance corrections, except separately designated reserved files | MIT (see LICENSE) |
+| Separately designated new PWA files and new brand assets | Reserved, with permission for ordinary official-app use (see RIGHTS.md) |
 | Original educational prose, lesson examples, instructional illustrations and illustrative teaching datasets, including those embedded within JavaScript or generated HTML | CC BY 4.0 (see LICENSE-CONTENT.md) |
 | Project name and visual identity (assets/logo.svg, assets/favicon.svg and their embedded equivalents) | Excluded from the blanket licenses; no permission to imply project endorsement or affiliation is granted |
 | Third-party publications, externally linked materials, or content identified as third-party | Their respective terms; no new license granted |
@@ -13,4 +14,4 @@ Mixed files and generated bundles retain the respective terms for their code and
 
 The teaching materials are educational drafts awaiting independent scientific review. See SCIENTIFIC_REVIEW.md. Software is provided without warranty under MIT; the CC BY 4.0 legal code governs educational content.
 
-Attribution: ElectroChem Atlas contributors, *ElectroChem Atlas*, https://electrochematlas.github.io/. For content, link to CC BY 4.0 and indicate changes. For software, preserve the MIT notice.
+Attribution: ElectroChem Atlas contributors (project maintainer: [Pouya Hosseini](https://drpouyahosseini.github.io/)), *ElectroChem Atlas*, https://electrochematlas.github.io/. For content, link to CC BY 4.0 and indicate changes. For software, preserve the MIT notice.
