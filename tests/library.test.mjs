@@ -1,6 +1,6 @@
 import test from "node:test";import assert from "node:assert/strict";import vm from "node:vm";import {readFileSync as read} from "node:fs";
 const e=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
-const s=vm.runInContext("({libMaterials,libMethods,libRefs,libDiagnostics,libMapData,topics,models,libMethodModels,libMath,page,titleFor})",e);
+const s=vm.runInContext("({libMaterials,libMethods,libRefs,libDiagnostics,libMapData,topics,models,libMethodModels,libMath,libMethodFigure,page,titleFor})",e);
 test("Scientific library records have unique IDs, valid lesson links, and source assignments",()=>{
  assert.equal(s.libMaterials.length,13);assert.equal(s.libMethods.length,15);
  for(const [list,kind,idx] of [[s.libMaterials,"materials",9],[s.libMethods,"characterization",9]]){
@@ -12,3 +12,11 @@ test("Knowledge map represents directed existing lesson links",()=>{for(const t 
 test("Diagnostic checklists have existing lessons and nonempty controls",()=>{assert.equal(s.libDiagnostics.length,5);for(const [,title,id,checks] of s.libDiagnostics){assert.ok(s.topics.some(t=>t.id===id),title);assert.ok(checks.length>=3);}});
 
 test("Method equations and quantitative model links exist",()=>{for(const m of s.libMethods)assert.ok(s.libMath()[m[0]],m[0]);for(const [id,keys] of Object.entries(s.libMethodModels)){assert.ok(s.libMethods.some(m=>m[0]===id));assert.ok(keys.every(k=>s.models.some(m=>m.id===k)),id);}});
+
+test("ATR, external IR and XAS have distinct source-linked measurement geometries",()=>{
+ const a=s.libMethodFigure("atr","atr-seiras"),b=s.libMethodFigure("reflect","irras"),p=s.libMethodFigure("reflect","pm-irras"),x=s.libMethodFigure("transmit","xas");
+ assert.ok(a.includes('data-geometry="metal-film"')&&a.includes("Kretschmann-type")&&a.includes("M125 169L210 131L295 169"));
+ for(const h of [b,p])assert.ok(h.includes('data-geometry="ir-window"')&&h.includes('data-geometry="thin-electrolyte"')&&h.includes("M35 64L210 148L385 64"));
+ assert.ok(p.includes("p / s modulated IR")&&!b.includes("p / s modulated IR"));
+ assert.ok(x.includes('data-geometry="absorbing-electrode"')&&x.includes("M12 100H374")&&x.includes("Fluorescence detection requires a different detector geometry"));
+});

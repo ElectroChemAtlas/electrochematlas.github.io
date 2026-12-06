@@ -2,7 +2,7 @@ import test from "node:test";import assert from "node:assert/strict";import vm f
 const env=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
 const client=read("src/client.js","utf8");
 vm.runInContext(client.slice(client.indexOf("function plotDomain("),client.indexOf("function mountModel(")),env);
-const s=vm.runInContext("({plotDomain,plotTickLabels,graph,wsSim,wsExperiments,wsDefaults,wsLabDiagnostics,rrde,wsPlot})",env);
+const s=vm.runInContext("({plotDomain,plotTickLabels,plotViewRange,graph,wsSim,wsExperiments,wsDefaults,wsLabDiagnostics,rrde,wsPlot})",env);
 const coords=html=>[...html.matchAll(/<polyline[^>]*points="([^"]+)"/g)].map(m=>m[1].split(" ").map(p=>p.split(",").map(Number)));
 test("Near-constant series do not magnify floating-point differences",()=>{
  const v=[3.52,3.5199999999999996,3.5200000000000005];
@@ -37,3 +37,10 @@ test("Manual ranges, clipping and log axes are display-only",()=>{
 });
 
 test("Rejected-sample scatter retains points without a connecting curve",()=>{const h=s.graph({points:[[1,2],[3,4]],axes:["x","y"],scatter:true});assert.equal((h.match(/class="plot-sample"/g)||[]).length,2);assert.equal(coords(h).length,0);});
+
+test("Plot range rejects collapsed logarithmic transforms and overflowing spans",()=>{
+ assert.throws(()=>s.plotViewRange([1e100,1e100*(1+Number.EPSILON)],true),/collapses/);
+ assert.throws(()=>s.plotViewRange([-1e308,1e308],false),/overflows/);
+ assert.equal(s.plotViewRange([1,100],true).join(","),"0,2");
+ assert.throws(()=>s.graph({points:[[1,2],[2,3]],axes:["x","y"]},null,false,{xRange:[1,1]}),/finite positive spans/);
+});

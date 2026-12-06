@@ -51,6 +51,7 @@ function graph({ points, axes, yDomain=null, xDomain=null, scatter=false }, base
   [ymin,ymax]=plotDomain(ymin,ymax,yDomain);
   if(view?.xRange)[xmin,xmax]=view.xRange;
   if(view?.yRange)[ymin,ymax]=view.yRange;
+  if(![xmin,xmax,ymin,ymax].every(Number.isFinite)||!(xmax>xmin&&ymax>ymin)||!Number.isFinite(xmax-xmin)||!Number.isFinite(ymax-ymin))throw Error("Plot ranges must have finite positive spans.");
   if (axes[0] === "Re Z (Ω)") {
     const xspan = ((ymax - ymin) * (width - pad - right)) / (height - top - bt),
       yspan = ((xmax - xmin) * (height - top - bt)) / (width - pad - right);
@@ -108,7 +109,7 @@ function graph({ points, axes, yDomain=null, xDomain=null, scatter=false }, base
 }
 
 function plotViewRange(raw,log){
- const v=raw.map(x=>typeof x==="string"&&x.trim()===""?NaN:Number(x));if(v.some(x=>!Number.isFinite(x))||v[0]>=v[1]||(log&&v[0]<=0))throw Error("Enter a finite increasing range"+(log?" with positive limits.":"."));return log?v.map(Math.log10):v;
+ const v=raw.map(x=>typeof x==="string"&&x.trim()===""?NaN:Number(x));if(v.some(x=>!Number.isFinite(x))||v[0]>=v[1]||(log&&v[0]<=0))throw Error("Enter a finite increasing range"+(log?" with positive limits.":"."));const range=log?v.map(Math.log10):v;if(!(range[1]>range[0])||!Number.isFinite(range[1]-range[0]))throw Error("Range collapses or overflows in the selected coordinates.");return range;
 }
 function plotExportSVG(svg){
  const copy=svg.cloneNode(true);copy.removeAttribute("data-plot");copy.removeAttribute("data-domain");
