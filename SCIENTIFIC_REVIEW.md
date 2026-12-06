@@ -42,3 +42,6 @@ Added topic-linked source records for Fe/Co oxygen electrochemistry, MoS₂ hydr
 
 ## Version 0.6.1 stabilization
 Corrected reciprocal concept links, inconsistent signed Cottrell inference, rejected-sample RRDE plotting, logarithmic numerical-value notation, report and citation versions, SVG metadata and specialist review register. See IUPAC Cottrell (https://goldbook.iupac.org/terms/view/09069) and Green Book (https://iupac.org/what-we-do/books/greenbook/). Independent review and comprehensive figure/bibliography audit remain open.
+
+## Version 0.7 development
+Ideal FCC sites generated using even-parity half-cell coordinates, seven explicitly synthetic experiments (surface redox, nucleation, deposition, EQCM, XPS attenuation, IR orientation, Bragg shift), and qualitative comparisons. Independent review, comprehensive bibliography and instrument figure audit remain open. No claim of validated catalyst-specific predictions.

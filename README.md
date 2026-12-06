@@ -66,3 +66,6 @@ Replaces the homepage preview with direct subject links and orders main navigati
 13 material profiles, 15 characterization method profiles, linked concept navigator and five rule-based diagnostic workflows. New source-linked educational entries are separate from the existing 79 articles and remain pending independent review.
 
 Shared scientific plots now offer manual ranges, zoom, logarithmic transforms for positive data, comparison visibility, nearest displayed sample cursors, expanded viewing and SVG/PNG export. These are display transformations only; existing numerical exports are unchanged. Nyquist aspect ratio is maintained. Downsampled workspace plots show cursors on the displayed samples, not necessarily every raw sample.
+
+### Version 0.7 development
+Audit corrections, ideal FCC surface explorer, interactive oxygen adsorption geometry, seven additional synthetic teaching experiments and qualitative materials/reaction comparison. Independent scientific review pending. These extensions do not constitute a complete mechanistic or materials database.
