@@ -33,7 +33,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.wait_for_function('navigator.serviceWorker.controller !== null',timeout=120000)
         assert p.evaluate('async()=> (await navigator.serviceWorker.ready).scope')==base
         keys=p.evaluate('async()=>{const keys=await caches.keys();return (await caches.open(keys.find(k=>k.startsWith("electrochem-atlas-")))).keys().then(x=>x.map(r=>r.url));}')
-        assert len(keys)>=169 and base in keys and base+'explore/ionic-strength/' in keys
+        expected={base+('' if f.parent==(here/'dist') else f.parent.relative_to(here/'dist').as_posix()+'/') for f in (here/'dist').rglob('index.html')}
+        assert expected.issubset(set(keys)),sorted(expected-set(keys))
+        assert base+'explore/ionic-strength/' in keys
         ctx.set_offline(True)
         p.locator('.brand').click()
         expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
@@ -58,7 +60,16 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.goto(base+'advanced-lab/');p.locator('#adv-experiment').select_option('xps');assert p.locator('#adv-output .plot').is_visible()
         p.goto(base+'materials/pd/');assert 'octahedral' in p.locator('main').inner_text()
         p.goto(base+'characterization/xps/');assert p.locator('math').count()==1
-        p.goto(base+'knowledge-map/');p.locator('#lib-map-select').select_option('rotation');assert p.locator('.lib-map-center h2').inner_text()
+        p.goto(base+'learn/rotation/');p.get_by_role('link',name='Explore this concept in the knowledge map').click()
+        assert p.locator('#lib-map-select').input_value()=='rotation'
+        p.goto(base+'comparison/');p.locator('#adv-kind').select_option('method')
+        p.locator('#adv-left').select_option('xps');p.locator('#adv-right').select_option('xas')
+        assert p.locator('#adv-comparison article').count()==2 and p.locator('#adv-comparison math').count()==2
+        p.locator('#adv-comparison article').first.get_by_role('link',name='Read full profile').click()
+        assert p.url.endswith('/characterization/xps/')
+        assert p.locator('.lib-instrument').is_visible()
+        p.goto(base+'knowledge-map/?focus=rotation');assert p.locator('#lib-map-select').input_value()=='rotation'
+        assert p.locator('.lib-map-center h2').inner_text()
         p.goto(base+'learn/quinone-redox/')
         assert p.locator('.v03-network').is_visible()
         p.goto(base+'paths/');assert p.locator('.learning-path').count()==15

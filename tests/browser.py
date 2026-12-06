@@ -3,11 +3,12 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-import tempfile, os
+import tempfile, os, json
 from playwright.sync_api import sync_playwright,expect
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
 here=Path.cwd()
+release=json.loads((here/'package.json').read_text())['version']
 with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     project=Path(tmp)/'electrochem-atlas'
     project.symlink_to(here/'dist',target_is_directory=True)
@@ -32,6 +33,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert p.locator('.brand').get_attribute('aria-label')=='ElectroChem Atlas home'
             assert p.locator('link[rel=manifest]').count()==1
             assert 'drpouyahosseini.github.io' in p.locator('footer').inner_html()
+            assert 'v'+release+' · Scientific review pending' in p.locator('footer').inner_text()
             assert p.locator('.brand .mark').text_content() == 'Ec'
             assert p.locator('link[rel=icon]').get_attribute('href').startswith('data:image/svg+xml,')
             if (route.startswith('explore/') and route != 'explore/') or p.locator('[data-article-model]').count(): assert p.locator('.readout strong').inner_text()
@@ -51,7 +53,15 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                 p.screenshot(path=f'screenshots/home-{width}.png',full_page=True)
                 p.locator('html').evaluate("el=>el.dataset.theme='dark'")
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
-                p.screenshot(path=f'screenshots/home-dark-{width}.png',full_page=True)
+                low_contrast=p.evaluate("""()=>{
+                  const lum=color=>{const rgb=color.match(/[0-9.]+/g).slice(0,3).map(v=>{const x=Number(v)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;});return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];};
+                  return [...document.querySelectorAll('.hero-topic-link,.home-entry,.home-model-card,.reaction-card,.hero-secondary')].flatMap(card=>{
+                    const bg=lum(getComputedStyle(card).backgroundColor);
+                    return [card,...card.querySelectorAll('strong,p,small,.hero-topic-text>span')].map(el=>{const fg=lum(getComputedStyle(el).color);return {text:el.textContent.trim().slice(0,80),ratio:(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)};}).filter(x=>x.ratio<4.5);
+                  });
+                }""")
+                assert not low_contrast,('homepage dark theme contrast immediately after switch',width,low_contrast)
+                p.screenshot(path=f'screenshots/home-dark-{width}.png',full_page=True,animations='disabled')
                 assert p.locator('.hero-topic-link').count()==4
                 assert p.locator('.hero-topic-panel').is_visible()
                 p.locator('html').evaluate("el=>el.dataset.theme='light'")
@@ -83,9 +93,56 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         for kind in ['surface','nucleation','deposition','eqcm','xps','ir','xrd','doubleStep','cpeWarburg']:
             p.locator('#adv-experiment').select_option(kind);assert p.locator('#adv-output .plot').is_visible(),kind
         p.goto(base+'comparison/');p.locator('#adv-kind').select_option('reaction');assert p.locator('#adv-comparison article').count()==2;assert p.locator('#adv-comparison [role=math]').count()==6;assert 'O₂ + 4H⁺ + 4e⁻ → 2H₂O' in p.locator('#adv-comparison').inner_text()
+        for kind,count in [('material',13),('reaction',20),('method',15)]:
+            p.locator('#adv-kind').select_option(kind)
+            assert p.locator('#adv-left option').count()==count and p.locator('#adv-right option').count()==count
+            ids=p.locator('#adv-left option').evaluate_all('(xs)=>xs.map(x=>x.value)')
+            for entry in ids:
+                p.locator('#adv-left').select_option(entry)
+                card=p.locator('#adv-comparison article').first
+                assert card.get_attribute('data-comparison-id')==entry and card.locator(':scope > h2').inner_text()
+            p.locator('#adv-right').select_option(ids[-1])
+            assert 'same entry' in p.locator('#adv-compare-status').inner_text()
+        p.locator('#adv-kind').select_option('method')
+        p.locator('#adv-left').select_option('xps');p.locator('#adv-right').select_option('xas')
+        assert p.locator('#adv-comparison math').count()==2
+        for width in [360,390,768,1440]:
+            p.set_viewport_size({'width':width,'height':900})
+            assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),('comparison',width)
+            if i==0 and width in (360,1440):
+                p.screenshot(path=f'screenshots/comparison-{width}.png',full_page=True)
+        p.goto(base+'learn/rotation/')
+        p.get_by_role('link',name='Explore this concept in the knowledge map').click()
+        expect(p.locator('#lib-map-select')).to_have_value('rotation')
+        assert p.locator('.lib-map-center a').evaluate('a=>new URL(a.href).pathname').endswith('/learn/rotation/')
+        if i==0:
+            for width in (360,1440):
+                p.set_viewport_size({'width':width,'height':900})
+                p.screenshot(path=f'screenshots/knowledge-map-{width}.png',full_page=True)
+        p.goto(base+'knowledge-map/?focus=not-a-lesson')
+        assert p.locator('#lib-map-select').input_value()=='interface'
         p.goto(base+'materials/');assert p.locator('.material-grid .lib-card').count()==13
         p.goto(base+'materials/pd/');assert 'octahedral' in p.locator('main').inner_text()
         p.goto(base+'characterization/');assert p.locator('.lib-grid .lib-card').count()==15
+        methods=['atr-seiras','irras','pm-irras','raman','sers','uvvis','xps','xas','xrd','afm','ec-stm','seccm','eqcm','dems','icp-ms']
+        for width in (360,1440):
+            p.set_viewport_size({'width':width,'height':900})
+            for method in methods:
+                p.goto(base+'characterization/'+method+'/')
+                assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(method,width)
+                fig=p.locator('.lib-instrument');assert fig.count()==1 and fig.is_visible(),method
+                assert fig.get_attribute('aria-label'),method
+                assert fig.evaluate("svg=>Array.from(svg.querySelectorAll('path')).every(p=>!/(NaN|Infinity|undefined)/.test(p.getAttribute('d')||''))"),method
+                assert fig.evaluate("svg=>Array.from(svg.querySelectorAll('text')).every(t=>{const b=t.getBBox(),v=svg.viewBox.baseVal;return b.x>=v.x-1&&b.y>=v.y-1&&b.x+b.width<=v.x+v.width+1&&b.y+b.height<=v.y+v.height+1})"),('SVG label bounds',method,width)
+                if i==0:
+                    Path('screenshots').mkdir(exist_ok=True)
+                    fig.screenshot(path=f'screenshots/characterization-{method}-{width}.png')
+                    if width==360:
+                        theme=p.locator('html').get_attribute('data-theme')
+                        p.locator('html').evaluate("el=>el.dataset.theme='dark'")
+                        assert fig.evaluate("el=>getComputedStyle(el).color")=='rgb(23, 46, 41)',method
+                        fig.screenshot(path=f'screenshots/characterization-{method}-dark-{width}.png')
+                        p.locator('html').evaluate("(el,theme)=>{if(theme===null)el.removeAttribute('data-theme');else el.setAttribute('data-theme',theme)}",theme)
         p.goto(base+'characterization/atr-seiras/');assert p.locator('math mfrac').count()>=1
         p.locator('.figure-expand').first.click();assert p.locator('.figure-expanded').count()==1
         p.keyboard.press('Escape');assert p.locator('.figure-expanded').count()==0
@@ -98,6 +155,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('[data-do=reset]').first.click()
         with p.expect_download() as save:p.locator('[data-do=svg]').first.click()
         assert save.value.suggested_filename=='atlas-plot.svg'
+        p.goto(base+'explore/eis/')
+        import csv as csv_module
+        with p.expect_download() as save:p.locator('#csv').click()
+        with open(save.value.path(),encoding='utf-8',newline='') as exported:
+            rows=list(csv_module.DictReader(exported))
+        assert len(rows)==65 and all(float(r['frequency_Hz'])>0 for r in rows)
+        assert all(float(r['imag_ohm'])<=0 for r in rows)
+        assert float(rows[0]['frequency_Hz'])<float(rows[-1]['frequency_Hz'])
         p.goto(base+'learn/orr-balance/');p.locator('.check summary').first.click();assert p.locator('.check p').first.is_visible()
         p.goto(base+'learn/xrd/');assert p.locator('.science-figure svg').first.get_attribute('viewBox')=='0 0 640 290'
         p.locator('.brand').click();expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
@@ -143,6 +208,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert p.locator('#ws-analysis-output .plot').first.is_visible(),mode
         with p.expect_download() as save:p.locator('#ws-report').click()
         assert save.value.suggested_filename=='atlas-rrde-report.json'
+        report=json.loads(Path(save.value.path()).read_text(encoding='utf-8'))
+        assert report['version']==release
         with p.expect_download() as save:p.locator('#ws-svg').click()
         assert save.value.suggested_filename=='atlas-rrde-plot.svg'
         with p.expect_download() as save:p.locator('#ws-png').click()
@@ -166,6 +233,17 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     p.get_by_role('link',name='Start the ORR sequence').click()
     expect(p.locator('h1')).to_have_text('Oxygen reduction pathways')
     p.go_back();expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
+    standalone=(here/'ElectroChem-Atlas.html').as_uri()
+    p.goto(standalone+'#/learn/rotation')
+    p.get_by_role('link',name='Explore this concept in the knowledge map').click()
+    expect(p.locator('#lib-map-select')).to_have_value('rotation')
+    assert p.url.endswith('#/knowledge-map?focus=rotation')
+    p.locator('.lib-map-center a').click()
+    assert p.url.endswith('#/learn/rotation')
+    p.go_back()
+    expect(p.locator('#lib-map-select')).to_have_value('rotation')
+    p.goto(standalone+'#/knowledge-map?focus=not-a-lesson')
+    expect(p.locator('#lib-map-select')).to_have_value('interface')
     assert not errors,errors
     assert not externals,externals
     browser.close()

@@ -90,7 +90,7 @@ function wsSim(id,p){
  if(rows.some(r=>r.some(x=>!Number.isFinite(x))))throw Error("Nonfinite prediction; check parameters.");
  return {rows,points,comparison,summary,transfer,mode,columns,axes:exp.axes};
 }
-function wsCSV(headers,rows){return headers.join(",")+"\n"+rows.map(r=>r.map((x,i)=>headers.at(-1)==="valid_1"&&r.at(-1)===0&&(i===5||i===6)?"":Number(x).toPrecision(12)).join(",")).join("\n");}
+function wsCSV(headers,rows){return headers.join(",")+"\n"+rows.map(r=>r.map((x,i)=>headers.at(-1)==="valid_1"&&r.at(-1)===0&&(i===5||i===6)?"":Object.is(x,-0)?"-0":String(x)).join(",")).join("\n");}
 function wsDownload(name,body,type="text/csv"){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([body],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function wsTable(headers,rows,limit=8){return '<div class="tablewrap"><table><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.slice(0,limit).map(r=>'<tr>'+r.map(x=>'<td>'+esc(Number(x).toPrecision(5))+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';}
 function wsPlot(points,axes,comparison=null,domains={}){
@@ -131,7 +131,7 @@ function wsParse(raw,n,header=true){
  if(lines.length<3||lines.length>10000)throw Error("Provide 3–10,000 numeric rows.");
  return lines.map((row,i)=>{const vals=row.split(",").map(x=>x.trim());if(vals.length!==n||vals.some(x=>!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$/.test(x)||!Number.isFinite(Number(x))||Math.abs(Number(x))>1e12))throw Error("Invalid numeric row "+(i+1)+"; expected "+n+" numeric columns.");return vals.map(Number);});
 }
-function wsFit(a){const out=fitTrace(a,-Infinity,Infinity),n=a.length,mx=a.reduce((s,r)=>s+r[0],0)/n,sxx=a.reduce((s,r)=>s+(r[0]-mx)**2,0),sse=out.rows.reduce((s,r)=>s+r[3]**2,0);return {...out,se:Math.sqrt(sse/(n-2)/sxx),rmse:Math.sqrt(sse/n)};}
+function wsFit(a){const out=fitTrace(a,-Infinity,Infinity),n=out.rows.length,se=Math.sqrt(out.sse/(n-2))/Math.sqrt(out.sxx),rmse=Math.sqrt(out.sse/n);if(!Number.isFinite(se)||!Number.isFinite(rmse))throw Error("Regression uncertainty outside numerical range; rescale input units.");return {...out,se,rmse};}
 function wsEisFit(rows){
  if(rows.length<6||rows.length>3000)throw Error("Use 6–3000 impedance rows.");
  if(rows.some(r=>r[0]<=0))throw Error("Frequencies must be positive.");
@@ -168,13 +168,13 @@ function wsAnalyze(mode,rows,p){
  const fitSummary=f=>"Slope "+f.slope.toPrecision(5)+"; slope standard error "+f.se.toPrecision(4)+"; R² "+(f.r2===null?"undefined":f.r2.toFixed(5))+"; n = "+f.rows.length+".";
  if(mode==="rrde"){
   if(!(p.N>0&&p.N<=1&&p.floor>0))throw Error("Require 0 < N ≤ 1 and positive current threshold.");
-  out=rows.map(([e,d,r])=>{let dc=d-p.diskblank,rc=r-p.ringblank;if(-dc<p.floor||rc<0||rc/p.N> -dc)return[e,d,r,dc,rc,0,0,0];let v=rrde(dc,rc,p.N);return[e,d,r,dc,rc,v.n,v.yield,1];});
-  const valid=out.filter(r=>r[7]===1);if(!valid.length)throw Error("No rows satisfy the signed-current threshold and 2e/4e two-product balance.");
-  // Flag rejected samples; the chart connects retained samples only.
+  out=rows.map(([e,d,r])=>{let dc=d-p.diskblank,rc=r-p.ringblank;if(-dc<p.floor||rc<0||rc/p.N> -dc||-dc+rc/p.N<=RRDE_NUMERICAL_FLOOR_MA)return[e,d,r,dc,rc,0,0,0];let v=rrde(dc,rc,p.N);return[e,d,r,dc,rc,v.n,v.yield,1];});
+  const valid=out.filter(r=>r[7]===1);if(!valid.length)throw Error("No rows satisfy the signed-current threshold, numerical denominator guard and 2e/4e two-product balance.");
+  // Flag rejected samples; analysis plots retained samples as scatter.
   points=valid.map(r=>[r[0],r[6]]);axes=["Potential (V)","Apparent peroxide (%)"];
   headers=["E_V","raw_disk_mA","raw_ring_mA","corrected_disk_mA","corrected_ring_mA","n_if_valid","peroxide_pct_if_valid","valid_1"];
   summary=valid.length+"/"+out.length+" valid rows; apparent n range "+Math.min(...valid.map(r=>r[5])).toFixed(3)+"–"+Math.max(...valid.map(r=>r[5])).toFixed(3)+".";
-  if(valid.length!==out.length)warnings.push("Rejected rows use valid_1=0, with empty estimates in CSV and explicit placeholders in the numerical preview/report. Only valid samples are plotted as individual points; no line crosses rejected data.");
+  if(valid.length!==out.length)warnings.push("Rejected rows (including denominators ≤ 10⁻¹² mA) use valid_1=0, with empty estimates in CSV and explicit placeholders in the numerical preview/report. Only valid samples are plotted as individual points; no line crosses rejected data.");
  }else if(mode==="tafel"){
   const a=rows.filter(r=>r[0]>=p.lo&&r[0]<=p.hi);
   if(a.length<3||a.some(r=>r[1]===0)||new Set(a.map(r=>Math.sign(r[1]))).size!==1)throw Error("Choose at least three nonzero same-sign points.");
@@ -285,7 +285,7 @@ function wsMountAnalysis(){
   for(const k of ["export","report","svg","png"])el(k).disabled=false;
  }catch(e){invalidate();el("analysis-output").textContent=e.message;}};
  el("export").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-results.csv",wsCSV(result.headers,result.out));};
- el("report").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-report.json",JSON.stringify({version:"0.7.0",mode:select.value,origin,settings,header:headerUsed,rawCSV:rawUsed,summary:result.summary,warnings:result.warnings,columns:result.headers,rows:result.out},null,2),"application/json");};
+ el("report").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-report.json",JSON.stringify({version:ATLAS_VERSION,mode:select.value,origin,settings,header:headerUsed,rawCSV:rawUsed,summary:result.summary,warnings:result.warnings,columns:result.headers,rows:result.out},null,2),"application/json");};
  const exportSVG=()=>plotExportSVG(el("analysis-output").querySelector("svg"));
  el("svg").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-plot.svg",exportSVG(),"image/svg+xml");};
  el("png").onclick=()=>{if(!result)return;const filename="atlas-"+select.value+"-plot.png",u=URL.createObjectURL(new Blob([exportSVG()],{type:"image/svg+xml"})),img=new Image();img.onload=()=>{try{const canvas=document.createElement("canvas");canvas.width=1800;canvas.height=780;const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,1800,780);canvas.toBlob(blob=>{if(blob)wsDownload(filename,blob,"image/png");},"image/png");}finally{URL.revokeObjectURL(u);}};img.onerror=()=>{URL.revokeObjectURL(u);el("analysis-output").insertAdjacentHTML("beforeend","<p>PNG export unavailable; use SVG instead.</p>");};img.src=u;};
@@ -343,8 +343,8 @@ function wsLabDiagnostics(exp,p,result){
 function wsAuditMarkup(url){
  const a=(r,t)=>'<a href="'+url(r)+'">'+esc(t)+'</a>';
  const head='<p class="notice">This register distinguishes software regression coverage, assigned literature and independent scientific review. An assigned reference is not evidence that every statement has been verified.</p>';
- const articles=topics.map(t=>{const assigned=Object.hasOwn(topicRefs,t.id)?topicRefs[t.id]:null;
-  return '<details class="panel"><summary>'+esc(t.title)+'</summary><p>'+a("learn/"+t.id,"Open article")+' · Independent scientific review pending.</p><p>'+(!assigned?"General or existing fallback references; inspect article.":!assigned.length?"Topic-specific verification pending.":"Assigned source records:")+'</p>'+(assigned?.length?'<ul>'+assigned.map(i=>'<li><a href="'+esc(sources[i][1])+'">'+esc(sources[i][0])+'</a><br><span class="model-scope">'+esc(sources[i][2])+'</span></li>').join("")+'</ul>':"")+'</details>';}).join("");
- const tools=models.map(m=>'<details class="panel"><summary>'+esc(m.title)+'</summary><p>'+a("explore/"+m.id,"Open model")+' · Default-value and finite-output regression coverage.</p><p>'+esc(m.scope)+'</p><p>Independent scientific review pending; domain-specific testing is still required.</p></details>').join("");
+ const articles=topics.map(t=>{const assigned=assignedTopicRefs(t),explicit=Object.hasOwn(topicRefs,t.id);
+  return '<details class="panel"><summary>'+esc(t.title)+'</summary><p>'+a("learn/"+t.id,"Open article")+' · Independent scientific review pending.</p><p>'+(!assigned.length?"Topic-specific verification pending.":explicit?"Assigned source records:":"General or fallback references (same as article):")+'</p>'+(assigned?.length?'<ul>'+assigned.map(i=>'<li><a href="'+esc(sources[i][1])+'">'+esc(sources[i][0])+'</a><br><span class="model-scope">'+esc(sources[i][2])+'</span></li>').join("")+'</ul>':"")+'</details>';}).join("");
+ const tools=models.map(m=>'<details class="panel"><summary>'+esc(m.title)+'</summary><p>'+a("explore/"+m.id,"Open model")+' · Default-value and finite-output regression coverage.</p><p>'+esc(m.scope)+'</p><p>Independent scientific review pending; domain-specific testing is still required.</p>'+modelSourceMarkup(m)+'</details>').join("");
  return head+'<p><a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/AUDIT.md">Audit methodology and source scope</a> · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/SCIENTIFIC_REVIEW.md">Scientific review history</a></p><h2>'+topics.length+' article review records</h2>'+articles+'<h2>'+models.length+' model review records</h2>'+tools+'<h2>'+libMaterials.length+' material review records</h2>'+libMaterials.map(m=>'<details class="panel"><summary>'+esc(m[2])+'</summary><p>'+a("materials/"+m[0],"Open profile")+'</p>'+libSources(m[10])+'</details>').join("")+'<h2>'+libMethods.length+' characterization review records</h2>'+libMethods.map(m=>'<details class="panel"><summary>'+esc(m[1])+'</summary><p>'+a("characterization/"+m[0],"Open profile")+'</p>'+libSources(m[10])+'</details>').join("");
 }

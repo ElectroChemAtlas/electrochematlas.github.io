@@ -24,3 +24,9 @@ Six integrated virtual experiments and eight local analysis workflows; four inte
 
 ## Version 0.6 — first scientific library expansion
 13 material profiles, 15 characterization profiles, directed concept navigator, five guided diagnostic checklists and shared scientific plot controls. Future depth: facet-specific and phase-specific data, full material catalog, more primary-source evidence, complete graphical refinement of internal articles, physical-device review, advanced data comparison and independently reviewed science.
+
+## Version 0.7.1 — stabilization candidate
+Priority A implementation: RRDE, signed regression, numerical and export integrity, characterization geometry, catalog endpoint coverage and source assignments, reciprocal knowledge navigation and 48 comparison entries. Release gate: exact-candidate CI, rendered screenshot review, maintainer approval, merge and deployment verification. No independent review or release is implied by candidate version metadata.
+
+## Next after v0.7.1: version 0.8
+Ideal, benchmarked FCC/BCC/HCP lattice and surface exploration, adsorption-site geometry, and balanced molecular reaction illustrations. Preserve ideal-vs-working-state distinctions. Expand material profiles with appropriate sources; do not generate material-specific Pourbaix predictions without validated thermodynamic datasets.

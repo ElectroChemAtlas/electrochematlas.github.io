@@ -950,7 +950,8 @@ footer a{overflow-wrap:anywhere}
 .home-trust{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:16px 0;color:var(--muted)}
 .home-trust>.atlas-icon{color:var(--green);width:29px;height:29px}
 .home-trust>div{flex:1;min-width:0}.home-trust strong{font-size:14px;color:var(--ink)}.home-trust p{font-size:12px;margin:3px 0}
-.atlas-home a,.atlas-home button{transition:border-color .15s,background-color .15s,box-shadow .15s}
+/* Theme-dependent foregrounds and backgrounds must change together for readable contrast. */
+.atlas-home a,.atlas-home button{transition:border-color .15s,box-shadow .15s}
 @media(min-width:1450px){main:has(.atlas-home){max-width:1390px;padding-inline:clamp(40px,5vw,86px)}}
 @media(max-width:1150px){.hero-copy h1{font-size:clamp(35px,4.4vw,53px)}.home-metric{padding-inline:7px;gap:6px}.home-metric>.atlas-icon{width:17px;height:17px}.home-model-grid{grid-template-columns:1fr}.home-model-card{align-items:center}.home-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.atlas-hero{grid-template-columns:1fr}.hero-copy h1{font-size:clamp(39px,6.6vw,57px)}.hero-copy .search{max-width:100%}.home-metrics{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}.home-metric:nth-child(4){border-left:0}.home-install{grid-template-columns:auto minmax(0,1fr)}.home-install .install-actions{grid-column:2}}
@@ -1002,3 +1003,6 @@ footer a{overflow-wrap:anywhere}
 @media print{.figure-expand{display:none}.figure-expanded{position:static!important;box-shadow:none}}
 
 .adv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.adv-grid>div,.adv-grid>article{min-width:0}.adv-grid label,#adv-experiment,#adv-ads,#adv-kind{display:block;max-width:100%;margin-bottom:10px}.adv-grid input,.adv-grid select,#adv-experiment,#adv-ads,#adv-kind{width:100%;max-width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px}.adv-grid .plot{width:100%;height:auto}.adv-grid #adv-output{min-width:0}.adv-grid button{margin:4px 4px 4px 0}.adv-grid #adv-surface-summary{font-size:14px;line-height:1.6}.adv-grid input[type=range]{padding:4px 0}@media(max-width:700px){.adv-grid{grid-template-columns:1fr}}
+
+/* Instrument schematics use a consistent light scientific plate, including in dark mode, for legibility over fixed material colors. */
+.lib-instrument{color:#172e29;background:#f8fbfa;border-radius:6px;}

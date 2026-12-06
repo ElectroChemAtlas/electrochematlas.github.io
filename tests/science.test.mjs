@@ -236,3 +236,20 @@ test("Peroxide branching, conservation and independently detected product", () =
       }
   assert.throws(() => flux(1, 110, 0, 0, 1));
 });
+
+test("Core scientific domain guards and zero-absorber limit",()=>{
+ const {beer,langmuir}=vm.runInContext("({beer,langmuir})",env);
+ near(beer(1000,.0002,1),.2);near(beer(1000,0,1),0);near(beer(0,1,1),0);
+ assert.throws(()=>beer(1000,-1,1));assert.throws(()=>beer(1000,1,0));
+ near(langmuir(1e200,1e200),1);assert.throws(()=>levich(NaN,4,1e-5,.01,1));
+ for(const a of [[NaN,1,.25],[-1,Infinity,.25],[-1,1,.25,NaN],[-1,1,.25,-1],[-1e308,1e308,.25]])assert.throws(()=>rrde(...a));
+ const ratio=rrde(-1e307,2.5e306,.25);near(ratio.n,2);near(ratio.yield,100);
+});
+
+test("Ideal SHE/RHE water boundaries and CHE forward/reverse thermodynamic consistency",()=>{
+ const {waterWindow,oerCHE,herCHE}=vm.runInContext("({waterWindow,oerCHE,herCHE})",env);
+ for(const pH of [0,7,14]){const [h,o]=waterWindow(pH,298.15);near(ref(h,0,pH,298.15),0);near(ref(o,0,pH,298.15),1.229);}
+ assert.throws(()=>waterWindow(7,310),/298.15/);
+ for(const u of [0,.5,1.229,2]){const red=che(1,2.6,4.2,u),ox=oerCHE(1,2.6,4.2,u);for(let i=0;i<5;i++)near(red[i],ox[4-i]-ox[4]);}
+ const g=herCHE(.2,-.2);near(g[1],0);near(g[2],-.4);
+});

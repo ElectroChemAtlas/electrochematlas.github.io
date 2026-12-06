@@ -1858,3 +1858,28 @@ sources.push(
 for(const [id,indices] of Object.entries({"tafel-method":[0],"rate-control":[0],exchange:[0],chronoamperometry:[1],diffusion:[1],"orr-chemistry":[2,3],peroxide:[2],hpor:[2],interface:[4],"gcs-interface":[4],"double-layer-charging":[4]})){
  topicRefs[id]=[...new Set([...(topicRefs[id]||[]),...indices.map(i=>auditExtraV05+i)])];
 }
+
+// v0.7.1 source assignments: topic-relevant reading, not claim-level certification.
+const auditSourceV071=sources.length;
+sources.push(
+ ["IUPAC Gold Book · Standard hydrogen electrode","https://goldbook.iupac.org/terms/view/S05917.html","Standard hydrogen reference definition; RHE conversion additionally assumes unit hydrogen fugacity."],
+ ["Sixty years of electrochemical optical spectroscopy: a retrospective","https://doi.org/10.1039/D3CS00734K","Optical spectroelectrochemistry, IR and Raman methods and interpretation."],
+ ["In Situ X-Ray Techniques for Electrochemical Interfaces","https://doi.org/10.1146/annurev-anchem-091020-100631","Electrochemical XAS and X-ray diffraction measurement context."],
+ ["A step-by-step guide to perform x-ray photoelectron spectroscopy","https://doi.org/10.1063/5.0086359","Photoelectron energy referencing, attenuation and analysis."],
+ ["IUPAC Gold Book · Effective attenuation length","https://goldbook.iupac.org/terms/view/09322","Application- and angle-dependent attenuation length in XPS/AES."],
+ ["Electrochemical Imaging of Interfaces in Energy Storage via Scanning Probe Methods: Techniques, Applications, and Prospects","https://doi.org/10.1146/annurev-anchem-091422-110703","Electrochemical scanning probe imaging and its measurement limitations."],
+ ["IUPAC Gold Book · Beer–Lambert law","https://goldbook.iupac.org/terms/view/B00626","Homogeneous absorption relation and spectral bandwidth assumptions."],
+ ["Understanding the charging of supercapacitors by electrochemical quartz crystal microbalance","https://doi.org/10.1039/D2IM00038E","EQCM mass response and charge-storage interpretation; rigid-film applicability must be checked."]
+);
+for(const [id,indices] of Object.entries({potential:[0],"reference-scale":[0],"water-stability":[0],spectroscopy:[1,2],infrared:[1],xas:[2],xrd:[2],xps:[3,4],microscopy:[5],uvvis:[1,6],"eqcm-method":[7]})){
+ if(topics.some(t=>t.id===id))topicRefs[id]=[...new Set([...(topicRefs[id]||[]),...indices.map(i=>auditSourceV071+i)])];
+}
+function assignedTopicRefs(t){return Object.hasOwn(topicRefs,t.id)?topicRefs[t.id]:t.ch===3?[0,6]:t.id==="orr-chemistry"?[4,5,7]:["collection","pd-case","orr-balance","peroxide"].includes(t.id)?[1,3]:t.id==="rotation"?[1,2]:[6];}
+// Explicit model-level assignment: general textbook grounding is kept separate from more specific literature.
+function modelSourceRefs(m){
+ const direct={nernst:[v03ReferenceOffset],reference:[v03ReferenceOffset,auditSourceV071],"water-window":[v03ReferenceOffset,auditSourceV071],che:[7],"oer-che":[7],"her-che":[7,extraSource+2],cottrell:[auditExtraV05+1],cv:[auditRefV05,auditRefV05+2],levich:[auditRefV05+1],rrde:[1,3,auditRefV05+4],"peroxide-flux":[3,auditExtraV05+2],tafel:[auditExtraV05],screening:[0],gcs:[0],"beer-lambert":[auditSourceV071+6],"atr-depth":[auditSourceV071+1],"vibration-isotope":[auditSourceV071+1],"stark-tuning":[auditSourceV071+1],"xps-energy":[auditSourceV071+3],"xps-attenuation":[auditSourceV071+3,auditSourceV071+4],bragg:[auditSourceV071+2],scherrer:[auditSourceV071+2],eqcm:[auditSourceV071+7]};
+ for(const id of ["eis","cpe","warburg","finite-diffusion-through","finite-diffusion-block","bode-rc","rc-frequency","rc-transient"])direct[id]=[auditRefV05+3];
+ const inherited=topics.filter(t=>t.tool===m.id||(topicToolsV03[t.id]||[]).includes(m.id)||(reactionDetails[t.id]?.tools||[]).includes(m.id)).flatMap(t=>Object.hasOwn(topicRefs,t.id)?topicRefs[t.id]:[]);
+ return [...new Set([...(direct[m.id]||[]),...inherited,6])];
+}
+function modelSourceMarkup(m){return '<h2>Sources and further reading</h2><p class="model-scope">Selected model and related lesson references; the general textbook is background reading. Independent scientific review pending.</p><ul>'+modelSourceRefs(m).map(i=>'<li><a href="'+esc(sources[i][1])+'">'+esc(sources[i][0])+'</a><br><span class="model-scope">'+esc(sources[i][2])+'</span></li>').join("")+'</ul>';}

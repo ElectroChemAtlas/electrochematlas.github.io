@@ -51,6 +51,7 @@ function graph({ points, axes, yDomain=null, xDomain=null, scatter=false }, base
   [ymin,ymax]=plotDomain(ymin,ymax,yDomain);
   if(view?.xRange)[xmin,xmax]=view.xRange;
   if(view?.yRange)[ymin,ymax]=view.yRange;
+  if(![xmin,xmax,ymin,ymax].every(Number.isFinite)||!(xmax>xmin&&ymax>ymin)||!Number.isFinite(xmax-xmin)||!Number.isFinite(ymax-ymin))throw Error("Plot ranges must have finite positive spans.");
   if (axes[0] === "Re Z (Ω)") {
     const xspan = ((ymax - ymin) * (width - pad - right)) / (height - top - bt),
       yspan = ((xmax - xmin) * (height - top - bt)) / (width - pad - right);
@@ -97,7 +98,7 @@ function graph({ points, axes, yDomain=null, xDomain=null, scatter=false }, base
     esc(axes.join(" versus ")) +
     '; data table below" data-plot="' + esc(JSON.stringify({data:original,baseline:rawBaseline?{points:rawBaseline.points}:null,energy})) + '" data-domain="'+esc(JSON.stringify([xmin,xmax,ymin,ymax]))+'">' +
     ticks + '<defs><clipPath id="'+clip+'"><rect x="'+pad+'" y="'+top+'" width="'+(width-pad-right)+'" height="'+(height-top-bt)+'"/></clipPath></defs><g clip-path="url(#'+clip+')">' +
-    (baseline?'<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 4" points="'+baseline.points.map(([x,y])=>px(x)+","+py(y)).join(" ")+'"/>':"") +
+    (baseline?(scatter?baseline.points.map(([x,y])=>'<circle class="plot-baseline-sample" cx="'+px(x)+'" cy="'+py(y)+'" r="2.8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>').join(""):'<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 4" points="'+baseline.points.map(([x,y])=>px(x)+","+py(y)).join(" ")+'"/>'):"") +
     (energy?points.map(([x,y],i)=>'<path d="M'+px(x-.12)+' '+py(y)+'H'+px(x+.12)+'" stroke="var(--green)" stroke-width="3" fill="none"/>'+(i?'<path d="M'+px(points[i-1][0]+.12)+' '+py(points[i-1][1])+'L'+px(x-.12)+' '+py(y)+'" stroke="var(--green)" stroke-dasharray="4 3" fill="none"/>':"")).join(""):scatter?points.map(([x,y])=>'<circle class="plot-sample" cx="'+px(x)+'" cy="'+py(y)+'" r="2" fill="var(--green)"/>').join(""):'<polyline fill="none" stroke="var(--green)" stroke-width="3" points="'+points.map(([x,y])=>px(x)+","+py(y)).join(" ")+'"/>') +
     '</g><text x="310" y="249" text-anchor="middle">' +
     esc(axes[0]) +
@@ -108,7 +109,7 @@ function graph({ points, axes, yDomain=null, xDomain=null, scatter=false }, base
 }
 
 function plotViewRange(raw,log){
- const v=raw.map(x=>typeof x==="string"&&x.trim()===""?NaN:Number(x));if(v.some(x=>!Number.isFinite(x))||v[0]>=v[1]||(log&&v[0]<=0))throw Error("Enter a finite increasing range"+(log?" with positive limits.":"."));return log?v.map(Math.log10):v;
+ const v=raw.map(x=>typeof x==="string"&&x.trim()===""?NaN:Number(x));if(v.some(x=>!Number.isFinite(x))||v[0]>=v[1]||(log&&v[0]<=0))throw Error("Enter a finite increasing range"+(log?" with positive limits.":"."));const range=log?v.map(Math.log10):v;if(!(range[1]>range[0])||!Number.isFinite(range[1]-range[0]))throw Error("Range collapses or overflows in the selected coordinates.");return range;
 }
 function plotExportSVG(svg){
  const copy=svg.cloneNode(true);copy.removeAttribute("data-plot");copy.removeAttribute("data-domain");
@@ -275,7 +276,8 @@ function mountModel(m) {
       if(baseline&&baseline.axes.join("|")!==last.axes.join("|"))baseline=null;
       if (
         !Number.isFinite(last.value) ||
-        last.points.some((row) => row.some((v) => !Number.isFinite(v)))
+        last.points.some((row) => row.some((v) => !Number.isFinite(v))) ||
+        (last.exportRows && (last.exportRows.length!==last.points.length || last.exportRows.some(row=>row.length!==last.exportColumns.length||row.some(v=>!Number.isFinite(v)))))
       )
         throw Error("Result outside numerical range.");
       out.innerHTML =
@@ -287,18 +289,18 @@ function mountModel(m) {
         last.unit +
         "</em></strong><p>" +
         last.note +
-        '</p></div><div class="sectionhead"><h3>Model prediction</h3><button id="csv">Export CSV ↓</button></div><div class="compare-controls"><button type="button" id="compare">'+(baseline?"Replace baseline":"Capture baseline")+'</button>'+(baseline?'<button type="button" id="clear-baseline">Clear baseline</button><span>Dashed orange: saved baseline · solid green: current</span>':"")+'</div><p class="chart-note">Calculated values, not experimental data. Axes scale to displayed series.'+(isEnergy?" Energy levels are thermodynamic states; dashed connections are not barriers.":"")+'</p>' +
+        '</p></div><div class="sectionhead"><h3>Model prediction</h3><button id="csv">Export CSV ↓</button></div><div class="compare-controls"><button type="button" id="compare">'+(baseline?"Replace baseline":"Capture baseline")+'</button>'+(baseline?'<button type="button" id="clear-baseline">Clear baseline</button><span>'+ (last.scatter?"Open orange: saved baseline · green points: current":"Dashed orange: saved baseline · solid green: current") +'</span>':"")+'</div><p class="chart-note">Calculated values, not experimental data. Axes scale to displayed series.'+(isEnergy?" Energy levels are thermodynamic states; dashed connections are not barriers.":"")+'</p>' +
         graph(last,baseline,isEnergy) +
         "<details><summary>View numerical series (" +
         last.points.length +
         ' points)</summary><div class="tablewrap"><table><thead><tr>' +
-        last.axes.map((x) => "<th>" + x + "</th>").join("") +
+        [...last.axes,...(last.exportColumns||[])].map((x) => "<th>" + x + "</th>").join("") +
         "</tr></thead><tbody>" +
         last.points
           .map(
-            (row) =>
+            (row,i) =>
               "<tr>" +
-              row.map((x) => "<td>" + fmt(x) + "</td>").join("") +
+              [...row,...(last.exportRows?.[i]||[])].map((x) => "<td>" + fmt(x) + "</td>").join("") +
               "</tr>",
           )
           .join("") +
@@ -307,7 +309,7 @@ function mountModel(m) {
       if(baseline)out.querySelector("#clear-baseline").onclick=()=>{baseline=null;draw();};
       out.querySelector("#csv").onclick = () => {
         let blob = new Blob(
-            [[[...last.axes,...Object.keys(p).map(k=>"parameter:"+k)],...last.points.map(row=>[...row,...Object.values(p)])].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n")],
+            [[[...last.axes,...(last.exportColumns||[]),...Object.keys(p).map(k=>"parameter:"+k)],...last.points.map((row,i)=>[...row,...(last.exportRows?.[i]||[]),...Object.values(p)])].map(row=>row.map(v=>'"'+(Object.is(v,-0)?"-0":String(v)).replace(/"/g,'""')+'"').join(",")).join("\n")],
             { type: "text/csv" },
           ),
           u = URL.createObjectURL(blob),
@@ -473,7 +475,7 @@ function init() {
     };
   });
   if (route === "analyze"){mountDataWorkbench();libDiagnosticMount(url);}
-  if (route === "knowledge-map") libMapMount(url);
+  if (route === "knowledge-map") libMapMount(url,query);
   if (["surface-explorer","mechanism-library","advanced-lab","comparison"].includes(route)) advMount(route,url);
   mountFigureControls();
   if (route === "virtual-lab") wsMountLab(url);

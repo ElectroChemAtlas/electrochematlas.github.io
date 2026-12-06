@@ -15,10 +15,14 @@ const scripts = files.map((f) => (f === "science" ? licenseBanner : "") + read("
   css = licenseBanner + read("src/style.css", "utf8");
 const env = vm.createContext({});
 vm.runInContext(scripts.slice(0, -1).join("\n"), env);
-const { page, titleFor, topics, models, parts } = vm.runInContext(
-  "({page,titleFor,topics,models,parts})",
+const { page, titleFor, topics, models, parts, ATLAS_VERSION } = vm.runInContext(
+  "({page,titleFor,topics,models,parts,ATLAS_VERSION})",
   env,
 );
+const packageVersion=JSON.parse(read("package.json","utf8")).version;
+const lock=JSON.parse(read("package-lock.json","utf8"));
+const citationVersion=read("CITATION.cff","utf8").match(/^version:\s*(\S+)\s*$/m)?.[1];
+if([packageVersion,lock.version,lock.packages[""].version,citationVersion].some(v=>v!==ATLAS_VERSION))throw Error("Inconsistent Atlas release metadata.");
 const routes = [
   "",
   ...parts.map((s) => s.toLowerCase()),

@@ -4,7 +4,7 @@ import vm from "node:vm";
 import {readFileSync as read} from "node:fs";
 const env=vm.createContext({});
 for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
-const s=vm.runInContext("({wsExperiments,wsModes,wsDefaults,wsSim,wsAnalyze,wsParse,wsEisFit,wsMechanisms,impedance,levich,peak,cottrell,topics,models,page,sources,topicRefs})",env);
+const s=vm.runInContext("({wsExperiments,wsModes,wsDefaults,wsSim,wsAnalyze,wsParse,wsCSV,wsEisFit,wsMechanisms,impedance,levich,peak,cottrell,topics,models,page,sources,topicRefs,ATLAS_VERSION})",env);
 const near=(a,b,tol=1e-7)=>assert.ok(Math.abs(a-b)<=tol,a+" != "+b);
 const defaults=mode=>Object.fromEntries(s.wsModes[mode].fields.map(([k,,v])=>[k,v]));
 test("All experiment and research links exist",()=>{
@@ -78,3 +78,29 @@ test("Numeric-only CSV and valid RRDE rows",()=>{
 });
 test("New mechanism player uses four existing balanced schemes",()=>{for(const id of Object.keys(s.wsMechanisms)){const h=s.page("learn/"+id,r=>"/"+r+"/");assert.ok(h.includes('class="science-figure mechanism-player"'),id);}assert.equal(Object.keys(s.wsMechanisms).length,4);});
 test("Targeted bibliography indices are valid",()=>{for(const [id,refs] of Object.entries(s.topicRefs)){assert.ok(s.topics.some(t=>t.id===id),id);assert.ok(refs.every(i=>Number.isInteger(i)&&s.sources[i]?.[1].startsWith("https://")),id);}});
+
+// Priority A regression: preserve the numerical values that actually entered the calculation.
+test("Research CSV round-trips finite numeric values without decimal truncation",()=>{
+ const rows=[[.12345678901234567,-.9876543210987654],[1e-20,-0],[3.5200000000000005,1.2345678901234567]];
+ const parsed=s.wsParse(s.wsCSV(["x","y"],rows),2);
+ for(let i=0;i<rows.length;i++)for(let j=0;j<2;j++)assert.ok(Object.is(parsed[i][j],rows[i][j]),"row "+i+" column "+j);
+});
+test("RRDE numerical-zero rows are rejected individually, not a whole valid dataset",()=>{
+ const p={...defaults("rrde"),floor:1e-15};
+ const r=s.wsAnalyze("rrde",[[.7,-1,0],[.6,-1e-13,0],[.5,-2,0]],p);
+ assert.equal(r.out.map(x=>x[7]).join(","),"1,0,1");
+ assert.equal(r.points.length,2);
+ assert.equal(s.wsCSV(r.headers,r.out).split("\n")[2].split(",").slice(5).join(","),",,0");
+ assert.throws(()=>s.wsAnalyze("rrde",[[.7,-1e-13,0],[.6,-1e-14,0],[.5,-1e-15,0]],p),/numerical denominator guard/);
+});
+test("Cottrell regression with opposite signed slope withholds diffusivity",()=>{
+ const a=s.wsAnalyze("chrono",[[.25,-1],[1,-2],[4,-3],[9,-4]],defaults("chrono"));
+ assert.ok(a.summary.includes("Diffusivity inference withheld"));
+ assert.ok(!a.summary.includes("Conditional D"));
+});
+
+test("Runtime release metadata matches package, lock, citation and rendered rights/footer",()=>{
+ const p=JSON.parse(read("package.json","utf8")),l=JSON.parse(read("package-lock.json","utf8")),citation=read("CITATION.cff","utf8").match(/^version:\s*(\S+)\s*$/m)?.[1];
+ for(const v of [p.version,l.version,l.packages[""].version,citation])assert.equal(v,s.ATLAS_VERSION);
+ const h=s.page("rights",r=>"/"+r+"/");assert.ok(h.includes("version "+s.ATLAS_VERSION+", 2026"));assert.ok(h.includes("v"+s.ATLAS_VERSION+" · Scientific review pending"));
+});
