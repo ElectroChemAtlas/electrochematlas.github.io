@@ -1,5 +1,5 @@
 /* ElectroChem Atlas research workspace. Reserved new implementation; see RIGHTS.md.
-   All numerical traces are synthetic unless imported by the user. No network or storage. */
+   All numerical traces are synthetic unless imported by the user. No network or persistent experimental-data storage. */
 const wsFields={
  area:["Geometric disk/electrode area (cm²)",.196,.01,2],
  scan:["Scan rate (V/s)",.1,.01,1],
@@ -165,7 +165,7 @@ function wsAnalyze(mode,rows,p){
   if(!(p.N>0&&p.N<=1&&p.floor>0))throw Error("Require 0 < N ≤ 1 and positive current threshold.");
   out=rows.map(([e,d,r])=>{let dc=d-p.diskblank,rc=r-p.ringblank;if(-dc<p.floor||rc<0||rc/p.N> -dc)return[e,d,r,dc,rc,0,0,0];let v=rrde(dc,rc,p.N);return[e,d,r,dc,rc,v.n,v.yield,1];});
   const valid=out.filter(r=>r[7]===1);if(!valid.length)throw Error("No rows satisfy the signed-current threshold and 2e/4e two-product balance.");
-  // Separate invalid data in the CSV; do not connect across rejected rows in the chart.
+  // Flag rejected samples; the chart connects retained samples only.
   points=valid.map(r=>[r[0],r[6]]);axes=["Potential (V)","Apparent peroxide (%)"];
   headers=["E_V","raw_disk_mA","raw_ring_mA","corrected_disk_mA","corrected_ring_mA","n_if_valid","peroxide_pct_if_valid","valid_1"];
   summary=valid.length+"/"+out.length+" valid rows; apparent n range "+Math.min(...valid.map(r=>r[5])).toFixed(3)+"–"+Math.max(...valid.map(r=>r[5])).toFixed(3)+".";
@@ -195,7 +195,7 @@ function wsAnalyze(mode,rows,p){
   headers=["time_s","E_V","raw_I_mA","corrected_I_mA","cumulative_cathodic_C","cumulative_anodic_C","included_1"];
   points=out.map(r=>[r[1],r[3]]);axes=["Potential (V)","Blank-corrected current (mA)"];
   summary="Cathodic charge "+qc.toPrecision(5)+" C; anodic charge "+qa.toPrecision(5)+" C.";
-  if(cath[3]<0&&an[3]>0)summary+=" Sampled peak separation "+Math.abs(an[1]-cath[1]).toPrecision(4)+" V.";
+  if(cath[3]<0&&an[3]>0)summary+=" Sampled cathodic peak "+cath[3].toPrecision(4)+" mA at "+cath[1].toPrecision(4)+" V; anodic peak "+an[3].toPrecision(4)+" mA at "+an[1].toPrecision(4)+" V; separation "+Math.abs(an[1]-cath[1]).toPrecision(4)+" V.";
   else warnings.push("Both signed peak extrema not observed in the selected interval.");
   if(p.qref<0)throw Error("Surface-charge density cannot be negative.");
   if(p.qref>0)summary+=" Conditional cathodic ECSA "+(-qc*1e6/p.qref).toPrecision(5)+" cm².";
@@ -246,11 +246,11 @@ function wsMountLab(url){
  select.onchange=setup;el("reset").onclick=setup;el("run").onclick=run;setup();
  el("lab-export").onclick=()=>{if(!last)return;const keys=Object.keys(params);wsDownload("atlas-synthetic-"+exp.id+".csv",wsCSV([...last.columns,...keys.map(k=>"parameter_"+k)],last.rows.map(r=>[...r,...keys.map(k=>params[k])])));};
  el("send").onclick=()=>{if(!last)return;
-  // Navigate directly for the offline edition; hosted pages use a URL fragment carrying
-  // a bounded, synthetic-only trace. Imported data are never placed in a URL.
+  // Navigate directly for the offline edition; hosted pages use session storage for
+  // a one-time synthetic-only session transfer. Imported data are never placed in a URL.
   let mode=last.mode,rows=last.transfer;
   if(exp.id==="rde")rows=rows.map(r=>[r[0],r[1]/params.area]);
-  const settings=mode==="rrde"?{N:params.collection}:mode==="chrono"?{area:params.area,C:params.conc,n:params.n,lo:.001,hi:params.time}:mode==="spectra"?{lo:params.center-180,hi:params.center+180}:{};
+  const settings=mode==="rrde"?{N:params.collection}:mode==="chrono"?{area:params.area,C:params.conc,n:params.n,lo:Math.min(.1,params.time/2),hi:params.time}:mode==="tafel"?{lo:-.15,hi:-.06}:mode==="spectra"?{lo:params.center-180,hi:params.center+180}:{};
   const payload={mode,settings,rows,experiment:exp.id};
   if(document.documentElement.hasAttribute("data-single")){wsTransfer=payload;location.href=url("research");}
   else {try{sessionStorage.setItem("atlas-synthetic-transfer",JSON.stringify(payload));location.href=url("research");}catch{el("lab-output").insertAdjacentHTML("beforeend",'<p>Browser session transfer unavailable. Export CSV or open the research workspace manually.</p>');}}
@@ -282,3 +282,33 @@ function wsMountAnalysis(){
  el("report").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-report.json",JSON.stringify({version:"0.5",mode:select.value,origin,settings,header:headerUsed,rawCSV:rawUsed,summary:result.summary,warnings:result.warnings,columns:result.headers,rows:result.out},null,2),"application/json");};
  el("svg").onclick=()=>{if(!result)return;const svg=el("analysis-output").querySelector("svg").cloneNode(true);svg.setAttribute("xmlns","http://www.w3.org/2000/svg");svg.setAttribute("width","1200");svg.setAttribute("height","520");svg.setAttribute("style","background:white;color:#1c242c;font-family:Arial,sans-serif;font-size:12px");svg.querySelectorAll("text").forEach(t=>t.setAttribute("fill","#1c242c"));svg.querySelectorAll("[stroke]").forEach(t=>{if(t.getAttribute("stroke")==="var(--green)")t.setAttribute("stroke","#236b52");if(t.getAttribute("stroke")==="var(--accent)")t.setAttribute("stroke","#ba7834");});svg.querySelectorAll(".gridline").forEach(t=>{t.setAttribute("stroke","#d9dde1");t.setAttribute("fill","none");});wsDownload("atlas-"+select.value+"-plot.svg",new XMLSerializer().serializeToString(svg),"image/svg+xml");};
 }
+
+
+// The player uses the same atom/charge/site-balanced equations as each article.
+// Alternative branches are explicitly marked, never animated as sequential steps.
+const wsMechanisms={
+ "orr-chemistry":[["O₂ + *","O₂*"],["O₂*","OOH*"],["OOH*","O*"],["O*","OH*"],["OH*","*"],["OOH*","*"]],
+ oer:[["*","OH*"],["OH*","O*"],["O*","OOH*"],["OOH*","O₂ + *"]],
+ her:[["*","H*"],["H*","H₂ + *"],["2H*","H₂ + 2*"]],
+ hor:[["H₂ + 2*","2H*"],["H*","*"],["H₂ + *","H*"]]
+};
+function wsMechanismMarkup(id){
+ const states=wsMechanisms[id],steps=reactionDetails[id]?.steps;if(!states||!steps)return "";
+ return '<section class="science-figure mechanism-player" data-reaction="'+id+'"><div class="fig-title">Interactive formal reaction steps</div><p>Choose an electrolyte and step through the formal surface states. Alternative branches are labeled; animation is a teaching sequence, not a physical trajectory or reaction-rate model.</p><div class="ws-buttons"><label>Representation<select id="mp-medium"><option value="acid">Acid</option><option value="alkaline">Alkaline</option></select></label><button id="mp-prev">Previous</button><button id="mp-next">Next</button><button id="mp-play">Play steps</button></div><div id="mp-output" aria-live="polite"></div><div class="atom-legend"><span><i style="background:#d34b4b"></i> Oxygen</span><span><i style="background:#659fe9"></i> Hydrogen</span><span><i style="background:#a0adbf"></i> Catalyst</span></div></section>';
+}
+let wsMechanismTimer=null;
+function wsMountMechanism(){
+ if(wsMechanismTimer!==null){clearInterval(wsMechanismTimer);wsMechanismTimer=null;}
+ const root=document.querySelector(".mechanism-player");if(!root)return;
+ const id=root.dataset.reaction,steps=reactionDetails[id].steps,states=wsMechanisms[id],el=k=>document.getElementById("mp-"+k);let i=0;
+ const stop=()=>{if(wsMechanismTimer!==null)clearInterval(wsMechanismTimer);wsMechanismTimer=null;el("play").textContent="Play steps";};
+ const draw=()=>{const [name,acid,alk]=steps[i],[before,after]=states[i],eq=el("medium").value==="acid"?acid:alk;
+  const alt=(id==="orr-chemistry"&&i===5)||(id==="her"&&i===2)||(id==="hor"&&i===2);
+  el("output").innerHTML='<p class="meta">Step '+(i+1)+' of '+steps.length+(alt?" · Alternative branch":" · Formal step")+'</p><h3>'+esc(name)+'</h3><div class="mp-states"><div>'+adsState(before)+'<strong>'+esc(before)+'</strong></div><span aria-hidden="true">→</span><div>'+adsState(after)+'<strong>'+esc(after)+'</strong></div></div>'+chemEq(eq)+'<p class="model-scope">Surface-state drawing omits solution species; the balanced equation includes them.'+(alt?" This branch does not follow the preceding step in sequence.":"")+'</p>';
+  el("prev").disabled=i===0;el("next").disabled=i===steps.length-1;};
+ el("prev").onclick=()=>{stop();i=Math.max(0,i-1);draw();};el("next").onclick=()=>{stop();i=Math.min(steps.length-1,i+1);draw();};el("medium").onchange=draw;
+ el("play").onclick=()=>{if(wsMechanismTimer!==null){stop();return;}i=0;draw();el("play").textContent="Pause";wsMechanismTimer=setInterval(()=>{if(!root.isConnected){clearInterval(wsMechanismTimer);wsMechanismTimer=null;return;}if(i===steps.length-1){stop();return;}i++;draw();},2200);};
+ draw();
+}
+const legacyReactionSectionV05=reactionSection;
+reactionSection=function(id){const html=legacyReactionSectionV05(id);return html.replace('<h2 id="mechanism">Reaction mechanism and pathways</h2>','<h2 id="mechanism">Reaction mechanism and pathways</h2>'+wsMechanismMarkup(id));};

@@ -1834,3 +1834,15 @@ Object.assign(glossary,{
  "Semiquinone":"One-electron redox intermediate of a quinone system, with charge and protonation dependent on medium.",
  "Superoxide":"One-electron reduction product of oxygen, O₂⁻ (radical anion)."
 });
+
+const auditRefV05=sources.length;
+sources.push(
+ ["Elgrishi et al. · A Practical Beginner’s Guide to Cyclic Voltammetry (2018)","https://doi.org/10.1021/acs.jchemed.7b00361","Experimental CV conventions and interpretation; teaching review."],
+ ["IUPAC Gold Book · Levich equation","https://goldbook.iupac.org/terms/view/09140","Terminology, area, angular velocity and transport-property convention."],
+ ["IUPAC Gold Book · Randles–Ševčík equations","https://goldbook.iupac.org/terms/view/09143","Reversible diffusion-controlled peak current convention."],
+ ["Lazanas and Prodromidis · Electrochemical Impedance Spectroscopy—A Tutorial (2023)","https://doi.org/10.1021/acsmeasuresciau.2c00070","Linear impedance assumptions, equivalent circuits, CPE and diffusion models."],
+ ["IUPAC · Terminology of Electrochemical Methods of Analysis (2019)","https://doi.org/10.1515/pac-2018-0109","Definitions and terminology for electrochemical measurements."]
+);
+for(const [id,extra] of Object.entries({"cv-method":[0,2,4],rotation:[1,4],"kl-method":[1,4],collection:[1,4],"orr-balance":[1,4],impedance:[3,4],"cpe-method":[3],"warburg-method":[3],chronoamperometry:[0,4],potentiostat:[0,4]})){
+ topicRefs[id]=[...new Set([...(topicRefs[id]||[]),...extra.map(i=>auditRefV05+i)])];
+}

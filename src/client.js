@@ -276,6 +276,8 @@ function mountModel(m) {
 }
 function searchResults(q) {
   const records = [
+    ...wsExperiments.map(e=>["virtual-lab",e.title,e.scope,"Virtual experiment",e.id]),
+    ...Object.entries(wsModes).map(([id,e])=>["research",e.title,e.desc,"Research analysis",id]),
     ...topics.map((t) => [
       artPath(t.id),
       t.title,
@@ -388,6 +390,9 @@ function init() {
     };
   });
   if (route === "analyze") mountDataWorkbench();
+  if (route === "virtual-lab") wsMountLab(url);
+  if (route === "research") wsMountAnalysis();
+  wsMountMechanism();
   if (route === "search") {
     let input = document.querySelector("input[name=q]");
     input.value = query.get("q") || "";

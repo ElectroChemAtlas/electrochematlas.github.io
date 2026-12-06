@@ -6,7 +6,7 @@
 
 An independent scientific education project maintained by [Dr. Pouya Hosseini](https://drpouyahosseini.github.io/). A general interactive teaching encyclopedia for electrochemistry, from fundamental equations and physical intuition to experimental methods and research interpretation.
 
-## Version 0.4 — installable Atlas and quality maintenance
+## Version 0.5 — research workspace and virtual laboratory
 
 79 teaching articles across 14 chapter headings, 80 quantitative tools, 20 general reaction modules (aqueous electrocatalysis, selected nonaqueous and mediator systems, and metal deposition), 15 learning paths, 50 teaching protocols and expanded diagnostics/glossary. Earlier route IDs are preserved. The fictional Pd exercise remains optional. Mechanisms and models are educational drafts, not independently reviewed.
 
@@ -50,3 +50,6 @@ The browser suite checks route availability, links, several viewport widths, int
 ## Rights and citation
 
 Legacy software and maintenance corrections: [MIT](LICENSE). Legacy original educational materials: [CC BY 4.0](LICENSE-CONTENT.md). The separately designated new PWA files and brand assets have a reserved-material notice with permission for normal official-app use. See [RIGHTS.md](RIGHTS.md), [LICENSING.md](LICENSING.md) and [CITATION.cff](CITATION.cff). Existing grants remain effective; no institutional endorsement is asserted.
+
+### New research workspace
+Six synthetic experiments (CV, RDE, RRDE, EIS, potential-step transient, vibrational spectra), eight local analysis modes, residuals, SVG and JSON exports, four interactive formal mechanism players. Hosted simulation-to-analysis transfer uses one-time session storage for synthetic traces only. Imported experimental data are never sent or persisted by the application. Existing 80 models and all educational routes remain available. See SCIENTIFIC_REVIEW.md and RIGHTS.md.
