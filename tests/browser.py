@@ -86,6 +86,19 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.goto(base+'materials/');assert p.locator('.material-grid .lib-card').count()==13
         p.goto(base+'materials/pd/');assert 'octahedral' in p.locator('main').inner_text()
         p.goto(base+'characterization/');assert p.locator('.lib-grid .lib-card').count()==15
+        methods=['atr-seiras','irras','pm-irras','raman','sers','uvvis','xps','xas','xrd','afm','ec-stm','seccm','eqcm','dems','icp-ms']
+        for width in (360,1440):
+            p.set_viewport_size({'width':width,'height':900})
+            for method in methods:
+                p.goto(base+'characterization/'+method+'/')
+                assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(method,width)
+                fig=p.locator('.lib-instrument');assert fig.count()==1 and fig.is_visible(),method
+                assert fig.get_attribute('aria-label'),method
+                assert fig.evaluate("svg=>Array.from(svg.querySelectorAll('path')).every(p=>!/(NaN|Infinity|undefined)/.test(p.getAttribute('d')||''))"),method
+                assert fig.evaluate("svg=>Array.from(svg.querySelectorAll('text')).every(t=>{const b=t.getBBox(),v=svg.viewBox.baseVal;return b.x>=v.x-1&&b.y>=v.y-1&&b.x+b.width<=v.x+v.width+1&&b.y+b.height<=v.y+v.height+1})"),('SVG label bounds',method,width)
+                if i==0:
+                    Path('screenshots').mkdir(exist_ok=True)
+                    fig.screenshot(path=f'screenshots/characterization-{method}-{width}.png')
         p.goto(base+'characterization/atr-seiras/');assert p.locator('math mfrac').count()>=1
         p.locator('.figure-expand').first.click();assert p.locator('.figure-expanded').count()==1
         p.keyboard.press('Escape');assert p.locator('.figure-expanded').count()==0

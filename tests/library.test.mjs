@@ -20,3 +20,10 @@ test("ATR, external IR and XAS have distinct source-linked measurement geometrie
  assert.ok(p.includes("p / s modulated IR")&&!b.includes("p / s modulated IR"));
  assert.ok(x.includes('data-geometry="absorbing-electrode"')&&x.includes("M12 100H374")&&x.includes("Fluorescence detection requires a different detector geometry"));
 });
+
+test("All 15 characterization schematics have explicit accessible, finite geometry",()=>{
+ for(const [id,, ,kind] of s.libMethods){const h=s.libMethodFigure(kind,id);assert.ok(h.startsWith("<svg"),id);assert.ok(h.includes('role="img"')&&h.includes('aria-label=')&&h.includes('class="model-scope"'),id);assert.ok(!/NaN|Infinity|undefined/.test(h),id);}
+ const tags={"raman":"working-electrode","sers":"enhancing-nanostructure","uvvis":"electrode-outside-beam","xps":"electron-analyzer","afm":"afm-tip","ec-stm":"tip-insulation","seccm":"qrce","eqcm":"rear-electrode","dems":"membrane","icp-ms":"plasma"};
+ for(const [id,tag] of Object.entries(tags)){const m=s.libMethods.find(x=>x[0]===id);assert.ok(s.libMethodFigure(m[3],id).includes('data-geometry="'+tag+'"'),id);}
+ assert.ok(s.libMethodFigure("scatter","xrd").includes("M365 110V135"));
+});
