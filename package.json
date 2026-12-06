@@ -1,0 +1,15 @@
+{
+  "name": "electrochem-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interactive electrochemistry teaching atlas",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests/science.test.mjs",
+    "build": "node build.mjs",
+    "check": "node --check src/science.js && node --check src/models.js && node --check src/content.js && node --check src/field.js && node --check src/render.js && node --check src/client.js && node --check build.mjs",
+    "serve": "python3 -m http.server 8000 --directory dist"
+  }
+}
