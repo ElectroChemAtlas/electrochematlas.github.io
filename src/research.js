@@ -1,0 +1,284 @@
+/* ElectroChem Atlas research workspace. Reserved new implementation; see RIGHTS.md.
+   All numerical traces are synthetic unless imported by the user. No network or storage. */
+const wsFields={
+ area:["Geometric disk/electrode area (cm²)",.196,.01,2],
+ scan:["Scan rate (V/s)",.1,.01,1],
+ conc:["Bulk concentration (mM)",1,.1,10],
+ diff:["Diffusivity (cm²/s)",1e-5,1e-7,1e-4],
+ cap:["Areal capacitance (µF/cm²)",20,0,200],
+ ru:["Uncompensated resistance (Ω)",20,0,500],
+ rpm:["Rotation (rpm)",1600,100,3600],
+ n:["Electron number",1,1,4,1],
+ j0:["Kinetic magnitude at η=0 (mA/cm²)",.01,.001,1],
+ frac:["Primary 2e fraction (%)",30,0,100],
+ secondary:["Secondary peroxide reduction (%)",20,0,100],
+ loss:["Chemical peroxide loss (%)",0,0,100],
+ collection:["Collection fraction N",.25,.05,.6],
+ recovery:["Ring detection recovery (%)",100,0,100],
+ ringblank:["Extra anodic ring current (µA)",0,0,100],
+ rs:["Series resistance (Ω)",10,0,1000],
+ rct:["Charge-transfer resistance (Ω)",100,1,10000],
+ cdl:["Capacitance (µF)",100,1,1000],
+ step:["Potential step magnitude (V)",.1,.01,.5],
+ time:["Duration (s)",2,.2,10],
+ center:["Reference band position (cm⁻¹)",2000,1500,2500],
+ shift:["Potential-dependent shift (cm⁻¹/V)",30,-100,100],
+ width:["Gaussian FWHM (cm⁻¹)",30,5,100],
+ potential:["Potential relative to formal potential (V)",.1,-.2,.2],
+ amplitude:["Full-coverage peak absorbance",.02,.001,.1],
+ baseline:["Linear baseline slope (absorbance/100 cm⁻¹)",0,-.01,.01],
+ noise:["Synthetic noise amplitude (% of signal span)",0,0,5]
+};
+const wsExperiments=[
+ {id:"cv",title:"Reversible solution CV",fields:["area","scan","conc","diff","n","cap","ru","noise"],lesson:"cv-method",model:"cv",axes:["Reported E−E°′ (V)","Current (mA)"],columns:["time_s","interfacial_E_V","reported_E_V","faradaic_mA","measured_mA"],scope:"Equal diffusivities, reversible Nernst boundary and planar semi-infinite transport. Charging is added as Cdl·v; reported potential is reconstructed as Eint + I Ru, not a self-consistent potentiostat simulation. Finite starting overpotential."},
+ {id:"rde",title:"Rotating disk polarization",fields:["area","rpm","conc","diff","n","j0","ru","noise"],lesson:"rotation",model:"levich",axes:["Reported overpotential (V)","Disk current (mA)"],columns:["eta_interfacial_V","eta_reported_V","ideal_disk_mA","measured_disk_mA"],scope:"One irreversible cathodic Tafel branch (α=0.5, 298.15 K) combined with Levich transport, ν=0.01 cm²/s. The zero-overpotential prefactor is an extrapolation, not a net exchange current. No competing reactions."},
+ {id:"rrde",title:"ORR rotating ring–disk experiment",fields:["area","rpm","conc","diff","frac","secondary","loss","collection","recovery","ringblank","noise"],lesson:"orr-balance",model:"rrde",axes:["Potential vs RHE (V)","Current (mA)"],columns:["E_RHE_V","disk_mA","ring_mA","ideal_disk_mA","ideal_ring_mA"],scope:"Illustrative logistic oxygen consumption relative to a Levich oxygen flux, fixed primary branch fraction and fixed secondary/loss fractions. Peroxide-derived ring signal includes a recovery factor and additive interfering current. O₂ recycling, residence-time distributions and catalyst-specific kinetics are omitted. Use measured blank and calibrated N in real RRDE."},
+ {id:"eis",title:"Impedance experiment",fields:["rs","rct","cdl","noise"],lesson:"impedance",model:"eis",axes:["Re Z (Ω)","−Im Z (Ω)"],columns:["frequency_Hz","real_ohm","imag_ohm","ideal_real_ohm","ideal_imag_ohm"],scope:"Rs + (Rct ∥ Cdl), no diffusion or inductance. Real and imaginary components receive deterministic synthetic noise. The fitted circuit does not establish a unique mechanism."},
+ {id:"chrono",title:"Potential-step transient",fields:["area","conc","diff","n","cap","ru","step","time","noise"],lesson:"chronoamperometry",model:"cottrell",axes:["Time (s)","Current (mA)"],columns:["time_s","faradaic_mA","charging_mA","measured_mA"],scope:"Ideal cathodic Cottrell current plus same-sign series-RC charging after an instantaneous potential step. No coupling between Faradaic and capacitive currents. Ru must be positive for the RC branch; a zero capacitance removes it."},
+ {id:"ir",title:"Potential-dependent vibrational spectrum",fields:["center","shift","width","potential","amplitude","baseline","noise"],lesson:"infrared",model:"beer-lambert",axes:["Wavenumber (cm⁻¹)","Absorbance"],columns:["wavenumber_cm-1","reference_absorbance","sample_absorbance","difference_absorbance"],scope:"Synthetic Gaussian band whose amplitude follows a one-electron equilibrium occupancy and whose center shifts linearly with potential. This is not a molecular vibrational simulation or field calibration. IR selection rules, orientation, enhancement and overlapping bands are omitted."}
+];
+function wsDefaults(exp){return Object.fromEntries(exp.fields.map(k=>[k,wsFields[k][1]]));}
+function wsValidate(exp,p){for(const k of exp.fields){const [, ,lo,hi,step]=wsFields[k];if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi||(step===1&&!Number.isInteger(p[k])))throw Error("Check "+wsFields[k][0]+": allowed "+lo+" to "+hi);}}
+function wsLin(a,b,n=201){return Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));}
+function wsNoise(i,channel=0){return .67*Math.sin(i*12.9898+channel*31.7)+.33*Math.sin(i*2.176+channel*9.1);}
+function wsSim(id,p){
+ const exp=wsExperiments.find(x=>x.id===id);if(!exp)throw Error("Unknown experiment");wsValidate(exp,p);
+ let rows,points,comparison,summary,transfer,mode,columns=exp.columns;
+ if(id==="cv"){
+  const raw=reversibleSweep(p.scan,p.area,p.conc,p.diff,p.n,298.15,250);
+  const span=Math.max(...raw.map(r=>Math.abs(r[2]))),q=p.cap*p.area*p.scan/1000;
+  rows=raw.map(([t,e,i],k)=>{const dir=k<=250?-1:1,meas=i+dir*q+span*p.noise/100*wsNoise(k);return[t,e,e+meas*p.ru/1000,i,meas];});
+  points=rows.map(r=>[r[2],r[4]]);comparison=rows.map(r=>[r[1],r[3]]);
+  summary="Ideal peak-current magnitude (Randles–Ševčík): "+peak(p.scan,p.area,p.conc,p.diff,p.n,298.15).toPrecision(4)+" mA. The forward scan is cathodic.";
+  transfer=rows.map(r=>[r[0],r[2],r[4]]);mode="cv";
+ }else if(id==="rde"){
+  const jl=levich(p.rpm,p.n,p.diff,.01,p.conc),scale=jl*p.area;
+  rows=wsLin(.0,-.65).map((eta,k)=>{const jk=p.j0*Math.exp(-.5*F*eta/(R*298.15)),ideal=-p.area/(1/jk+1/jl),meas=ideal+scale*p.noise/100*wsNoise(k);return[eta,eta+meas*p.ru/1000,ideal,meas];});
+  points=rows.map(r=>[r[1],r[3]]);comparison=rows.map(r=>[r[0],r[2]]);
+  summary="Levich limiting current magnitude: "+scale.toPrecision(4)+" mA at "+p.rpm+" rpm. Compare the reconstructed reported and ideal interfacial curves.";
+  // The trace is mixed kinetic/transport response, not automatically a valid Tafel region.
+  transfer=rows.map(r=>[r[1],r[3]]);mode="tafel";
+ }else if(id==="rrde"){
+  const oxygen=levich(p.rpm,1,p.diff,.01,p.conc)*p.area,frac=p.frac/100,sec=p.secondary/100,loss=p.loss/100;
+  const n=4*(1-frac)+2*frac+2*frac*sec,escaped=frac*(1-sec)*(1-loss);
+  rows=wsLin(1.05,.15).map((E,k)=>{const rate=1/(1+Math.exp((E-.77)/.055)),disk=-oxygen*rate*n,ring=oxygen*rate*2*escaped*p.collection;
+   return[E,disk+oxygen*4*p.noise/100*wsNoise(k),ring*p.recovery/100+p.ringblank/1000+oxygen*4*p.collection*p.noise/100*wsNoise(k,1),disk,ring];});
+  points=rows.map(r=>[r[0],r[1]]);comparison=rows.map(r=>[r[0],r[2]]);
+  summary="Primary 2e branch "+p.frac+"%; escaped peroxide per consumed O₂ "+(100*escaped).toFixed(2)+"%. Disk electron demand "+n.toFixed(3)+" per consumed O₂; ring recovery "+p.recovery+"%. Chemical loss breaks the simple two-product balance.";
+  transfer=rows.map(r=>r.slice(0,3));mode="rrde";
+ }else if(id==="eis"){
+  rows=wsLin(5,-2,81).map((log,k)=>{const f=10**log,[re,im]=impedance(f,p.rs,p.rct,p.cdl,"Rs + (R ∥ C)"),noise=p.rct*p.noise/100;return[f,re+noise*wsNoise(k),im+noise*wsNoise(k,1),re,im];});
+  points=rows.map(r=>[r[1],-r[2]]);comparison=rows.map(r=>[r[3],-r[4]]);
+  summary="Ideal characteristic frequency: "+(1/(2*Math.PI*p.rct*p.cdl*1e-6)).toPrecision(4)+" Hz.";
+  transfer=rows.map(r=>r.slice(0,3));mode="eis";
+ }else if(id==="chrono"){
+  if(p.cap>0&&p.ru===0)throw Error("Use positive Ru for a finite RC transient, or set capacitance to zero.");
+  const tau=p.ru*p.cap*p.area*1e-6,ts=wsLin(Math.log10(.001),Math.log10(p.time),201).map(x=>10**x);
+  const span=cottrell(ts[0],p.area,p.conc,p.diff,p.n)+(tau?p.step/p.ru*1000:0);
+  rows=ts.map((t,k)=>{let far=-cottrell(t,p.area,p.conc,p.diff,p.n),charge=tau?-p.step/p.ru*1000*Math.exp(-t/tau):0;return[t,far,charge,far+charge+span*p.noise/100*wsNoise(k)];});
+  points=rows.map(r=>[r[0],r[3]]);comparison=rows.map(r=>[r[0],r[1]]);
+  summary="RC time constant: "+tau.toPrecision(4)+" s. The ideal t⁻½ term is a reference, not a fit to the combined trace.";
+  transfer=rows.map(r=>[r[0],r[3]]);mode="chrono";
+ }else{
+  const gauss=(x,c)=>Math.exp(-4*Math.LN2*((x-c)/p.width)**2);
+  const coverage=1/(1+Math.exp(-F*p.potential/(R*298.15)));
+  rows=wsLin(p.center-180,p.center+180,361).map((x,k)=>{const ref=.5*p.amplitude*gauss(x,p.center),sample=coverage*p.amplitude*gauss(x,p.center+p.shift*p.potential)+p.baseline*(x-p.center)/100+p.amplitude*p.noise/100*wsNoise(k);return[x,ref,sample,sample-ref];});
+  points=rows.map(r=>[r[0],r[2]]);comparison=rows.map(r=>[r[0],r[1]]);
+  summary="Model occupancy: "+coverage.toFixed(3)+". Band-center shift: "+(p.shift*p.potential).toFixed(2)+" cm⁻¹.";
+  transfer=rows.map(r=>r.slice(0,3));mode="spectra";
+ }
+ if(rows.some(r=>r.some(x=>!Number.isFinite(x))))throw Error("Nonfinite prediction; check parameters.");
+ return {rows,points,comparison,summary,transfer,mode,columns,axes:exp.axes};
+}
+function wsCSV(headers,rows){return headers.join(",")+"\n"+rows.map(r=>r.map(x=>Number(x).toPrecision(12)).join(",")).join("\n");}
+function wsDownload(name,body,type="text/csv"){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([body],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+function wsTable(headers,rows,limit=8){return '<div class="tablewrap"><table><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.slice(0,limit).map(r=>'<tr>'+r.map(x=>'<td>'+esc(Number(x).toPrecision(5))+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';}
+function wsPlot(points,axes,comparison=null){return graph({points:wsSample(points),axes},comparison?{points:wsSample(comparison)}:null);}
+function wsSample(p){const step=Math.max(1,Math.ceil(p.length/1500));return p.filter((_,i)=>i%step===0||i===p.length-1);}
+function wsCell(id,p){
+ const rotating=["rde","rrde"].includes(id);
+ const optic=id==="ir";
+ let s='<svg class="ws-cell" viewBox="0 0 640 280" role="img" aria-label="'+esc(rotating?"Rotating electrode and flow directions":optic?"Optical interrogation of an electrode interface":"Three-electrode cell with potentiostat")+'"><rect x="36" y="106" width="568" height="144" rx="8" fill="#6ba6c5" opacity=".14"/><path d="M36 82V250H604V82M36 106H604" stroke="currentColor" fill="none" stroke-width="2"/><rect x="225" y="10" width="190" height="45" rx="6" fill="var(--surface)" stroke="currentColor"/><text x="320" y="37" text-anchor="middle" fill="currentColor" font-size="17">Potentiostat</text>';
+ for(const [x,a,k,col] of [[145,265,"WE","#278568"],[320,320,"RE","#d08f48"],[495,375,"CE","#788da7"]]){
+  s+='<path d="M'+a+' 55V70H'+x+'V124" stroke="currentColor" fill="none" stroke-width="2"/><rect x="'+(x-10)+'" y="118" width="20" height="'+(k==="RE"?43:83)+'" rx="3" fill="'+col+'"/><text x="'+x+'" y="94" fill="currentColor" text-anchor="middle" font-size="16">'+k+'</text>';
+ }
+ if(rotating){s+='<ellipse cx="145" cy="199" rx="49" ry="12" fill="#92a4b8" stroke="currentColor"/><ellipse cx="145" cy="199" rx="'+(id==="rrde"?22:36)+'" ry="7" fill="#278568"/><g stroke="#278568" stroke-width="2.5" fill="none"><path d="M145 245V215l-5 7m5-7 5 7M132 218L78 218l8-5m-8 5 8 5M158 218H212l-8-5m8 5-8 5"/><path class="ws-rotation" d="M105 182Q145 151 185 182l-12-3m12 3-4-10"/></g><text x="145" y="269" text-anchor="middle" fill="currentColor" font-size="13">'+p.rpm+' rpm · '+(id==="rrde"?"disk + ring":"disk")+'</text>';}
+ if(optic){s+='<path d="M60 132L145 187L225 132" fill="none" stroke="#d18b4e" stroke-width="4"/><text x="100" y="124" text-anchor="middle" fill="currentColor" font-size="13">IR probe</text>';}
+ s+='<text x="365" y="234" fill="currentColor" font-size="15">Electrolyte</text></svg>';
+ return s;
+}
+function wsLabMarkup(url){return '<section class="panel" id="virtual-workspace"><p class="notice">Synthetic experiments, not material-specific predictions or laboratory operating instructions. Every model has an explicit physical domain.</p><label>Experiment<select id="ws-experiment">'+wsExperiments.map(e=>'<option value="'+e.id+'">'+esc(e.title)+'</option>').join("")+'</select></label><div class="ws-layout"><div><div id="ws-cell"></div><p class="model-scope">Illustrative cell geometry; not to scale.</p><div id="ws-lab-fields" class="data-fields"></div><div class="ws-buttons"><button id="ws-reset">Reset parameters</button><button id="ws-run">Run experiment</button></div><p id="ws-scope" class="model-scope"></p></div><div class="ws-results" aria-live="polite"><div id="ws-lab-output"></div><div class="ws-buttons"><button id="ws-lab-export" disabled>Export full synthetic CSV</button><button id="ws-send" disabled>Analyze this trace</button></div><p id="ws-links"></p></div></div></section><h2>Reading and validation</h2><p>Start from the linked article and its assumptions, compare ideal and perturbed traces, export the parameters with the synthetic dataset, then select an appropriate analysis interval.</p>'+wsReferenceMarkup();}
+// Advanced analysis supports fixed numeric columns and original acquisition order.
+// A malformed or out-of-domain row is never silently coerced to zero.
+const wsModes={
+ rrde:{title:"RRDE electron number and peroxide yield",headers:["E_V","disk_mA","ring_mA"],sample:"E_V,disk_mA,ring_mA\n0.7,-1,0.0625\n0.6,-2,0.125\n0.5,-3,0.1875",fields:[["N","Calibrated collection fraction N",.25],["diskblank","Disk blank (mA)",0],["ringblank","Ring blank (mA)",0],["floor","Minimum disk magnitude (mA)",.01]],desc:"Use signed currents in mA on both electrodes, not independently normalized current densities. Ring oxidation must be selective and calibrated. Rows below the threshold or outside the two-product balance are flagged, not clipped."},
+ tafel:{title:"Tafel regression",headers:["eta_V","signed_j_mA_cm2"],sample:"eta_V,signed_j_mA_cm2\n0.06,1\n0.12,10\n0.18,100\n0.24,1000",fields:[["lo","Minimum overpotential (V)",-.65],["hi","Maximum overpotential (V)",.65]],desc:"Use corrected kinetic current density and a single anodic or cathodic branch. Fits signed η versus log₁₀|j| in the selected η interval; report signed slope and standard error. Mixed control, changing coverage and resistance invalidate a mechanistic slope."},
+ kl:{title:"Koutecký–Levich regression",headers:["rpm","abs_j_mA_cm2"],sample:"rpm,abs_j_mA_cm2\n400,1.48515\n900,1.9292\n1600,2.27273\n2500,2.54545",fields:[["D","Diffusivity (cm²/s)",1.9e-5],["nu","Kinematic viscosity (cm²/s)",.01],["C","Bulk concentration (mM)",1.2]],desc:"Use positive current-density magnitudes at a common corrected potential. Fits 1/|j| versus ω⁻¹/²; inferred n assumes a uniform planar disk, fixed stoichiometry and simple first-order transport. A negative intercept or slope is flagged."},
+ cv:{title:"CV peak and signed-charge analysis",headers:["time_s","E_V","I_mA"],sample:"time_s,E_V,I_mA\n0,0.4,0\n1,0.2,-1\n2,0,-2\n3,-0.2,-1\n4,0,0.5\n5,0.2,2\n6,0.4,0",fields:[["lo","Minimum included potential (V)",-1],["hi","Maximum included potential (V)",1],["blank","Constant current blank (mA)",0],["qref","Surface-charge density (µC/cm²; 0 disables ECSA)",0]],desc:"Use one complete cycle with monotonically increasing time and one reversal. Detect sampled cathodic/anodic extrema; integrate included consecutive intervals in time. ECSA uses cathodic charge magnitude only and is meaningful only for a separately justified surface probe, not arbitrary solution CV."},
+ chrono:{title:"Cottrell regression",headers:["time_s","I_mA"],sample:"time_s,I_mA\n0.25,-2\n1,-1\n4,-0.5\n9,-0.333333333333",fields:[["lo","Minimum fit time (s)",.1],["hi","Maximum fit time (s)",10],["area","Electrode area (cm²)",.196],["C","Concentration (mM)",1],["n","Electron count",1]],desc:"Fit signed current versus t⁻¹/² over a physically justified time interval. Infer D from the slope magnitude using stated area, concentration and electron count. A nonzero intercept, charging, convection or finite diffusion may invalidate the interpretation."},
+ eis:{title:"Complex impedance fitting",headers:["frequency_Hz","real_ohm","imag_ohm"],sample:"frequency_Hz,real_ohm,imag_ohm\n10000,10.0002533,-0.1591545\n1000,10.0253239,-1.5911464\n100,12.4704523,-15.5223096\n10,81.69568,-45.04772\n1,109.606768,-6.2584778\n0.1,109.996052,-0.6282937",fields:[],desc:"Fit Rs + (Rct ∥ Cdl) to both real and imaginary components with equal absolute weighting, positive parameters and a bounded deterministic search. Input Im Z, not −Im Z. Report residuals and numerical convergence; no automatic circuit selection or uncertainty/covariance claim."},
+ spectra:{title:"Difference spectra and band area",headers:["wavenumber_cm-1","reference","sample"],sample:"wavenumber_cm-1,reference,sample\n1900,0,0\n1950,0.01,0.02\n2000,0.02,0.05\n2050,0.01,0.02\n2100,0,0",fields:[["lo","Minimum wavenumber (cm⁻¹)",1900],["hi","Maximum wavenumber (cm⁻¹)",2100],["baseline","Subtract constant difference offset",0]],desc:"Inputs share a strictly monotonic wavenumber grid. Difference = sample − reference − offset. Signed trapezoidal area over selected consecutive samples; no automatic assignment or baseline fitting."},
+ overlay:{title:"Two-trace comparison",headers:["x","trace_A","trace_B"],sample:"x,trace_A,trace_B\n0,0,0\n1,1,1.2\n2,2,2.4\n3,1,1.2",fields:[["scale","Multiplier for trace B",1],["offset","Additive offset for trace B",0]],desc:"Compare two traces already aligned on the same x grid and compatible units. Applies B′ = multiplier × B + offset and retains both raw traces. No hidden interpolation or smoothing."}
+};
+function wsParse(raw,n,header=true){
+ if(typeof raw!=="string"||raw.length>1000000)throw Error("Use at most 1 MB of numeric CSV.");
+ const lines=raw.replace(/^\uFEFF/,"").trim().split(/\r?\n/).filter(x=>x.trim());if(header)lines.shift();
+ if(lines.length<3||lines.length>10000)throw Error("Provide 3–10,000 numeric rows.");
+ return lines.map((row,i)=>{const vals=row.split(",").map(x=>x.trim());if(vals.length!==n||vals.some(x=>!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$/.test(x)||!Number.isFinite(Number(x))||Math.abs(Number(x))>1e12))throw Error("Invalid numeric row "+(i+1)+"; expected "+n+" numeric columns.");return vals.map(Number);});
+}
+function wsFit(a){const out=fitTrace(a,-Infinity,Infinity),n=a.length,mx=a.reduce((s,r)=>s+r[0],0)/n,sxx=a.reduce((s,r)=>s+(r[0]-mx)**2,0),sse=out.rows.reduce((s,r)=>s+r[3]**2,0);return {...out,se:Math.sqrt(sse/(n-2)/sxx),rmse:Math.sqrt(sse/n)};}
+function wsEisFit(rows){
+ if(rows.length<6||rows.length>3000)throw Error("Use 6–3000 impedance rows.");
+ if(rows.some(r=>r[0]<=0))throw Error("Frequencies must be positive.");
+ const data=rows.slice().sort((a,b)=>a[0]-b[0]);if(new Set(data.map(r=>r[0])).size<6)throw Error("Use at least six distinct frequencies.");
+ const minf=data[0][0],maxf=data.at(-1)[0];if(maxf/minf<10)throw Error("Frequency range too narrow for this three-parameter demonstration.");
+ const abs=Math.max(1e-9,...data.map(r=>Math.hypot(r[1],r[2]))),reMin=Math.min(...data.map(r=>r[1])),reMax=Math.max(...data.map(r=>r[1])),peak=data.reduce((a,b)=>-b[2]>-a[2]?b:a);
+ if(reMax<=0||peak[2]>=0)throw Error("Data have no positive-resistance capacitive arc for this circuit.");
+ // Work in natural-log coordinates; bounds scale with observed impedance/frequency.
+ const rlo=abs*1e-9,rhi=abs*1e4,clo=1/(2*Math.PI*maxf*rhi)*1e6*1e-3,chi=1/(2*Math.PI*minf*rlo)*1e6*1e3;
+ const lower=[rlo,rlo,clo].map(Math.log),upper=[rhi,rhi,chi].map(Math.log),clamp=(v,i)=>Math.min(upper[i],Math.max(lower[i],v));
+ const unpack=x=>x.map(Math.exp);
+ const obj=x=>{const [rs,r,c]=unpack(x);let e=0;for(const [f,re,im] of data){const z=impedance(f,rs,r,c,"Rs + (R ∥ C)");e+=((z[0]-re)/abs)**2+((z[1]-im)/abs)**2;}return e/(2*data.length);};
+ const r0=Math.max(abs*.01,reMax-reMin),rs0=Math.max(abs*1e-6,reMin),c0=1e6/(2*Math.PI*peak[0]*r0);
+ let best=null;
+ for(const factor of [.1,1,10]){
+  let x=[rs0,r0,c0*factor].map((v,i)=>clamp(Math.log(v),i)),value=obj(x),step=1,iter=0;
+  // Pattern search includes correlated directions so Rs/Rct can move together.
+  const directions=[[1,0,0],[0,1,0],[0,0,1],[1,-1,0],[0,1,-1],[1,-1,1]];
+  while(step>1e-5&&iter++<400){
+   let candidate=x,score=value;
+   for(const dir of directions)for(const sign of [-1,1]){const trial=x.map((v,i)=>clamp(v+sign*step*dir[i],i)),v=obj(trial);if(v<score){candidate=trial;score=v;}}
+   if(score<value){x=candidate;value=score;}else step*=.5;
+  }
+  if(!best||value<best.value)best={x,value,converged:step<=1e-5};
+ }
+ const [rs,r,c]=unpack(best.x),out=rows.map(([f,re,im])=>{const z=impedance(f,rs,r,c,"Rs + (R ∥ C)");return[f,re,im,z[0],z[1],re-z[0],im-z[1]];});
+ return {rs,r,c,rmse:abs*Math.sqrt(best.value),converged:best.converged,boundary:best.x.some((x,i)=>Math.min(x-lower[i],upper[i]-x)<.001),rows:out};
+}
+function wsAnalyze(mode,rows,p){
+ const spec=wsModes[mode];if(!spec)throw Error("Unknown analysis.");
+ if(spec.fields.some(([k])=>!Number.isFinite(p[k])))throw Error("Enter finite analysis settings.");
+ if("lo" in p&&p.lo>p.hi)throw Error("Fit or analysis interval is reversed.");
+ let out,headers,points,comparison=null,axes,summary,warnings=[];
+ const fitSummary=f=>"Slope "+f.slope.toPrecision(5)+"; slope standard error "+f.se.toPrecision(4)+"; R² "+(f.r2===null?"undefined":f.r2.toFixed(5))+"; n = "+f.rows.length+".";
+ if(mode==="rrde"){
+  if(!(p.N>0&&p.N<=1&&p.floor>0))throw Error("Require 0 < N ≤ 1 and positive current threshold.");
+  out=rows.map(([e,d,r])=>{let dc=d-p.diskblank,rc=r-p.ringblank;if(-dc<p.floor||rc<0||rc/p.N> -dc)return[e,d,r,dc,rc,0,0,0];let v=rrde(dc,rc,p.N);return[e,d,r,dc,rc,v.n,v.yield,1];});
+  const valid=out.filter(r=>r[7]===1);if(!valid.length)throw Error("No rows satisfy the signed-current threshold and 2e/4e two-product balance.");
+  // Separate invalid data in the CSV; do not connect across rejected rows in the chart.
+  points=valid.map(r=>[r[0],r[6]]);axes=["Potential (V)","Apparent peroxide (%)"];
+  headers=["E_V","raw_disk_mA","raw_ring_mA","corrected_disk_mA","corrected_ring_mA","n_if_valid","peroxide_pct_if_valid","valid_1"];
+  summary=valid.length+"/"+out.length+" valid rows; apparent n range "+Math.min(...valid.map(r=>r[5])).toFixed(3)+"–"+Math.max(...valid.map(r=>r[5])).toFixed(3)+".";
+  if(valid.length!==out.length)warnings.push("Rejected rows use zero placeholders with valid_1=0, not physical estimates. The curve connects retained samples only.");
+ }else if(mode==="tafel"){
+  const a=rows.filter(r=>r[0]>=p.lo&&r[0]<=p.hi);
+  if(a.length<3||a.some(r=>r[1]===0)||new Set(a.map(r=>Math.sign(r[1]))).size!==1)throw Error("Choose at least three nonzero same-sign points.");
+  const fit=wsFit(a.map(([eta,j])=>[Math.log10(Math.abs(j)),eta]));
+  out=fit.rows;headers=["log10_abs_j","eta_V","fitted_eta_V","residual_V"];points=out.map(r=>r.slice(0,2));comparison=out.map(r=>[r[0],r[2]]);axes=["log₁₀ |j / (mA/cm²)|","Overpotential (V)"];
+  summary=fitSummary(fit)+" Signed Tafel slope "+(fit.slope*1000).toPrecision(5)+" mV/dec; SE "+(fit.se*1000).toPrecision(4)+" mV/dec.";
+  if(Math.sign(fit.slope)!==Math.sign(a[0][1]))warnings.push("Slope sign disagrees with the current branch; inspect conventions.");
+ }else if(mode==="kl"){
+  positive(p.D,"Diffusivity");positive(p.nu,"Viscosity");positive(p.C,"Concentration");
+  if(rows.some(([rpm,j])=>rpm<=0||j<=0))throw Error("Use positive rotation and current magnitudes.");
+  const fit=wsFit(rows.map(([rpm,j])=>[1/Math.sqrt(2*Math.PI*rpm/60),1/j]));
+  out=fit.rows;headers=["omega_inv_sqrt","inv_j","fit_inv_j","residual"];points=out.map(r=>r.slice(0,2));comparison=out.map(r=>[r[0],r[2]]);axes=["ω⁻¹/² (s¹/²)","1/|j| (cm²/mA)"];
+  const coeff=.62*F*p.D**(2/3)*p.nu**(-1/6)*p.C*1e-3;
+  summary=fitSummary(fit)+(fit.slope>0&&fit.intercept>0?" Apparent n "+(1/(fit.slope*coeff)).toPrecision(4)+"; |jk| "+(1/fit.intercept).toPrecision(4)+" mA/cm².":" Nonpositive slope/intercept: physical inference withheld.");
+ }else if(mode==="cv"){
+  if(rows.some((r,i)=>i&&r[0]<=rows[i-1][0]))throw Error("Time must increase strictly.");
+  const changes=rows.slice(1).map((r,i)=>Math.sign(r[1]-rows[i][1])).filter(Boolean);
+  if(changes.filter((x,i)=>i&&x!==changes[i-1]).length!==1)throw Error("Select one CV cycle with exactly one potential reversal.");
+  let qc=0,qa=0;
+  out=rows.map(([t,e,i],k)=>{let j=i-p.blank,keep=e>=p.lo&&e<=p.hi;if(k&&keep&&rows[k-1][1]>=p.lo&&rows[k-1][1]<=p.hi){const prev=rows[k-1][2]-p.blank,dt=t-rows[k-1][0],a=prev,b=j;if(a*b<0){const split=dt*Math.abs(a)/(Math.abs(a)+Math.abs(b)),q1=a*split/2/1000,q2=b*(dt-split)/2/1000;qc+=Math.min(0,q1)+Math.min(0,q2);qa+=Math.max(0,q1)+Math.max(0,q2);}else{let q=dt*(a+b)/2000;qc+=Math.min(0,q);qa+=Math.max(0,q);}}return[t,e,i,j,qc,qa,keep?1:0];});
+  const selected=out.filter(r=>r[6]);if(selected.length<3)throw Error("Select at least three samples.");
+  const cath=selected.reduce((a,b)=>b[3]<a[3]?b:a),an=selected.reduce((a,b)=>b[3]>a[3]?b:a);
+  headers=["time_s","E_V","raw_I_mA","corrected_I_mA","cumulative_cathodic_C","cumulative_anodic_C","included_1"];
+  points=out.map(r=>[r[1],r[3]]);axes=["Potential (V)","Blank-corrected current (mA)"];
+  summary="Cathodic charge "+qc.toPrecision(5)+" C; anodic charge "+qa.toPrecision(5)+" C.";
+  if(cath[3]<0&&an[3]>0)summary+=" Sampled peak separation "+Math.abs(an[1]-cath[1]).toPrecision(4)+" V.";
+  else warnings.push("Both signed peak extrema not observed in the selected interval.");
+  if(p.qref<0)throw Error("Surface-charge density cannot be negative.");
+  if(p.qref>0)summary+=" Conditional cathodic ECSA "+(-qc*1e6/p.qref).toPrecision(5)+" cm².";
+  warnings.push("Integration includes only intervals with both endpoints inside the window; no interpolated boundary crossings. Peaks are sampled extrema, not fitted peaks.");
+ }else if(mode==="chrono"){
+  positive(p.area,"Area");positive(p.C,"Concentration");electrons(p.n);
+  if(rows.some(r=>r[0]<=0))throw Error("Time must be positive.");
+  const selected=rows.filter(r=>r[0]>=p.lo&&r[0]<=p.hi);if(selected.length<3||selected.some(r=>r[1]===0)||new Set(selected.map(r=>Math.sign(r[1]))).size!==1)throw Error("Select three or more same-sign transient samples.");
+  const fit=wsFit(selected.map(([t,i])=>[1/Math.sqrt(t),i]));
+  out=fit.rows;headers=["inv_sqrt_time","I_mA","fit_I_mA","residual_mA"];points=out.map(r=>r.slice(0,2));comparison=out.map(r=>[r[0],r[2]]);axes=["t⁻¹/² (s⁻¹/²)","Current (mA)"];
+  const D=Math.PI*(fit.slope*1e-3/(p.n*F*p.area*p.C*1e-6))**2;
+  summary=fitSummary(fit)+" Conditional D "+D.toExponential(4)+" cm²/s; intercept "+fit.intercept.toPrecision(5)+" mA.";
+  if(Math.sign(fit.slope)!==Math.sign(selected[0][1]))warnings.push("Unexpected slope sign; do not interpret the inferred diffusivity.");
+ }else if(mode==="eis"){
+  const fit=wsEisFit(rows);out=fit.rows;headers=["frequency_Hz","raw_real_ohm","raw_imag_ohm","fit_real_ohm","fit_imag_ohm","residual_real_ohm","residual_imag_ohm"];
+  points=out.map(r=>[r[1],-r[2]]);comparison=out.map(r=>[r[3],-r[4]]);axes=["Re Z (Ω)","−Im Z (Ω)"];
+  summary="Rs "+fit.rs.toPrecision(5)+" Ω; Rct "+fit.r.toPrecision(5)+" Ω; Cdl "+fit.c.toPrecision(5)+" µF; component RMSE "+fit.rmse.toPrecision(4)+" Ω. "+(fit.converged?"Search step tolerance reached.":"Iteration limit reached; fit not converged.");
+  if(fit.boundary)warnings.push("A parameter reached a search bound; inspect identifiability.");
+  warnings.push("Equal absolute component weighting; no covariance or model-selection inference. Inspect residuals and validate stationarity independently.");
+ }else if(mode==="spectra"){
+  const dx=rows.slice(1).map((r,i)=>Math.sign(r[0]-rows[i][0]));if(dx.some(x=>x!==dx[0])||dx[0]===0)throw Error("Wavenumber must be strictly monotonic.");
+  let area=0;out=rows.map(([x,a,b],i)=>{const diff=b-a-p.baseline;if(i&&x>=p.lo&&x<=p.hi&&rows[i-1][0]>=p.lo&&rows[i-1][0]<=p.hi)area+=Math.abs(x-rows[i-1][0])*(diff+rows[i-1][2]-rows[i-1][1]-p.baseline)/2;return[x,a,b,diff,area];});
+  if(out.filter(r=>r[0]>=p.lo&&r[0]<=p.hi).length<2)throw Error("Select at least two wavenumbers.");
+  headers=["wavenumber_cm-1","reference","sample","difference","cumulative_signed_area"];points=out.map(r=>[r[0],r[3]]);axes=["Wavenumber (cm⁻¹)","Difference signal"];
+  summary="Signed difference-band area "+area.toPrecision(5)+" signal·cm⁻¹ (selected whole intervals).";
+ }else{
+  out=rows.map(([x,a,b])=>[x,a,b,p.scale*b+p.offset,a-(p.scale*b+p.offset)]);headers=["x","raw_A","raw_B","transformed_B","A_minus_transformed_B"];points=out.map(r=>[r[0],r[1]]);comparison=out.map(r=>[r[0],r[3]]);axes=["x (input unit)","Signal (input unit)"];summary="Overlay of "+out.length+" aligned samples; raw traces retained.";
+ }
+ if(out.some(r=>r.some(x=>!Number.isFinite(x))))throw Error("Numerical overflow; check data.");
+ return {out,headers,points,comparison,axes,summary,warnings};
+}
+function wsReferenceMarkup(){return '<ul class="ws-references"><li><a href="https://doi.org/10.1021/acs.jchemed.7b00361">Elgrishi et al., A Practical Beginner’s Guide to Cyclic Voltammetry (2018)</a></li><li><a href="https://goldbook.iupac.org/terms/view/09140">IUPAC Gold Book — Levich equation</a></li><li><a href="https://doi.org/10.1021/acsmeasuresciau.2c00070">Lazanas and Prodromidis, Electrochemical Impedance Spectroscopy—A Tutorial (2023)</a></li></ul>';}
+function wsAnalysisMarkup(){return '<section class="panel" id="advanced-analysis"><p class="notice">Local numeric analysis; original input is retained. Synthetic examples are clearly labeled. Choose a physically justified analysis interval and inspect residuals. Not a replacement for validated research software.</p><label>Analysis module<select id="ws-mode">'+Object.entries(wsModes).map(([k,v])=>'<option value="'+k+'">'+esc(v.title)+'</option>').join("")+'</select></label><p id="ws-analysis-guide"></p><div class="data-fields" id="ws-analysis-fields"></div><div class="ws-buttons"><button id="ws-example">Load synthetic example</button><button id="ws-clear">Clear data</button></div><label><input id="ws-header" type="checkbox" checked> First row is a header</label><label>Local CSV file<input id="ws-file" type="file" accept=".csv,text/csv,text/plain"></label><label>Original numeric CSV<textarea id="ws-raw" rows="8" spellcheck="false"></textarea></label><p id="ws-origin" role="status"></p><div class="ws-buttons"><button id="ws-analyze">Analyze data</button><button id="ws-export" disabled>Export results CSV</button><button id="ws-report" disabled>Export settings and results</button><button id="ws-svg" disabled>Export SVG plot</button></div><div id="ws-analysis-output" aria-live="polite"></div></section>'+wsReferenceMarkup();}
+let wsTransfer=null; // Same-document standalone navigation only; no persistent storage.
+function wsMountLab(url){
+ const el=id=>document.getElementById("ws-"+id),select=el("experiment");if(!select)return;let last=null,params=null,exp;
+ function invalidate(){last=null;el("lab-export").disabled=el("send").disabled=true;el("lab-output").textContent="Parameters changed. Run experiment to update results.";}
+ function run(){
+  try{params=Object.fromEntries(exp.fields.map(k=>{const v=el("lab-fields").querySelector('[name="'+k+'"]').value;return[k,v.trim()===""?NaN:Number(v)];}));
+   last=wsSim(exp.id,params);el("cell").innerHTML=wsCell(exp.id,params);
+   el("lab-output").innerHTML='<h2>Synthetic response</h2><p><strong>'+esc(last.summary)+'</strong></p><p class="model-scope">Solid green: '+(exp.id==="rrde"?"disk current; dashed orange: ring current (same mA scale).":"perturbed response; dashed orange: ideal/reference response.")+'</p>'+wsPlot(last.points,last.axes,last.comparison)+wsTable(last.columns,last.rows);
+   el("lab-export").disabled=false;el("send").disabled=false;
+  }catch(e){invalidate();el("lab-output").textContent=e.message;}
+ }
+ function setup(){exp=wsExperiments.find(e=>e.id===select.value);el("lab-fields").innerHTML=exp.fields.map(k=>{const [label,v,lo,hi,step]=wsFields[k];return '<label>'+esc(label)+'<input type="number" name="'+k+'" min="'+lo+'" max="'+hi+'" step="'+(step||"any")+'" value="'+v+'"></label>';}).join("");
+  el("scope").textContent=exp.scope;el("links").innerHTML='<a href="'+url("learn/"+exp.lesson)+'">Related lesson</a> · <a href="'+url("explore/"+exp.model)+'">Underlying model</a>';
+  el("lab-fields").querySelectorAll("input").forEach(i=>i.oninput=invalidate);run();}
+ select.onchange=setup;el("reset").onclick=setup;el("run").onclick=run;setup();
+ el("lab-export").onclick=()=>{if(!last)return;const keys=Object.keys(params);wsDownload("atlas-synthetic-"+exp.id+".csv",wsCSV([...last.columns,...keys.map(k=>"parameter_"+k)],last.rows.map(r=>[...r,...keys.map(k=>params[k])])));};
+ el("send").onclick=()=>{if(!last)return;
+  // Navigate directly for the offline edition; hosted pages use a URL fragment carrying
+  // a bounded, synthetic-only trace. Imported data are never placed in a URL.
+  let mode=last.mode,rows=last.transfer;
+  if(exp.id==="rde")rows=rows.map(r=>[r[0],r[1]/params.area]);
+  const settings=mode==="rrde"?{N:params.collection}:mode==="chrono"?{area:params.area,C:params.conc,n:params.n,lo:.001,hi:params.time}:mode==="spectra"?{lo:params.center-180,hi:params.center+180}:{};
+  const payload={mode,settings,rows,experiment:exp.id};
+  if(document.documentElement.hasAttribute("data-single")){wsTransfer=payload;location.href=url("research");}
+  else {try{sessionStorage.setItem("atlas-synthetic-transfer",JSON.stringify(payload));location.href=url("research");}catch{el("lab-output").insertAdjacentHTML("beforeend",'<p>Browser session transfer unavailable. Export CSV or open the research workspace manually.</p>');}}
+ };
+}
+function wsMountAnalysis(){
+ const el=id=>document.getElementById("ws-"+id),select=el("mode");if(!select)return;let result=null,settings=null,rawUsed="",origin="Empty",headerUsed=true;
+ function invalidate(){result=null;for(const k of ["export","report","svg"])el(k).disabled=true;el("analysis-output").textContent="Input or settings changed. Analyze again.";}
+ function setup(sample=true){const spec=wsModes[select.value];el("analysis-guide").textContent=spec.desc+" Required columns: "+spec.headers.join(", ")+".";
+  el("analysis-fields").innerHTML=spec.fields.map(([k,label,v])=>'<label>'+esc(label)+'<input type="number" name="'+k+'" step="any" value="'+v+'"></label>').join("");
+  el("analysis-fields").querySelectorAll("input").forEach(i=>i.oninput=invalidate);if(sample){el("raw").value=spec.sample;el("header").checked=true;origin="Synthetic teaching example";el("origin").textContent=origin;}invalidate();}
+ select.onchange=()=>{setup(false);el("origin").textContent="Current input retained. Verify its columns for the selected mode.";};
+ el("example").onclick=()=>setup(true);el("clear").onclick=()=>{el("raw").value="";origin="Empty";el("origin").textContent=origin;invalidate();};
+ el("raw").oninput=()=>{origin="User-supplied or edited input";el("origin").textContent=origin;invalidate();};el("header").onchange=invalidate;
+ el("file").onchange=async()=>{try{const file=el("file").files[0];if(!file)return;if(file.size>1000000)throw Error("CSV exceeds 1 MB.");el("raw").value=await file.text();origin="User-supplied file";el("origin").textContent=origin;invalidate();}catch(e){invalidate();el("analysis-output").textContent=e.message;}};
+ setup();
+ let payload=wsTransfer;wsTransfer=null;
+ try{if(!payload){payload=JSON.parse(sessionStorage.getItem("atlas-synthetic-transfer")||"null");sessionStorage.removeItem("atlas-synthetic-transfer");}}catch{}
+ if(payload&&wsModes[payload.mode]&&Array.isArray(payload.rows)){select.value=payload.mode;setup(false);el("raw").value=wsCSV(wsModes[payload.mode].headers,payload.rows);el("header").checked=true;origin="Synthetic trace transferred from virtual laboratory";el("origin").textContent=origin;for(const [k,v] of Object.entries(payload.settings||{})){const x=el("analysis-fields").querySelector('[name="'+k+'"]');if(x)x.value=v;}}
+ el("analyze").onclick=()=>{try{
+  const spec=wsModes[select.value];rawUsed=el("raw").value;headerUsed=el("header").checked;settings=Object.fromEntries(spec.fields.map(([k])=>{const v=el("analysis-fields").querySelector('[name="'+k+'"]').value;return[k,v.trim()===""?NaN:Number(v)];}));
+  result=wsAnalyze(select.value,wsParse(rawUsed,spec.headers.length,headerUsed),settings);
+  const extra=select.value==="eis"?'<h3>Bode magnitude</h3>'+wsPlot(result.out.map(r=>[Math.log10(r[0]),Math.hypot(r[1],r[2])]),["log₁₀(f/Hz)","|Z| (Ω)"],result.out.map(r=>[Math.log10(r[0]),Math.hypot(r[3],r[4])]))+'<h3>Bode phase</h3>'+wsPlot(result.out.map(r=>[Math.log10(r[0]),Math.atan2(r[2],r[1])*180/Math.PI]),["log₁₀(f/Hz)","Phase (°)"],result.out.map(r=>[Math.log10(r[0]),Math.atan2(r[4],r[3])*180/Math.PI]))+'<h3>Real and imaginary residuals</h3>'+wsPlot(result.out.map(r=>[Math.log10(r[0]),r[5]]),["log₁₀(f/Hz)","Residual (Ω)"],result.out.map(r=>[Math.log10(r[0]),r[6]])):'';
+  const reg=["tafel","kl","chrono"].includes(select.value)?'<h3>Fit residuals</h3>'+wsPlot(result.out.map(r=>[r[0],r[3]]),[result.axes[0],"Residual (dependent unit)"]):"";
+  el("analysis-output").innerHTML='<h2>Results</h2><p><strong>'+esc(result.summary)+'</strong></p>'+result.warnings.map(x=>'<p class="notice">'+esc(x)+'</p>').join("")+'<p class="model-scope">'+(result.comparison?"Solid green: measured/primary; dashed orange: fitted/comparison.":"Calculated from retained input rows.")+'</p>'+wsPlot(result.points,result.axes,result.comparison)+extra+reg+'<h3>Processed rows (preview)</h3>'+wsTable(result.headers,result.out);
+  for(const k of ["export","report","svg"])el(k).disabled=false;
+ }catch(e){invalidate();el("analysis-output").textContent=e.message;}};
+ el("export").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-results.csv",wsCSV(result.headers,result.out));};
+ el("report").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-report.json",JSON.stringify({version:"0.5",mode:select.value,origin,settings,header:headerUsed,rawCSV:rawUsed,summary:result.summary,warnings:result.warnings,columns:result.headers,rows:result.out},null,2),"application/json");};
+ el("svg").onclick=()=>{if(!result)return;const svg=el("analysis-output").querySelector("svg").cloneNode(true);svg.setAttribute("xmlns","http://www.w3.org/2000/svg");svg.setAttribute("width","1200");svg.setAttribute("height","520");svg.setAttribute("style","background:white;color:#1c242c;font-family:Arial,sans-serif;font-size:12px");svg.querySelectorAll("text").forEach(t=>t.setAttribute("fill","#1c242c"));svg.querySelectorAll("[stroke]").forEach(t=>{if(t.getAttribute("stroke")==="var(--green)")t.setAttribute("stroke","#236b52");if(t.getAttribute("stroke")==="var(--accent)")t.setAttribute("stroke","#ba7834");});svg.querySelectorAll(".gridline").forEach(t=>{t.setAttribute("stroke","#d9dde1");t.setAttribute("fill","none");});wsDownload("atlas-"+select.value+"-plot.svg",new XMLSerializer().serializeToString(svg),"image/svg+xml");};
+}
