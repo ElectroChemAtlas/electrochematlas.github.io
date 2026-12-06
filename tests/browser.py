@@ -124,7 +124,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert max(ys)-min(ys)<1e-6
         assert '3.520–3.520' in p.locator('#rrde-apparent-n').inner_text()
         p.locator('[name=noise]').fill('2');p.locator('#ws-run').click()
-        ys=[float(pair.split(',')[1]) for pair in nplot.locator('polyline').get_attribute('points').split()]
+        ys=[float(x) for x in nplot.locator('.plot-sample').evaluate_all('(xs)=>xs.map(x=>x.getAttribute("cy"))')] if nplot.locator('.plot-sample').count() else [float(pair.split(',')[1]) for pair in nplot.locator('polyline').get_attribute('points').split()]
         assert max(ys)-min(ys)>1
         p.locator('#ws-reset').click()
         p.locator('[name=frac]').fill('100');p.locator('#ws-run').click()

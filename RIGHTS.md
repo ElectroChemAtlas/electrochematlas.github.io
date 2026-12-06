@@ -16,7 +16,7 @@ Future new original content or software may be designated separately by the rele
 
 ## Citation and responsible reuse
 
-Cite ElectroChem Atlas contributors, maintained by Pouya Hosseini, *ElectroChem Atlas*, version 0.5.1 (2026), https://electrochematlas.github.io/. Cite original scientific publications separately. Use the existing license conditions for any legacy material reused, retain notices, indicate changes where required, and distinguish your derivative work from the official Atlas. No institutional endorsement is implied.
+Cite ElectroChem Atlas contributors, maintained by Pouya Hosseini, *ElectroChem Atlas*, version 0.6.1 (2026), https://electrochematlas.github.io/. Cite original scientific publications separately. Use the existing license conditions for any legacy material reused, retain notices, indicate changes where required, and distinguish your derivative work from the official Atlas. No institutional endorsement is implied.
 
 For permission questions, contact the project maintainer through the [personal website](https://drpouyahosseini.github.io/about.html). This notice does not replace professional legal advice or establish ownership of rights not actually held.
 

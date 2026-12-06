@@ -23,14 +23,14 @@ function plotTickLabels(min,max){
   return values.map(String);
 }
 let graphClipId=0;
-function graph({ points, axes, yDomain=null, xDomain=null }, baseline=null, energy=false, view=null) {
-  const original={points,axes,yDomain,xDomain};
+function graph({ points, axes, yDomain=null, xDomain=null, scatter=false }, baseline=null, energy=false, view=null) {
+  const original={points,axes,yDomain,xDomain,scatter};
   const rawBaseline=baseline;
   if(view){
     const transform=([x,y])=>[view.logX?Math.log10(x):x,view.logY?Math.log10(y):y];
     if([...points,...(baseline?.points||[])].some(([x,y])=>(view.logX&&x<=0)||(view.logY&&y<=0)))throw Error("Logarithmic axes require strictly positive values across visible traces.");
     points=points.map(transform);baseline=baseline?{points:baseline.points.map(transform)}:null;
-    axes=axes.map((a,i)=>(i===0?view.logX:view.logY)?"log₁₀ of "+a:a);
+    axes=axes.map((a,i)=>(i===0?view.logX:view.logY)?"log₁₀ of numerical "+a:a);
     if(view.logX)xDomain=null;if(view.logY)yDomain=null;
   }
   let width = 600,
@@ -98,7 +98,7 @@ function graph({ points, axes, yDomain=null, xDomain=null }, baseline=null, ener
     '; data table below" data-plot="' + esc(JSON.stringify({data:original,baseline:rawBaseline?{points:rawBaseline.points}:null,energy})) + '" data-domain="'+esc(JSON.stringify([xmin,xmax,ymin,ymax]))+'">' +
     ticks + '<defs><clipPath id="'+clip+'"><rect x="'+pad+'" y="'+top+'" width="'+(width-pad-right)+'" height="'+(height-top-bt)+'"/></clipPath></defs><g clip-path="url(#'+clip+')">' +
     (baseline?'<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 4" points="'+baseline.points.map(([x,y])=>px(x)+","+py(y)).join(" ")+'"/>':"") +
-    (energy?points.map(([x,y],i)=>'<path d="M'+px(x-.12)+' '+py(y)+'H'+px(x+.12)+'" stroke="var(--green)" stroke-width="3" fill="none"/>'+(i?'<path d="M'+px(points[i-1][0]+.12)+' '+py(points[i-1][1])+'L'+px(x-.12)+' '+py(y)+'" stroke="var(--green)" stroke-dasharray="4 3" fill="none"/>':"")).join(""):'<polyline fill="none" stroke="var(--green)" stroke-width="3" points="'+points.map(([x,y])=>px(x)+","+py(y)).join(" ")+'"/>') +
+    (energy?points.map(([x,y],i)=>'<path d="M'+px(x-.12)+' '+py(y)+'H'+px(x+.12)+'" stroke="var(--green)" stroke-width="3" fill="none"/>'+(i?'<path d="M'+px(points[i-1][0]+.12)+' '+py(points[i-1][1])+'L'+px(x-.12)+' '+py(y)+'" stroke="var(--green)" stroke-dasharray="4 3" fill="none"/>':"")).join(""):scatter?points.map(([x,y])=>'<circle class="plot-sample" cx="'+px(x)+'" cy="'+py(y)+'" r="2" fill="var(--green)"/>').join(""):'<polyline fill="none" stroke="var(--green)" stroke-width="3" points="'+points.map(([x,y])=>px(x)+","+py(y)).join(" ")+'"/>') +
     '</g><text x="310" y="249" text-anchor="middle">' +
     esc(axes[0]) +
     '</text><text transform="translate(15 110) rotate(-90)" text-anchor="middle">' +
@@ -116,6 +116,7 @@ function plotExportSVG(svg){
  const background=document.createElementNS("http://www.w3.org/2000/svg","rect");background.setAttribute("width","600");background.setAttribute("height","260");background.setAttribute("fill","#fff");copy.insertBefore(background,copy.firstChild);
  copy.querySelectorAll("text").forEach(t=>t.setAttribute("fill","#182c24"));
  copy.querySelectorAll("[stroke]").forEach(t=>{if(t.getAttribute("stroke")==="var(--green)")t.setAttribute("stroke","#236b52");if(t.getAttribute("stroke")==="var(--accent)")t.setAttribute("stroke","#b27135");});
+ copy.querySelectorAll("[fill]").forEach(t=>{if(t.getAttribute("fill")==="var(--green)")t.setAttribute("fill","#236b52");});
  copy.querySelectorAll(".gridline").forEach(t=>{t.setAttribute("stroke","#d3dad6");t.setAttribute("fill","none");});
  return new XMLSerializer().serializeToString(copy);
 }
@@ -124,7 +125,7 @@ function plotControls(svg){
  let record;try{record=JSON.parse(svg.dataset.plot);}catch{return;}
  const wrap=document.createElement("div");wrap.className="plot-workspace";
  svg.before(wrap);wrap.append(svg);
- const bar=document.createElement("details");bar.className="plot-tools";bar.innerHTML='<summary>Plot controls · zoom, axes & export</summary><div class="plot-options"><label>X minimum<input data-v="x0" type="number" step="any"></label><label>X maximum<input data-v="x1" type="number" step="any"></label><label>Y minimum<input data-v="y0" type="number" step="any"></label><label>Y maximum<input data-v="y1" type="number" step="any"></label></div><div class="plot-toggle"><label><input data-v="logX" type="checkbox"> Log₁₀ X</label><label><input data-v="logY" type="checkbox"> Log₁₀ Y</label><label><input data-v="baseline" type="checkbox" checked> Comparison trace</label></div><div class="plot-actions"><button type="button" data-do="apply">Apply ranges</button><button type="button" data-do="zoom">Zoom in</button><button type="button" data-do="out">Zoom out</button><button type="button" data-do="left" aria-label="Pan left">←</button><button type="button" data-do="right" aria-label="Pan right">→</button><button type="button" data-do="up" aria-label="Pan up">↑</button><button type="button" data-do="down" aria-label="Pan down">↓</button><button type="button" data-do="reset">Reset</button><button type="button" data-do="expand">Expand plot</button><button type="button" data-do="svg">SVG</button><button type="button" data-do="png">PNG</button></div><p class="model-scope" data-v="note">Display only; original values and numerical exports are unchanged. Log axes show log₁₀ of the displayed quantity. Hover or tap for the nearest displayed primary sample.</p><p class="model-scope" data-v="cursor" role="status"></p><p class="notice" data-v="error" hidden></p>';
+ const bar=document.createElement("details");bar.className="plot-tools";bar.innerHTML='<summary>Plot controls · zoom, axes & export</summary><div class="plot-options"><label>X minimum<input data-v="x0" type="number" step="any"></label><label>X maximum<input data-v="x1" type="number" step="any"></label><label>Y minimum<input data-v="y0" type="number" step="any"></label><label>Y maximum<input data-v="y1" type="number" step="any"></label></div><div class="plot-toggle"><label><input data-v="logX" type="checkbox"> Log₁₀ X</label><label><input data-v="logY" type="checkbox"> Log₁₀ Y</label><label><input data-v="baseline" type="checkbox" checked> Comparison trace</label></div><div class="plot-actions"><button type="button" data-do="apply">Apply ranges</button><button type="button" data-do="zoom">Zoom in</button><button type="button" data-do="out">Zoom out</button><button type="button" data-do="left" aria-label="Pan left">←</button><button type="button" data-do="right" aria-label="Pan right">→</button><button type="button" data-do="up" aria-label="Pan up">↑</button><button type="button" data-do="down" aria-label="Pan down">↓</button><button type="button" data-do="reset">Reset</button><button type="button" data-do="expand">Expand plot</button><button type="button" data-do="svg">SVG</button><button type="button" data-do="png">PNG</button></div><p class="model-scope" data-v="note">Display only; original values and numerical exports are unchanged. Log axes show log₁₀ of the numerical value in the displayed unit (quantity divided by that unit). Hover or tap for the nearest displayed primary sample.</p><p class="model-scope" data-v="cursor" role="status"></p><p class="notice" data-v="error" hidden></p>';
  wrap.insertBefore(bar,svg);
  const get=k=>bar.querySelector('[data-v="'+k+'"]');
  const special=record.energy||record.data.axes[0]==="Re Z (Ω)";

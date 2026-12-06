@@ -51,7 +51,7 @@ const libMapRoots=["potential","interface","exchange","diffusion","orr-chemistry
 function libMapData(id){
  const t=article(id);if(!t)throw Error("Unknown lesson");
  const out=[...new Set(t.related)].filter(k=>article(k)&&k!==id);
- const incoming=topics.filter(x=>x.id!==id&&x.related.includes(id)&&!out.includes(x.id)).map(x=>x.id);
+ const incoming=topics.filter(x=>x.id!==id&&x.related.includes(id)).map(x=>x.id);
  return {id,out,incoming};
 }
 function libMapMarkup(url){return '<p>Connections are the editorial reading links already present in the Atlas. They do not imply causal or quantitative relationships.</p><label>Focus on a scientific concept<select id="lib-map-select">'+topics.map(t=>'<option value="'+esc(t.id)+'"'+(t.id==="interface"?" selected":"")+'>'+esc(t.title)+'</option>').join("")+'</select></label><div class="lib-map-roots">'+libMapRoots.map(id=>'<button type="button" data-map-id="'+id+'">'+esc(article(id).title)+'</button>').join("")+'</div><div id="lib-map-output"></div>';}
