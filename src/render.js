@@ -76,48 +76,7 @@ function page(route, url) {
     '<svg class="cellfig" viewBox="0 0 310 176" role="img" aria-label="Rotating disk cross section: oxygen-bearing solution flows toward the disk then radially outward"><defs><pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M17 0H0V17" fill="none" stroke="#92bbab" stroke-opacity=".3"/></pattern></defs><rect width="310" height="176" rx="8" fill="url(#grid)"/><g stroke="#31594e" stroke-width="2"><path d="M143 12h26v59h-26z" fill="#acc6b7"/><path d="M91 68 Q155 46 220 68v24Q155 118 91 92z" fill="#cadbd1"/><ellipse cx="155" cy="69" rx="64" ry="15" fill="#eff3e8"/><ellipse cx="155" cy="69" rx="38" ry="8" fill="#769e8e"/><path d="M140 69q15 4 31 0" fill="none"/></g><g stroke="#398b79" stroke-width="2" fill="none"><path d="M149 164q0-47-58-48l-26-2m8-5-8 5 7 6M161 164q0-47 58-48l26-2m-8-5 8 5-7 6M155 156v-41m-4 7 4-7 4 7M132 28c-25-10 26-21 45-9m-6-6 7 6-10 2"/></g><g font-family="monospace" font-size="10" fill="#31594e"><text x="191" y="33">rotation ω</text><text x="21" y="91">disk</text><path d="M50 87h39" stroke="#31594e"/><text x="178" y="157">O₂ supply</text></g></svg>';
   let body = "";
   if (route === "") {
-    body =
-      heading(
-        "ELECTROCHEMISTRY ENCYCLOPEDIA",
-        "ElectroChem Atlas",
-        "Learn the principles, explore the equations, and interpret the experiment.",
-      ) +
-      search +
-      '<div class="overview-credit">An independent scientific education project maintained by <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a>.</div>'+
-      '<div class="overview-stats"><span><strong>'+topics.length+'</strong> lessons</span><span><strong>'+models.length+'</strong> interactive tools</span><span><strong>'+reactionCatalog.length+'</strong> reactions</span><span><strong>'+protocols.length+'</strong> protocols</span><span><strong>'+paths.length+'</strong> learning paths</span></div>' +
-      '<section class="feature atlas-intro"><div>'+kicker("LEARNING THROUGH PHYSICAL MODELS")+'<h2>From the interface to the experiment</h2><p>Explore thermodynamics, kinetics, transport, reaction mechanisms, spectroscopy and data interpretation in one connected reference.</p>'+a("paths","Choose a learning path →","solid")+'</div><div class="home-shortcuts">'+a("learn/potential","Equilibrium & thermodynamics")+a("learn/interface","Electrode–electrolyte interfaces")+a("learn/cv-method","Voltammetry & measurement")+a("reactions","Electrocatalytic reaction library")+'</div></section>' +
-      '<div class="sectionhead"><h2>Reaction encyclopedia</h2>'+a("reactions","All reactions →")+'</div><div class="reaction-grid">'+reactionCatalog.slice(0,6).map(([id,abbr,label,desc])=>a(artPath(id),'<small>'+esc(abbr)+'</small><strong>'+esc(label)+'</strong><span>'+esc(desc)+'</span>',"reaction-card")).join("")+'</div>' +
-      '<p class="home-orr">'+a("learn/orr-chemistry","Start the ORR sequence →")+' · '+a("learn/oer","Explore OER →")+' · '+a("learn/her","Explore HER →")+'</p>' +
-      '<section class="ws-entry-grid"><div><h2>Virtual electrochemical laboratory</h2><p>Six integrated synthetic experiments, with adjustable physical parameters and measurement artifacts.</p>'+a("virtual-lab","Open virtual laboratory →","solid")+'</div><div><h2>Research analysis workspace</h2><p>Eight local analysis workflows, fit residuals, numerical exports and traceable processing.</p>'+a("research","Open research workspace →","solid")+'</div></section>'+
-      '<div class="sectionhead"><h2>Interactive workbench</h2>' +
-      a("explore", "All " + models.length + " tools →") +
-      '</div><div class="toolgrid">' +
-      [
-        ["nernst", "E", "Equilibrium"],
-        ["cv", "∿", "Voltammetry"],
-        ["eis", "Ω", "Impedance"],
-      ]
-        .map(([id, s, k]) =>
-          a(
-            toolPath(id),
-            '<b class="toolicon">' +
-              s +
-              "</b><small>" +
-              k +
-              "</small><strong>" +
-              tool(id).title +
-              "</strong><span>Open tool →</span>",
-            "toolcard",
-          ),
-        )
-        .join("") +
-      "</div>" +
-      (!url("").startsWith("#/")?'<section class="install-panel" id="install"><div><h2>Install ElectroChem Atlas</h2><p>Open the Atlas from your phone or desktop home screen. The library is available offline after initial preparation.</p><p id="install-status" class="model-scope">Use your browser’s installation or Add to Home Screen command.</p><p id="offline-status" role="status" class="model-scope"></p></div><div class="install-actions"><button type="button" class="solid" id="install-atlas">Install / Add to Home Screen</button><a href="'+url("")+'offline.html">Open standalone offline edition ↓</a></div></section>':"")+
-      '<div class="sectionhead"><h2>Browse chapters</h2>' +
-      a("paths", "Introductory learning path →") +
-      '</div><div class="chapgrid">' +
-      chaptersUI +
-      "</div>";
+    body = atlasHomePage(url,search,chaptersUI);
   } else if (route === "learn")
     body =
       heading(
@@ -268,7 +227,7 @@ function page(route, url) {
         .join("");
   else if (route === "rights")
     body=heading("ABOUT","Rights, attribution and scientific responsibility","ElectroChem Atlas is an independent project maintained by Dr. Pouya Hosseini.")+
-      '<article><p>Official site: <a href="https://electrochematlas.github.io/">ElectroChem Atlas</a> · Project maintainer: <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a>.</p><h2>Copyright and brand</h2><p>© 2026 ElectroChem Atlas contributors and the respective rights holders. The project name, visual identity and designated reserved materials are excluded from blanket reuse permission. Do not impersonate the official Atlas or imply endorsement. Scientific facts, ideas and equations are not claimed as exclusive property.</p><h2>Existing licenses</h2><p>Previously published software remains available under MIT and previously published educational content under CC BY 4.0, subject to their original conditions. The scope of these licenses and the separately designated reserved PWA and research workspace materials is set out in the <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/RIGHTS.md">rights notice</a> and <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/LICENSING.md">licensing policy</a>. Historical grants and statutory exceptions are unaffected.</p><h2>Citation</h2><p>ElectroChem Atlas contributors (maintainer: Pouya Hosseini), <em>ElectroChem Atlas</em>, version 0.5, 2026, https://electrochematlas.github.io/. Cite original publications separately. See <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/CITATION.cff">citation metadata</a>.</p><h2>Privacy and educational use</h2><p>Interactive calculations and imported numerical traces are processed locally. Installation caches published static files, not user datasets. The hosting provider may process standard network requests. There is no account, tracking script or external calculation service in the Atlas. Models and articles are teaching materials pending independent scientific review; laboratory guides are not authorized SOPs. No institutional affiliation or endorsement is implied.</p></article>';
+      '<article><p>Official site: <a href="https://electrochematlas.github.io/">ElectroChem Atlas</a> · Project maintainer: <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a>.</p><h2>Copyright and brand</h2><p>© 2026 ElectroChem Atlas contributors and the respective rights holders. The project name, visual identity and designated reserved materials are excluded from blanket reuse permission. Do not impersonate the official Atlas or imply endorsement. Scientific facts, ideas and equations are not claimed as exclusive property.</p><h2>Existing licenses</h2><p>Previously published software remains available under MIT and previously published educational content under CC BY 4.0, subject to their original conditions. The scope of these licenses and the separately designated reserved PWA and research workspace materials is set out in the <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/RIGHTS.md">rights notice</a> and <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/LICENSING.md">licensing policy</a>. Historical grants and statutory exceptions are unaffected.</p><h2>Citation</h2><p>ElectroChem Atlas contributors (maintainer: Pouya Hosseini), <em>ElectroChem Atlas</em>, version 0.5.1, 2026, https://electrochematlas.github.io/. Cite original publications separately. See <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/CITATION.cff">citation metadata</a>.</p><h2>Privacy and educational use</h2><p>Interactive calculations and imported numerical traces are processed locally. Installation caches published static files, not user datasets. The hosting provider may process standard network requests. There is no account, tracking script or external calculation service in the Atlas. Models and articles are teaching materials pending independent scientific review; laboratory guides are not authorized SOPs. No institutional affiliation or endorsement is implied.</p></article>';
   else if (route === "search")
     body =
       heading(
@@ -351,7 +310,7 @@ function page(route, url) {
   const nav = (r, t) =>
     a(
       r,
-      '<span class="ico" aria-hidden="true">' + icons[t] + "</span>" + t,
+      '<span class="ico" aria-hidden="true">' + atlasIcon(t) + "</span>" + t,
       "navlink " +
         ((r && route.split("/")[0] === r) || route === r ? "active" : ""),
     );
@@ -365,10 +324,11 @@ function page(route, url) {
     '<div class="actions"><button id="theme" aria-label="Change color theme">◐ <span>Theme</span></button><button id="menu" aria-expanded="false" aria-controls="side">☰ Menu</button></div></header><aside id="side"><nav aria-label="Main navigation">' +
     nav("", "Home") +
     parts.map((t) => nav(t.toLowerCase(), t)).join("") +
+    a("virtual-lab",'<span class="ico">'+atlasIcon("Virtual")+'</span>Virtual lab',"navlink "+(route==="virtual-lab"?"active":"")) +
+    a("research",'<span class="ico">'+atlasIcon("Research")+'</span>Research',"navlink "+(route==="research"?"active":"")) +
     '</nav><div class="sidemore">' +
     kicker("STUDY GUIDE") +
     a("paths", "Learning paths →") +
-    a("virtual-lab","Virtual laboratory →") + a("research","Research analysis →") +
     a("search", "Search the atlas") +
     a("rights","Rights & attribution") + a("audit","Scientific review register") +
     (!url("").startsWith("#/")?'<a href="'+url("")+'#install">Install Atlas ↓</a>':"") +
@@ -376,6 +336,6 @@ function page(route, url) {
     (!url("").startsWith("#/")?'<a href="'+url("")+'offline.html">Offline edition ↓</a>':"") +
     '</div></aside><main id="main" tabindex="-1">' +
     body +
-    ('<footer><div>© 2026 ElectroChem Atlas contributors · Maintained by <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a> · '+a("rights","Rights & attribution")+' · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io">Repository</a></div><span>Scientific review pending</span></footer></main>')
+    ('<footer><div>© 2026 ElectroChem Atlas contributors · Maintained by <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a> · '+a("rights","Rights & attribution")+' · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io">Repository</a></div><span>v0.5.1 · Scientific review pending</span></footer></main>')
   );
 }

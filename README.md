@@ -55,3 +55,6 @@ Legacy software and maintenance corrections: [MIT](LICENSE). Legacy original edu
 Six synthetic experiments (CV, RDE, RRDE, EIS, potential-step transient, vibrational spectra), eight local analysis modes, residuals, SVG, PNG and JSON exports, four interactive formal mechanism players. Hosted simulation-to-analysis transfer uses one-time session storage for synthetic traces only. Imported experimental data are never sent or persisted by the application. Existing 80 models and all educational routes remain available. See SCIENTIFIC_REVIEW.md and RIGHTS.md.
 
 The Scientific review register exposes all article and model review records, assigned references and scientific limitations.
+
+### Version 0.5.1 — visual homepage
+Responsive scientific landing page with switchable original interface illustration and calculated CV/Nyquist previews, illustrated reaction cards, accessible vector navigation icons, and direct paths to learning, models, virtual experiments and local data analysis. Existing PWA and all scientific content are preserved.

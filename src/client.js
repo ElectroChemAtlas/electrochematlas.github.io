@@ -389,6 +389,7 @@ function init() {
       location.href = url("search") + "?q=" + encodeURIComponent(q);
     };
   });
+  if (route === "") mountAtlasHome();
   if (route === "analyze") mountDataWorkbench();
   if (route === "virtual-lab") wsMountLab(url);
   if (route === "research") wsMountAnalysis();
