@@ -129,7 +129,7 @@ const models = [
     "Tafel curvature",
     "Why does a fitted slope depend on the current window?",
     "ηmeas = RT ln(jkin/j₀)/(αF) + j RΩ",
-    "Anodic one-branch approximation. For a limiting density L, jkin = j/(1−j/L). Interpret only where jkin ≫ j₀. Area-specific resistance is used.",
+    "Anodic one-branch approximation. For a limiting density L, jkin = j/(1−j/L). Interpret only where jkin ≫ j₀. Area-specific resistance is used. Convert current density from mA/cm² to A/cm² before evaluating the jRΩ term.",
     [
       j0,
       alpha,
@@ -344,7 +344,7 @@ const models = [
     "Signed iR correction",
     "Which direction does a cathodic trace move?",
     "Eint = Ereported − I Ru (1 − prior/100)",
-    "Positive current is anodic. Prior is the percent already removed from the reported potential. Assumes a known constant Ru; dynamic feedback artifacts persist.",
+    "Positive current is anodic. Prior is the percent already removed from the reported potential. Assumes a known constant Ru; dynamic feedback artifacts persist. Values above 100% illustrate prior overcompensation, not a recommended setting.",
     [
       num("E", "Reported E (V)", 0.8, -3, 3),
       num("I", "Signed current (mA)", -10, -500, 500),

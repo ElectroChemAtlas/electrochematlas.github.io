@@ -16,6 +16,9 @@ Future new original content or software may be designated separately by the rele
 
 ## Citation and responsible reuse
 
-Cite ElectroChem Atlas contributors, maintained by Pouya Hosseini, *ElectroChem Atlas*, version 0.4 (2026), https://electrochematlas.github.io/. Cite original scientific publications separately. Use the existing license conditions for any legacy material reused, retain notices, indicate changes where required, and distinguish your derivative work from the official Atlas. No institutional endorsement is implied.
+Cite ElectroChem Atlas contributors, maintained by Pouya Hosseini, *ElectroChem Atlas*, version 0.5 (2026), https://electrochematlas.github.io/. Cite original scientific publications separately. Use the existing license conditions for any legacy material reused, retain notices, indicate changes where required, and distinguish your derivative work from the official Atlas. No institutional endorsement is implied.
 
 For permission questions, contact the project maintainer through the [personal website](https://drpouyahosseini.github.io/about.html). This notice does not replace professional legal advice or establish ownership of rights not actually held.
+
+## Version 0.5 research workspace
+The newly introduced implementation and original instructional material in `src/research.js` are separately designated reserved material, to the extent copyright or other applicable rights are held. The same permission for ordinary access, execution, caching and educational study described above applies. Users may freely export, retain and use their own experimental input, their derived numerical results and synthetic numerical output from the workspace. No ownership claim is made over user data, scientific facts, equations or independent implementations. Changes to previously licensed files, prior source and prior educational material retain their prior license terms. This is a scope designation, not an assurance of enforceable exclusive rights or retroactive restriction.

@@ -28,7 +28,7 @@ const titleFor = (route) =>
       : route.startsWith("explore/")
         ? tool(route.slice(8))?.title
         : parts.find((x) => x.toLowerCase() === route) ||
-          { search: "Search", paths: "Learning paths", rights: "Rights and attribution" }[route];
+          { search: "Search", paths: "Learning paths", rights: "Rights and attribution", "virtual-lab":"Virtual laboratory", research:"Research analysis", audit:"Scientific review register" }[route];
 function page(route, url) {
   const a = (r, s, cls = "") =>
     '<a class="' + cls + '" href="' + url(r) + '">' + s + "</a>";
@@ -88,6 +88,7 @@ function page(route, url) {
       '<section class="feature atlas-intro"><div>'+kicker("LEARNING THROUGH PHYSICAL MODELS")+'<h2>From the interface to the experiment</h2><p>Explore thermodynamics, kinetics, transport, reaction mechanisms, spectroscopy and data interpretation in one connected reference.</p>'+a("paths","Choose a learning path →","solid")+'</div><div class="home-shortcuts">'+a("learn/potential","Equilibrium & thermodynamics")+a("learn/interface","Electrode–electrolyte interfaces")+a("learn/cv-method","Voltammetry & measurement")+a("reactions","Electrocatalytic reaction library")+'</div></section>' +
       '<div class="sectionhead"><h2>Reaction encyclopedia</h2>'+a("reactions","All reactions →")+'</div><div class="reaction-grid">'+reactionCatalog.slice(0,6).map(([id,abbr,label,desc])=>a(artPath(id),'<small>'+esc(abbr)+'</small><strong>'+esc(label)+'</strong><span>'+esc(desc)+'</span>',"reaction-card")).join("")+'</div>' +
       '<p class="home-orr">'+a("learn/orr-chemistry","Start the ORR sequence →")+' · '+a("learn/oer","Explore OER →")+' · '+a("learn/her","Explore HER →")+'</p>' +
+      '<section class="ws-entry-grid"><div><h2>Virtual electrochemical laboratory</h2><p>Six integrated synthetic experiments, with adjustable physical parameters and measurement artifacts.</p>'+a("virtual-lab","Open virtual laboratory →","solid")+'</div><div><h2>Research analysis workspace</h2><p>Eight local analysis workflows, fit residuals, numerical exports and traceable processing.</p>'+a("research","Open research workspace →","solid")+'</div></section>'+
       '<div class="sectionhead"><h2>Interactive workbench</h2>' +
       a("explore", "All " + models.length + " tools →") +
       '</div><div class="toolgrid">' +
@@ -189,13 +190,20 @@ function page(route, url) {
     '<h2 id="experiment">Experimental design</h2><p>'+t.control+'</p><h2 id="limits">Limits of interpretation</h2><p>'+t.limit+'</p><h2 id="knowledge">Knowledge check</h2><details class="check"><summary>Knowledge check · '+t.question+'</summary><p>'+t.answer+'</p></details><h2>Continue reading</h2><ul>'+t.related.map(id=>"<li>"+al(id)+"</li>").join("")+'</ul>'+(additional.length?'<h2>Related interactive models</h2><ul>'+additional.map(id=>'<li>'+tl(id)+'</li>').join('')+'</ul>':'')+'<h2 id="references">Sources and further reading</h2>'+
     (refs.length?refs.map(i=>'<p><a href="'+sources[i][1]+'">'+sources[i][0]+'</a><br><span class="source-note">'+esc(sources[i][2])+'</span></p>').join(""):'<p>Topic-specific reference verification is pending. See the shared reference library; this lesson is not independently reviewed.</p>')+
     a("reference","Glossary and equation index →")+"</article>";
-  } else if (route === "lab")
+  } else if (route === "virtual-lab")
+    body=heading("VIRTUAL LAB","Virtual electrochemical laboratory","Run controlled synthetic experiments, introduce measurement artifacts and transfer the resulting traces to analysis.")+wsLabMarkup(url);
+  else if (route === "research")
+    body=heading("RESEARCH WORKSPACE","Advanced experimental data analysis","Analyze local numeric traces without uploading experimental data. Document all transformations.")+wsAnalysisMarkup();
+  else if (route === "audit")
+    body=heading("SCIENTIFIC REVIEW","Scientific review register","Inspect assigned sources, model assumptions and independent review status for every current article and numerical tool.")+wsAuditMarkup(url);
+  else if (route === "lab")
     body =
       heading(
         "LAB",
         "Experimental methods",
         "Use these teaching protocols to plan controls and decide what a measurement can establish.",
       ) +
+      a("virtual-lab","Open virtual experiments →","solid") +
       '<p class="notice">For bench work, use your institution’s approved SOP for acids, oxidizers, gases, electrical equipment and rotating hardware.</p>' +
       '<p class="meta">'+protocols.length+' protocols · Teaching and interpretation guides, not approved laboratory SOPs.</p>' + protocols
         .map(
@@ -224,7 +232,7 @@ function page(route, url) {
         "Data analysis and troubleshooting",
         "Start with the observed symptom. Each diagnostic suggests a control and a direction of bias.",
       ) +
-      dataWorkbenchMarkup() + "<h2>Experimental diagnostics</h2>" + trouble
+      a("research","Open advanced research analysis →","solid") + dataWorkbenchMarkup() + "<h2>Experimental diagnostics</h2>" + trouble
         .map(
           ([s, id, d], i) =>
             '<details class="panel" id="symptom-' +
@@ -260,7 +268,7 @@ function page(route, url) {
         .join("");
   else if (route === "rights")
     body=heading("ABOUT","Rights, attribution and scientific responsibility","ElectroChem Atlas is an independent project maintained by Dr. Pouya Hosseini.")+
-      '<article><p>Official site: <a href="https://electrochematlas.github.io/">ElectroChem Atlas</a> · Project maintainer: <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a>.</p><h2>Copyright and brand</h2><p>© 2026 ElectroChem Atlas contributors and the respective rights holders. The project name, visual identity and designated reserved materials are excluded from blanket reuse permission. Do not impersonate the official Atlas or imply endorsement. Scientific facts, ideas and equations are not claimed as exclusive property.</p><h2>Existing licenses</h2><p>Previously published software remains available under MIT and previously published educational content under CC BY 4.0, subject to their original conditions. The scope of these licenses and the separately designated reserved materials is set out in the <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/RIGHTS.md">rights notice</a> and <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/LICENSING.md">licensing policy</a>. Historical grants and statutory exceptions are unaffected.</p><h2>Citation</h2><p>ElectroChem Atlas contributors (maintainer: Pouya Hosseini), <em>ElectroChem Atlas</em>, version 0.4, 2026, https://electrochematlas.github.io/. Cite original publications separately. See <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/CITATION.cff">citation metadata</a>.</p><h2>Privacy and educational use</h2><p>Interactive calculations and imported numerical traces are processed locally. Installation caches published static files, not user datasets. The hosting provider may process standard network requests. There is no account, tracking script or external calculation service in the Atlas. Models and articles are teaching materials pending independent scientific review; laboratory guides are not authorized SOPs. No institutional affiliation or endorsement is implied.</p></article>';
+      '<article><p>Official site: <a href="https://electrochematlas.github.io/">ElectroChem Atlas</a> · Project maintainer: <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a>.</p><h2>Copyright and brand</h2><p>© 2026 ElectroChem Atlas contributors and the respective rights holders. The project name, visual identity and designated reserved materials are excluded from blanket reuse permission. Do not impersonate the official Atlas or imply endorsement. Scientific facts, ideas and equations are not claimed as exclusive property.</p><h2>Existing licenses</h2><p>Previously published software remains available under MIT and previously published educational content under CC BY 4.0, subject to their original conditions. The scope of these licenses and the separately designated reserved PWA and research workspace materials is set out in the <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/RIGHTS.md">rights notice</a> and <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/LICENSING.md">licensing policy</a>. Historical grants and statutory exceptions are unaffected.</p><h2>Citation</h2><p>ElectroChem Atlas contributors (maintainer: Pouya Hosseini), <em>ElectroChem Atlas</em>, version 0.5, 2026, https://electrochematlas.github.io/. Cite original publications separately. See <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/CITATION.cff">citation metadata</a>.</p><h2>Privacy and educational use</h2><p>Interactive calculations and imported numerical traces are processed locally. Installation caches published static files, not user datasets. The hosting provider may process standard network requests. There is no account, tracking script or external calculation service in the Atlas. Models and articles are teaching materials pending independent scientific review; laboratory guides are not authorized SOPs. No institutional affiliation or endorsement is implied.</p></article>';
   else if (route === "search")
     body =
       heading(
@@ -360,8 +368,9 @@ function page(route, url) {
     '</nav><div class="sidemore">' +
     kicker("STUDY GUIDE") +
     a("paths", "Learning paths →") +
+    a("virtual-lab","Virtual laboratory →") + a("research","Research analysis →") +
     a("search", "Search the atlas") +
-    a("rights","Rights & attribution") +
+    a("rights","Rights & attribution") + a("audit","Scientific review register") +
     (!url("").startsWith("#/")?'<a href="'+url("")+'#install">Install Atlas ↓</a>':"") +
     '<details class="side-chapters"><summary>Chapter index</summary>'+chapters.map((name,i)=>'<a href="'+url("learn")+(url("learn").startsWith("#/")?"?open=":"#")+"chapter-"+(i+1)+'">'+esc(String(i+1).padStart(2,"0")+" · "+name)+'</a>').join("")+'</details>' +
     (!url("").startsWith("#/")?'<a href="'+url("")+'offline.html">Offline edition ↓</a>':"") +

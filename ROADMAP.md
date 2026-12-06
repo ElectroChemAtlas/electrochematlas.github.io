@@ -18,3 +18,6 @@
 - Official personal-site attribution, citation metadata and clarified legacy and newly reserved material scope.
 - Corrected CPE/Warburg diagrams, Bragg geometry label clipping and narrow-screen reaction networks.
 - Added real offline service-worker regression checks at both root and project scope. Native device installation behavior remains subject to platform support.
+
+## Version 0.5 research workspace
+Six integrated virtual experiments and eight local analysis workflows; four interactive balanced-mechanism players. Add detailed topic-specific evidence and independent review, expanded virtual experiments, global nonlinear circuit comparison, statistical uncertainty models, richer CV peak detection, spectra fitting and physical-device testing in subsequent work.
