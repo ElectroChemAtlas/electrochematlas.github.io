@@ -267,7 +267,7 @@ reactionFigure=function(id){
  nodes.forEach(([a,b],i)=>{
   const x=12+i*212,center=x+100;
   body+=darr(320,83,center,130);
-  body+='<rect x="'+x+'" y="136" width="200" height="95" rx="8" fill="var(--surface)" stroke="currentColor" opacity=".8"/>'+dlabel(center,164,a,14)+dlabel(center,192,b,13);
+  body+='<rect x="'+x+'" y="136" width="200" height="95" rx="8" fill="var(--surface)" stroke="currentColor" opacity=".8"/>'+dlabel(center,164,a,12)+dlabel(center,192,b,11);
  });
  return svgFigure("Reaction and interpretation network",body,"Original conceptual product/adsorbate network. Arrows group possible branches and observations, not universally established elementary steps. See balanced reactions and controls.","0 0 "+w+" 250");
 };
