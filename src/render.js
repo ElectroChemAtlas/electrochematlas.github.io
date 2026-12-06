@@ -227,7 +227,7 @@ function page(route, url) {
         .join("");
   else if (route === "rights")
     body=heading("ABOUT","Rights, attribution and scientific responsibility","ElectroChem Atlas is an independent project maintained by Dr. Pouya Hosseini.")+
-      '<article><p>Official site: <a href="https://electrochematlas.github.io/">ElectroChem Atlas</a> · Project maintainer: <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a>.</p><h2>Copyright and brand</h2><p>© 2026 ElectroChem Atlas contributors and the respective rights holders. The project name, visual identity and designated reserved materials are excluded from blanket reuse permission. Do not impersonate the official Atlas or imply endorsement. Scientific facts, ideas and equations are not claimed as exclusive property.</p><h2>Existing licenses</h2><p>Previously published software remains available under MIT and previously published educational content under CC BY 4.0, subject to their original conditions. The scope of these licenses and the separately designated reserved PWA and research workspace materials is set out in the <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/RIGHTS.md">rights notice</a> and <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/LICENSING.md">licensing policy</a>. Historical grants and statutory exceptions are unaffected.</p><h2>Citation</h2><p>ElectroChem Atlas contributors (maintainer: Pouya Hosseini), <em>ElectroChem Atlas</em>, version 0.5.1, 2026, https://electrochematlas.github.io/. Cite original publications separately. See <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/CITATION.cff">citation metadata</a>.</p><h2>Privacy and educational use</h2><p>Interactive calculations and imported numerical traces are processed locally. Installation caches published static files, not user datasets. The hosting provider may process standard network requests. There is no account, tracking script or external calculation service in the Atlas. Models and articles are teaching materials pending independent scientific review; laboratory guides are not authorized SOPs. No institutional affiliation or endorsement is implied.</p></article>';
+      '<article><p>Official site: <a href="https://electrochematlas.github.io/">ElectroChem Atlas</a> · Project maintainer: <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a>.</p><h2>Copyright and brand</h2><p>© 2026 ElectroChem Atlas contributors and the respective rights holders. The project name, visual identity and designated reserved materials are excluded from blanket reuse permission. Do not impersonate the official Atlas or imply endorsement. Scientific facts, ideas and equations are not claimed as exclusive property.</p><h2>Existing licenses</h2><p>Previously published software remains available under MIT and previously published educational content under CC BY 4.0, subject to their original conditions. The scope of these licenses and the separately designated reserved PWA and research workspace materials is set out in the <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/RIGHTS.md">rights notice</a> and <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/LICENSING.md">licensing policy</a>. Historical grants and statutory exceptions are unaffected.</p><h2>Citation</h2><p>ElectroChem Atlas contributors (maintainer: Pouya Hosseini), <em>ElectroChem Atlas</em>, version 0.5.2, 2026, https://electrochematlas.github.io/. Cite original publications separately. See <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/CITATION.cff">citation metadata</a>.</p><h2>Privacy and educational use</h2><p>Interactive calculations and imported numerical traces are processed locally. Installation caches published static files, not user datasets. The hosting provider may process standard network requests. There is no account, tracking script or external calculation service in the Atlas. Models and articles are teaching materials pending independent scientific review; laboratory guides are not authorized SOPs. No institutional affiliation or endorsement is implied.</p></article>';
   else if (route === "search")
     body =
       heading(
@@ -323,9 +323,14 @@ function page(route, url) {
     ) +
     '<div class="actions"><button id="theme" aria-label="Change color theme">◐ <span>Theme</span></button><button id="menu" aria-expanded="false" aria-controls="side">☰ Menu</button></div></header><aside id="side"><nav aria-label="Main navigation">' +
     nav("", "Home") +
-    parts.map((t) => nav(t.toLowerCase(), t)).join("") +
+    nav("learn","Learn") +
+    nav("reactions","Reactions") +
+    nav("explore","Explore") +
+    nav("lab","Lab") +
     a("virtual-lab",'<span class="ico">'+atlasIcon("Virtual")+'</span>Virtual lab',"navlink "+(route==="virtual-lab"?"active":"")) +
-    a("research",'<span class="ico">'+atlasIcon("Research")+'</span>Research',"navlink "+(route==="research"?"active":"")) +
+    nav("analyze","Analyze") +
+    nav("research","Research") +
+    nav("reference","Reference") +
     '</nav><div class="sidemore">' +
     kicker("STUDY GUIDE") +
     a("paths", "Learning paths →") +
@@ -336,6 +341,6 @@ function page(route, url) {
     (!url("").startsWith("#/")?'<a href="'+url("")+'offline.html">Offline edition ↓</a>':"") +
     '</div></aside><main id="main" tabindex="-1">' +
     body +
-    ('<footer><div>© 2026 ElectroChem Atlas contributors · Maintained by <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a> · '+a("rights","Rights & attribution")+' · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io">Repository</a></div><span>v0.5.1 · Scientific review pending</span></footer></main>')
+    ('<footer><div>© 2026 ElectroChem Atlas contributors · Maintained by <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a> · '+a("rights","Rights & attribution")+' · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io">Repository</a></div><span>v0.5.2 · Scientific review pending</span></footer></main>')
   );
 }

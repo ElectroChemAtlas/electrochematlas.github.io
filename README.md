@@ -58,3 +58,6 @@ The Scientific review register exposes all article and model review records, ass
 
 ### Version 0.5.1 — visual homepage
 Responsive scientific landing page with switchable original interface illustration and calculated CV/Nyquist previews, illustrated reaction cards, accessible vector navigation icons, and direct paths to learning, models, virtual experiments and local data analysis. Existing PWA and all scientific content are preserved.
+
+### Version 0.5.2 — streamlined navigation and plotting correction
+Replaces the homepage preview with direct subject links and orders main navigation from learning to research, Reference last. The shared plotting engine guards against floating-point-scale axis collapse and duplicate tick labels. RRDE virtual-lab apparent n uses the physical 2–4 range, and conventional peroxide plots use 0–100%. No smoothing, rounding or alteration of numerical input/export is applied. Existing content and PWA retained.

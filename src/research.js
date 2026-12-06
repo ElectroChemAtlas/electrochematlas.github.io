@@ -93,7 +93,11 @@ function wsSim(id,p){
 function wsCSV(headers,rows){return headers.join(",")+"\n"+rows.map(r=>r.map((x,i)=>headers.at(-1)==="valid_1"&&r.at(-1)===0&&(i===5||i===6)?"":Number(x).toPrecision(12)).join(",")).join("\n");}
 function wsDownload(name,body,type="text/csv"){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([body],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function wsTable(headers,rows,limit=8){return '<div class="tablewrap"><table><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.slice(0,limit).map(r=>'<tr>'+r.map(x=>'<td>'+esc(Number(x).toPrecision(5))+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';}
-function wsPlot(points,axes,comparison=null){return graph({points:wsSample(points),axes},comparison?{points:wsSample(comparison)}:null);}
+function wsPlot(points,axes,comparison=null,domains={}){
+ // Conventional two-product RRDE estimates have meaningful fixed physical scales.
+ const yDomain=domains.yDomain??(axes[1]==="Apparent n"?[2,4]:axes[1]==="Apparent peroxide (%)"?[0,100]:null);
+ return graph({points:wsSample(points),axes,yDomain,xDomain:domains.xDomain??null},comparison?{points:wsSample(comparison)}:null);
+}
 function wsSample(p){const step=Math.max(1,Math.ceil(p.length/1500));return p.filter((_,i)=>i%step===0||i===p.length-1);}
 function wsCell(id,p){
  const rotating=["rde","rrde"].includes(id);
@@ -322,7 +326,10 @@ function wsLabDiagnostics(exp,p,result){
  if(exp.id==="rrde"){
   const valid=result.rows.filter(r=>-r[1]>=.01&&r[2]>=0&&r[2]/p.collection<=-r[1]);
   html='<h3>Ring channel</h3>'+wsPlot(result.rows.map(r=>[r[0],r[2]*1000]),["Potential vs RHE (V)","Ring current (µA)"],result.rows.map(r=>[r[0],r[4]*1000]));
-  if(valid.length>1)html+='<h3>Apparent electron-transfer number</h3>'+wsPlot(valid.map(r=>[r[0],rrde(r[1],r[2],p.collection).n]),["Potential vs RHE (V)","Apparent n"])+ '<p class="model-scope">Retained samples only; requires disk magnitude ≥ 0.01 mA and the conventional 2e/4e two-product bounds. Detector recovery and chemical loss can bias this inference.</p>';
+  if(valid.length>1){
+   const nPoints=valid.map(r=>[r[0],rrde(r[1],r[2],p.collection).n]);
+   html+='<section id="rrde-apparent-n"><h3>Apparent electron-transfer number</h3><p class="model-scope">Physical display range: 2–4 electrons per O₂. Retained values: '+Math.min(...nPoints.map(r=>r[1])).toFixed(3)+'–'+Math.max(...nPoints.map(r=>r[1])).toFixed(3)+'.</p>'+wsPlot(nPoints,["Potential vs RHE (V)","Apparent n"],null,{xDomain:[.15,1.05]})+'<p class="model-scope">Retained samples only; disk magnitude ≥ 0.01 mA and conventional 2e/4e two-product bounds. The curve connects retained samples; the missing high-potential region is not assigned an electron number. Detector recovery, interfering current and chemical loss can bias this inference. No numerical smoothing is applied.</p></section>';
+  }else html+='<p class="notice">Apparent electron-transfer number not plotted: fewer than two samples meet the disk-current and two-product validity criteria.</p>';
  }
  if(exp.id==="chrono"){
   const xmax=4*Math.sqrt(p.diff*p.time)*1e4;
