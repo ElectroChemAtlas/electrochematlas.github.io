@@ -2,3 +2,5 @@ node_modules/
 dist/
 screenshots/
 __pycache__/
+
+/ElectroChem-Atlas.html

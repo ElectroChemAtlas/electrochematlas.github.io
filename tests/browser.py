@@ -29,17 +29,17 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             route='' if route=='.' else route+'/'
             assert p.goto(base+route).status==200
             assert p.locator('h1').inner_text()
-            assert p.locator('.brand .mark').inner_text() == 'Ec'
+            assert p.locator('.brand .mark').text_content() == 'Ec'
             assert p.locator('link[rel=icon]').get_attribute('href').startswith('data:image/svg+xml,')
-            if route.startswith('explore/') and route != 'explore/': assert p.locator('.readout strong').inner_text()
+            if (route.startswith('explore/') and route != 'explore/') or p.locator('[data-article-model]').count(): assert p.locator('.readout strong').inner_text()
             for u in p.locator('a[href]').evaluate_all('(as)=>as.map(a=>a.href)'):
                 if u.startswith(base):
                     from urllib.parse import urlsplit,unquote
                     local=unquote(urlsplit(u[len(base):]).path).strip('/')
-                    assert (here/'dist'/local/'index.html').is_file(),u
+                    assert (here/'dist'/local/'index.html').is_file() or (here/'dist'/local).is_file(),u
         for width in [360,390,768,1440]:
             p.set_viewport_size({'width':width,'height':900})
-            for route in ['','learn/pd-case/','explore/rrde/','reference/','lab/','analyze/']:
+            for route in ['','learn/pd-case/','learn/oer/','learn/her/','learn/potential/','explore/rrde/','explore/oer-che/','reference/','lab/','analyze/','reactions/']:
                 p.goto(base+route)
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(route,width)
             if width in (360,1440) and i==0:
@@ -54,6 +54,16 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('input[name=q]').fill('RRDE');p.locator('.search button').click()
         assert p.locator('#results .row').count()>0
         p.goto(base+'learn/orr-balance/');p.locator('.check summary').first.click();assert p.locator('.check p').first.is_visible()
+        p.goto(base+'learn/oer/');assert p.locator('math').count()>0
+        p.locator('[data-medium=acid]').click();assert not p.locator('.alk-step').first.is_visible()
+        p.locator('[data-medium=alkaline]').click();assert not p.locator('.acid-step').first.is_visible()
+        p.locator('#article-model-picker').select_option('gas-yield');assert 'Product amount' in p.locator('.readout').inner_text()
+        p.locator('#compare').click();assert p.locator('#clear-baseline').is_visible();p.locator('#clear-baseline').click()
+        p.goto(base+'analyze/');p.locator('#data-run').click();assert '0.002 C' in p.locator('#data-output').inner_text()
+        p.locator('#data-raw').fill('x,y\n0,1\n1,3\n2,5');p.locator('#data-mode').select_option('fit');p.locator('#data-run').click();assert 'Slope: 2' in p.locator('#data-output').inner_text()
+        with p.expect_download() as save:p.locator('#data-export').click()
+        assert save.value.suggested_filename=='atlas-processed.csv'
+        p.locator('#data-raw').fill('x,y\n0,1\n1,=3');p.locator('#data-run').click();assert 'Invalid numeric pair' in p.locator('#data-output').inner_text()
         p.goto(base+'explore/rrde/');p.locator('#preset').select_option(index=1);assert '85.60%' in p.locator('.readout').inner_text()
         p.locator('[name=ring]').fill('-1');assert p.locator('[role=alert]').is_visible()
         p.locator('#reset').click();assert '66.67%' in p.locator('.readout').inner_text()

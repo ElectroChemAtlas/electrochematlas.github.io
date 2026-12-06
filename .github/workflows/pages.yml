@@ -22,6 +22,12 @@ jobs:
       - run: npm run build
         env:
           SITE_BASE: ${{ steps.pages.outputs.base_path }}
+      - name: Install browser regression dependencies
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Browser regression (root, project path, responsive, offline)
+        run: python tests/browser.py
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

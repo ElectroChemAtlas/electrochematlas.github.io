@@ -17,3 +17,8 @@ The Node syntax checks, 15 numerical/catalog test groups and static production b
 ## Source migration (2026-12-06)
 
 The original source archive matches GitHub blob `ecf138cce5ba581f7a8f1db773453b12ae859cdf`. Scientific model, catalog, field and client source files are preserved. The existing E-sub-c header mark is retained, with a matching favicon and licensing footer. The updated production build and test suite are checked by GitHub Actions. No new independent scientific review is claimed.
+
+## Version 0.2 curriculum and visual expansion
+New lessons, diagrams and models are educational drafts. The ORR research guide is a presentation benchmark, not a limitation of scope. Formal acid/alkaline steps are separated from established material-specific mechanisms; catalyst comparisons are qualitative. Primary literature links for OER, HER, CO₂RR, nitrate reduction and N₂ source validation were checked against publisher records. Some characterization lessons still need topic-specific citation verification. All illustrative energies and diagrams are not experimental data. Native MathML and locally generated diagrams retain offline operation. New model tests cover unit conversion, limiting behavior, physical bounds and sign conventions; no claim of independent scientific review is made. Current browser/CI status is recorded by GitHub Actions.
+
+The additional GCS, kinetic/transport, CPE, Warburg, Bragg, XPS energy and Sauerbrey models explicitly state idealizations and input conventions. The new data workbench uses local numeric two-column CSV only; processing is not a substitute for calibration, uncertainty analysis or independent interpretation. All new educational articles remain drafts requiring subject-matter review.
