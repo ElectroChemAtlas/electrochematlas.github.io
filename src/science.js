@@ -204,7 +204,7 @@ function langmuir(K, a) {
 }
 function waterWindow(pH,T) {
   const shift = Math.LN10*R*positive(T,"Temperature")*pH/F;
-  // 1.229 V fixed at 298.15 K; temperature changes only the Nernst slope.
+  if(Math.abs(T-298.15)>1e-6)throw Error("Water equilibrium window uses the 298.15 K standard-state potential only.");
   return [-shift,1.229-shift];
 }
 function microdisk(n,D,C,rMicron) {

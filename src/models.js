@@ -50,7 +50,7 @@ const models = [
         nernst(p.E, p.Q, p.n, p.T),
         "V",
         ["log₁₀ Q", "E (V)"],
-        line(-5, 5, (x) => nernst(p.E, 10 ** x, p.n, p.T)),
+        line(-10, 10, (x) => nernst(p.E, 10 ** x, p.n, p.T)),
       ),
   ),
   model(
@@ -58,7 +58,7 @@ const models = [
     "Reference conversion",
     "How does the same potential read on the RHE scale?",
     "E(RHE) = E(ref) + Δref/SHE + ln(10) RT pH/F",
-    "Enter the offset measured at the selected temperature. SHE uses zero offset. Junction potentials and hydrogen pressure affect calibration.",
+    "Enter the offset measured at the selected temperature. SHE uses zero offset. The ideal RHE conversion assumes unit hydrogen fugacity and the stated hydrogen-ion activity; junction potentials and nonstandard hydrogen fugacity require separate correction.",
     [
       num("E", "Input potential (V)", 0, -3, 3),
       num("off", "Reference offset vs SHE (V)", 0.21, -1, 1),
@@ -76,7 +76,7 @@ const models = [
         f(p.ph),
         "V",
         ["pH", "Potential (V)"],
-        line(-1, 15, f),
+        line(-2, 16, f),
       );
     },
   ),
@@ -103,7 +103,8 @@ const models = [
     (p) => {
       let f = (x) => bv(x, p.j0, p.a, p.T),
         k = F / (R * p.T);
-      let pts = line(-0.2, 0.2, (x) =>
+      const extent=Math.max(0.2,Math.abs(p.eta));
+      let pts = line(-extent, extent, (x) =>
         p.view === "Anodic branch"
           ? p.j0 * Math.exp(p.a * k * x)
           : p.view === "Cathodic branch"
@@ -238,7 +239,7 @@ const models = [
         j,
         "mA/cm²",
         [p.view === "rpm" ? "Rotation (rpm)" : "√ω (rad/s)½", "|jL| (mA/cm²)"],
-        line(0, 3600, f).map(([x, y]) => [
+        line(0, Math.max(3600,p.rpm), f).map(([x, y]) => [
           p.view === "rpm" ? x : Math.sqrt((x * Math.PI) / 30),
           y,
         ]),
@@ -285,7 +286,7 @@ const models = [
         "e⁻/O₂",
         ["Collection fraction N", "Apparent n"],
         line(
-          Math.max(0.000001, N * 0.8),
+          N * 0.8,
           Math.min(1, N * 1.2),
           (x) => rrde(d, r, x).n,
         ),
@@ -549,7 +550,7 @@ models.push(
   model("her-che","Hydrogen adsorption energetics","How does adsorption energy affect the two formal HER electron-transfer steps?","G(H*) = ΔGH* + U; G(H₂) = 2U","Acidic formal Volmer–Heyrovsky CHE, 298 K standard H₂ fugacity, H* energy referenced to ½H₂. Not a kinetic model; water dissociation and Tafel pair interactions omitted.",[num("h","Hydrogen adsorption ΔG (eV)",0.1,-2,2),num("U","Potential vs RHE (V)",-0.1,-1,1)],p=>{const g=herCHE(p.h,p.U);return result("Largest uphill step",Math.max(g[1],g[2]-g[1]),"eV",["Step (*, H*, H₂ + *)","Relative G (eV)"],g.map((v,i)=>[i,v]),"Both formal steps downhill for U ≤ −|ΔGH*| in this model.");}),
   model("battery-rate","Capacity and discharge time","How do current and accessible capacity set ideal discharge time?","t = Q/I; C-rate = I/Q","Constant current and fixed accessible capacity, ignores cutoff voltage, rate dependence and aging.",[num("Q","Capacity (Ah)",2,0.001,1000),num("I","Current (A)",1,0.001,1000)],p=>result("Ideal discharge duration",batteryTime(p.Q,p.I),"h",["Current (A)","Time (h)"],line(Math.max(0.001,p.I/10),Math.max(0.01,p.I*3),x=>batteryTime(p.Q,x)),"C-rate = "+(p.I/p.Q).toPrecision(4)+" h⁻¹.")),
   model("beer-lambert","Absorption and concentration","When does optical absorbance scale linearly with concentration?","A = ε c l","Homogeneous non-scattering sample, fixed absorptivity and path. Absorbance is dimensionless; not a surface-sensitive IR intensity model.",[num("eps","Molar absorptivity (L/mol/cm)",1000,0,100000),num("c","Concentration (mM)",0.2,0,10),num("l","Path length (cm)",1,0.001,10)],p=>result("Absorbance",beer(p.eps,p.c/1000,p.l),"",["Concentration (mM)","Absorbance"],line(0,Math.max(1,p.c*1.2),x=>p.eps*x/1000*p.l),"Large absorbance may exceed a practical instrument’s linear range.")),
-  model("atr-depth","ATR evanescent field","How does incidence angle change the ideal penetration depth?","dp = λ/[2π n₁ √(sin²θ − (n₂/n₁)²)]","Lossless dielectric approximation, vacuum wavelength, field-amplitude 1/e penetration depth. Metal-film SEIRAS enhancement and absorbing media require other optics.",[num("lambda","Vacuum wavelength (µm)",6,0.5,20),num("n1","Prism refractive index",2.4,1.01,4),num("n2","Sample refractive index",1.33,1,3.9),num("angle","Incidence angle (°)",55,1,89.9)],p=>{let d=atrDepth(p.lambda,p.n1,p.n2,p.angle),critical=Math.asin(p.n2/p.n1)*180/Math.PI;return result("Field penetration depth",d,"µm",["Incidence angle (°)","Depth (µm)"],line(critical+(90-critical)*0.01,89.99,x=>atrDepth(p.lambda,p.n1,p.n2,x)),"Critical angle "+critical.toFixed(2)+"°. Actual multilayer field differs.");}),
+  model("atr-depth","ATR evanescent field","How does incidence angle change the ideal penetration depth?","dp = λ/[2π n₁ √(sin²θ − (n₂/n₁)²)]","Lossless dielectric approximation, vacuum wavelength, field-amplitude 1/e penetration depth. Metal-film SEIRAS enhancement and absorbing media require other optics.",[num("lambda","Vacuum wavelength (µm)",6,0.5,20),num("n1","Prism refractive index",2.4,1.01,4),num("n2","Sample refractive index",1.33,1,3.9),num("angle","Incidence angle (°)",55,1,89.9)],p=>{let d=atrDepth(p.lambda,p.n1,p.n2,p.angle),critical=Math.asin(p.n2/p.n1)*180/Math.PI;return result("Field penetration depth",d,"µm",["Incidence angle (°)","Depth (µm)"],line(Math.min(p.angle,critical+(90-critical)*0.01),Math.max(p.angle,89.99),x=>atrDepth(p.lambda,p.n1,p.n2,x)),"Critical angle "+critical.toFixed(2)+"°. Actual multilayer field differs.");}),
   model("ratio-uncertainty","Uncertainty in a ratio","How does denominator precision affect a derived ratio?","σr ≈ |a/b| √[(σa/a)² + (σb/b)²]","First-order uncertainty propagation for independent positive quantities. Not valid for near-zero denominators, strongly non-Gaussian errors or correlated channels.",[num("a","Numerator a",1,0.00001,1000),num("b","Denominator b",0.5,0.00001,1000),num("sa","Standard uncertainty of a",0.02,0,1000),num("sb","Standard uncertainty of b",0.02,0,1000)],p=>result("Approximate standard uncertainty",ratioUncertainty(p.a,p.b,p.sa,p.sb),"",["Denominator standard uncertainty","Ratio standard uncertainty"],line(0,Math.max(p.sb*2,p.b*0.1),x=>ratioUncertainty(p.a,p.b,p.sa,x)),p.sa/p.a>0.2||p.sb/p.b>0.2?"Large relative uncertainty: first-order approximation may be unreliable.":"Central ratio = "+(p.a/p.b).toPrecision(5))),
   model("rc-transient","Ideal RC charging transient","How do resistance and capacitance determine charging time?","I(t)/I(0) = exp[−t/(RC)]","Ideal series RC after a voltage step, constant R and C; no Faradaic pathway or distributed impedance.",[num("R","Series resistance (Ω)",100,0.01,100000),num("C","Capacitance (µF)",100,0.01,100000),num("t","Time (s)",0.01,0,100)],p=>result("Remaining current fraction",adsorptionRC(p.R,p.C,p.t),"",["Time (s)","I/I(0)"],line(0,Math.max(p.t,5*p.R*p.C*1e-6),x=>adsorptionRC(p.R,p.C,x)),"Time constant "+(p.R*p.C*1e-6).toPrecision(5)+" s."))
 );
@@ -587,8 +588,8 @@ const targetModelSpecs = [
 ["compact-field","Uniform compact-layer field","What nominal field follows from a specified compact potential drop?","|ℰ| = {{abs(Δφ)|d}}","Uniform planar dielectric slab; uses compact drop, not applied electrode potential. Output V/nm. Local molecular fields are not uniform.",[["phi","Compact drop Δφ (V)",0.3,0,1],["d","Layer thickness d (nm)",0.3,0.1,2]],"Field magnitude","V/nm","phi",p=>p.phi/p.d,1,"Do not infer local fields from electrode potential without a potential partition model."],
 ["adsorption-kinetics","Reversible site adsorption transient","How does site coverage respond to an activity step?","θ(t) = θeq + (θ₀−θeq) exp[−(ka a+kd)t]","Independent sites, constant activity, first-order adsorption and desorption, θeq=ka a/(ka a+kd); no lateral interactions or transport.",[["a","Adsorbate activity a",0.1,0,2],["ka","Adsorption coefficient ka (s⁻¹)",5,0.01,20],["kd","Desorption coefficient kd (s⁻¹)",0.5,0.01,20],["theta","Initial coverage θ₀",0,0,1],["t","Elapsed time t (s)",1,0,10]],"Occupied fraction θ","1","t",p=>{let k=p.ka*p.a+p.kd,q=p.ka*p.a/k;return q+(p.theta-q)*Math.exp(-k*p.t)},0.31606028,"Time constant is the reciprocal of the sum of forward and reverse coefficients."],
 ["competitive-adsorption","Competitive adsorption on common sites","How does a competitor reduce target coverage?","θA = {{KA aA|1+KA aA+KB aB}}","Two independently adsorbing species on equivalent single-occupancy sites, equilibrium activities and no interactions. No rate implied.",[["ka","Target affinity KA",10,0.01,100],["a","Target activity aA",0.1,0,2],["kb","Competitor affinity KB",20,0.01,100],["b","Competitor activity aB",0.1,0,2]],"Target coverage θA","1","b",p=>p.ka*p.a/(1+p.ka*p.a+p.kb*p.b),0.25,"Free sites plus both coverages sum to one."],
-["surface-cv","Reversible surface-confined voltammetry","How do scan rate and coverage determine an ideal surface redox peak?","j = {{n²F²Γv|RT}} θ(1−θ)","Reversible noninteracting surface redox, θ=1/[1+exp(−nFη/RT)], positive-going potential scan, no capacitance or diffusion. Γ in nmol/cm², output mA/cm².",[["n","Electrons n",1,1,4],["G","Total surface coverage Γ (nmol/cm²)",1,0.01,10],["v","Scan rate v (V/s)",0.1,0.001,1],["T","Temperature T (K)",298.15,273,350],["eta","E−E°′ (V)",0,-0.25,0.25]],"Anodic surface current density","mA/cm²","eta",p=>{let q=1/(1+Math.exp(-electrons(p.n)*F*p.eta/(R*p.T)));return p.n**2*F*F*p.G*1e-9*p.v/(R*p.T)*q*(1-q)*1000},0.093885,"Peak current is proportional to scan rate, unlike ideal solution diffusion peaks."],
-["surface-capacitance","Equilibrium surface redox capacitance","What differential charge response can a reversible surface process produce?","C = {{n²F²Γ|RT}} θ(1−θ)","Nernstian noninteracting surface-confined redox, θ=1/[1+exp(−nFη/RT)]; equilibrium derivative, not a frequency-dependent measured capacitance. Γ in nmol/cm².",[["G","Surface coverage Γ (nmol/cm²)",1,0.01,10],["T","Temperature T (K)",298.15,273,350],["eta","E−E°′ (V)",0,-0.25,0.25]],"One-electron differential capacitance","µF/cm²","eta",p=>{let q=1/(1+Math.exp(-F*p.eta/(R*p.T)));return F*F*p.G*1e-9/(R*p.T)*q*(1-q)*1e6},938.85,"Faradaic charge storage can create a capacitance-like response."],
+["surface-cv","Reversible surface-confined voltammetry","How do scan rate and coverage determine an ideal surface redox peak?","j = {{n²F²Γv|RT}} θ(1−θ)","Reversible noninteracting surface redox, θ=1/[1+exp(−nFη/RT)], positive-going potential scan, no capacitance or diffusion. Γ in nmol/cm², output mA/cm².",[["n","Electrons n",1,1,4],["G","Total surface coverage Γ (nmol/cm²)",1,0.01,10],["v","Scan rate v (V/s)",0.1,0.001,1],["T","Temperature T (K)",298.15,273,350],["eta","E−E°′ (V)",0,-0.25,0.25]],"Anodic surface current density","mA/cm²","eta",p=>{const n=electrons(p.n),q=Math.exp(-Math.abs(n*F*p.eta/(R*p.T)));return n*n*F*F*p.G*1e-9*p.v/(R*p.T)*q/(1+q)**2*1000},0.093885,"Peak current is proportional to scan rate, unlike ideal solution diffusion peaks."],
+["surface-capacitance","Equilibrium surface redox capacitance","What differential charge response can a reversible surface process produce?","C = {{n²F²Γ|RT}} θ(1−θ)","Nernstian noninteracting surface-confined redox, θ=1/[1+exp(−nFη/RT)]; equilibrium derivative, not a frequency-dependent measured capacitance. Γ in nmol/cm². The electron count refers to the ideal concerted Nernstian couple.",[["n","Electrons n",1,1,4],["G","Surface coverage Γ (nmol/cm²)",1,0.01,10],["T","Temperature T (K)",298.15,273,350],["eta","E−E°′ (V)",0,-0.25,0.25]],"Differential redox capacitance","µF/cm²","eta",p=>{const n=electrons(p.n),q=Math.exp(-Math.abs(n*F*p.eta/(R*p.T)));return n*n*F*F*p.G*1e-9/(R*p.T)*q/(1+q)**2*1e6},938.85,"Faradaic charge storage can create a capacitance-like response."],
 ["marcus-molecular","Classical molecular Marcus kinetics","How does driving force change a formal electron-transfer barrier?","k/kmax = exp[−{{(ΔG°+λ)²|4λkBT}}]","Classical nonadiabatic two-state teaching model with fixed prefactor, energies in eV, kB=8.617333262×10⁻⁵ eV/K. Not metal-electrode continuum Marcus–Hush–Chidsey kinetics.",[["dg","Driving force ΔG° (eV)",-0.6,-2,1],["lambda","Reorganization energy λ (eV)",0.6,0.1,2],["T","Temperature T (K)",298.15,273,350]],"Relative rate k/kmax","1","dg",p=>Math.exp(-((p.dg+p.lambda)**2)/(4*p.lambda*8.617333262e-5*p.T)),1,"The model peaks at ΔG°=−λ; electrode continua require integration over electronic states."],
 ["arrhenius","Arrhenius rate ratio","How does temperature change a rate with fixed activation energy?","k(T)/k(Tref) = exp[{{Ea|R}}(1/Tref−1/T)]","Fixed activation energy and prefactor, same state and mechanism; Ea in kJ/mol. Not valid across phase changes or transport transitions.",[["Ea","Activation energy Ea (kJ/mol)",40,0,100],["T0","Reference temperature Tref (K)",298.15,273,350],["T","Temperature T (K)",308.15,273,350]],"Rate ratio","1","T",p=>Math.exp(p.Ea*1000/R*(1/p.T0-1/p.T)),1.6882,"Temperature can also change equilibria, viscosity and coverage; this model isolates one factor."],
 ["reaction-order","Power-law reaction order","How does a local apparent order influence rate?","r/rref = (a/aref)^m","Fixed local apparent order m at fixed potential and other activities; input activity ratio dimensionless, not a universal mechanistic law.",[["a","Activity ratio a/aref",4,0.1,10],["m","Apparent order m",0.5,-2,3]],"Relative rate","1","a",p=>p.a**p.m,2,"A fractional or negative order need not correspond to an elementary stoichiometric coefficient."],

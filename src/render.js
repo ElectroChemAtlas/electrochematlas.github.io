@@ -135,14 +135,14 @@ function page(route, url) {
       heading("EXPLORE / INTERACTIVE MODEL", m.title, m.question) +
       typeset(m) + symbolTable(m.id) + "<p>" +
       m.scope +
-      '</p><section id="model"></section><h2>Read alongside</h2>' +
+      '</p><section id="model"></section>'+modelSourceMarkup(m)+'<h2>Read alongside</h2>' +
       topics
         .filter((t) => t.tool === m.id || (topicToolsV03[t.id]||[]).includes(m.id) || (reactionDetails[t.id]?.tools||[]).includes(m.id))
         .map((t) => "<p>" + al(t.id) + "</p>")
         .join("");
   } else if (route.startsWith("learn/")) {
     const t=article(route.slice(6)),d=reactionDetails[t.id],m=t.tool?tool(t.tool):topicToolsV03[t.id]?.length?tool(topicToolsV03[t.id][0]):null;
-    const refs=Object.hasOwn(topicRefs,t.id)?topicRefs[t.id]:t.ch===3?[0,6]:t.id==="orr-chemistry"?[4,5,7]:["collection","pd-case","orr-balance","peroxide"].includes(t.id)?[1,3]:t.id==="rotation"?[1,2]:[6];
+    const refs=assignedTopicRefs(t);
     const toc=[["principle","Physical principles"],...(d?[["stoichiometry","Balanced reactions"],["mechanism","Mechanism & pathways"],...d.sections.map(([h],i)=>["reaction-"+i,h])]:[]),...(m?[["equations","Equations & symbols"],["interactive","Interactive exploration"]]:[]),["experiment","Experimental design"],["limits","Interpretation & artifacts"],["knowledge","Knowledge check"],["references","References"]];
     const routeAnchor=key=>url(route)+(url(route).startsWith("#/")?"?open=":"#")+key;
     const additional=[...new Set([...(d?.tools||[]),...(topicToolsV03[t.id]||[])])];
