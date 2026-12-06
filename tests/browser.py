@@ -77,14 +77,18 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('#theme').click();assert p.locator('html').get_attribute('data-theme') in ('light','dark')
         p.locator('input[name=q]').fill('RRDE');p.locator('.search button').click()
         assert p.locator('#results .row').count()>0
-        p.goto(base+'materials/');assert p.locator('.material-grid .lib-card').count()==10
+        p.goto(base+'materials/');assert p.locator('.material-grid .lib-card').count()==13
         p.goto(base+'materials/pd/');assert 'octahedral' in p.locator('main').inner_text()
-        p.goto(base+'characterization/');assert p.locator('.lib-grid .lib-card').count()==14
-        p.goto(base+'characterization/atr-seiras/');assert p.locator('math').count()==1
+        p.goto(base+'characterization/');assert p.locator('.lib-grid .lib-card').count()==15
+        p.goto(base+'characterization/atr-seiras/');assert p.locator('math mfrac').count()>=1
+        p.locator('.figure-expand').first.click();assert p.locator('.figure-expanded').count()==1
+        p.keyboard.press('Escape');assert p.locator('.figure-expanded').count()==0
+        p.goto(base+'characterization/seccm/');assert 'Localized electrolyte contact' in p.locator('main').inner_text()
         p.goto(base+'knowledge-map/');p.locator('#lib-map-select').select_option('rotation');assert p.locator('.lib-map-center h2').inner_text()
         p.goto(base+'analyze/');p.locator('#lib-issue').select_option('eis');p.locator('#lib-checks input').first.check();assert '1 of 3' in p.locator('#lib-check-status').inner_text()
         p.goto(base+'explore/ionic-strength/');p.locator('.plot-tools summary').first.click()
         p.locator('[data-do=zoom]').first.click();assert p.locator('.plot').first.is_visible()
+        p.locator('[data-do=right]').first.click();assert p.locator('.plot').first.is_visible()
         p.locator('[data-do=reset]').first.click()
         with p.expect_download() as save:p.locator('[data-do=svg]').first.click()
         assert save.value.suggested_filename=='atlas-plot.svg'

@@ -124,7 +124,7 @@ function plotControls(svg){
  let record;try{record=JSON.parse(svg.dataset.plot);}catch{return;}
  const wrap=document.createElement("div");wrap.className="plot-workspace";
  svg.before(wrap);wrap.append(svg);
- const bar=document.createElement("details");bar.className="plot-tools";bar.innerHTML='<summary>Plot controls · zoom, axes & export</summary><div class="plot-options"><label>X minimum<input data-v="x0" type="number" step="any"></label><label>X maximum<input data-v="x1" type="number" step="any"></label><label>Y minimum<input data-v="y0" type="number" step="any"></label><label>Y maximum<input data-v="y1" type="number" step="any"></label></div><div class="plot-toggle"><label><input data-v="logX" type="checkbox"> Log₁₀ X</label><label><input data-v="logY" type="checkbox"> Log₁₀ Y</label><label><input data-v="baseline" type="checkbox" checked> Comparison trace</label></div><div class="plot-actions"><button type="button" data-do="apply">Apply ranges</button><button type="button" data-do="zoom">Zoom in</button><button type="button" data-do="out">Zoom out</button><button type="button" data-do="reset">Reset</button><button type="button" data-do="expand">Expand plot</button><button type="button" data-do="svg">SVG</button><button type="button" data-do="png">PNG</button></div><p class="model-scope" data-v="note">Display only; original values and numerical exports are unchanged. Log axes show log₁₀ of the displayed quantity. Hover or tap for the nearest displayed primary sample.</p><p class="model-scope" data-v="cursor" role="status"></p><p class="notice" data-v="error" hidden></p>';
+ const bar=document.createElement("details");bar.className="plot-tools";bar.innerHTML='<summary>Plot controls · zoom, axes & export</summary><div class="plot-options"><label>X minimum<input data-v="x0" type="number" step="any"></label><label>X maximum<input data-v="x1" type="number" step="any"></label><label>Y minimum<input data-v="y0" type="number" step="any"></label><label>Y maximum<input data-v="y1" type="number" step="any"></label></div><div class="plot-toggle"><label><input data-v="logX" type="checkbox"> Log₁₀ X</label><label><input data-v="logY" type="checkbox"> Log₁₀ Y</label><label><input data-v="baseline" type="checkbox" checked> Comparison trace</label></div><div class="plot-actions"><button type="button" data-do="apply">Apply ranges</button><button type="button" data-do="zoom">Zoom in</button><button type="button" data-do="out">Zoom out</button><button type="button" data-do="left" aria-label="Pan left">←</button><button type="button" data-do="right" aria-label="Pan right">→</button><button type="button" data-do="up" aria-label="Pan up">↑</button><button type="button" data-do="down" aria-label="Pan down">↓</button><button type="button" data-do="reset">Reset</button><button type="button" data-do="expand">Expand plot</button><button type="button" data-do="svg">SVG</button><button type="button" data-do="png">PNG</button></div><p class="model-scope" data-v="note">Display only; original values and numerical exports are unchanged. Log axes show log₁₀ of the displayed quantity. Hover or tap for the nearest displayed primary sample.</p><p class="model-scope" data-v="cursor" role="status"></p><p class="notice" data-v="error" hidden></p>';
  wrap.insertBefore(bar,svg);
  const get=k=>bar.querySelector('[data-v="'+k+'"]');
  const special=record.energy||record.data.axes[0]==="Re Z (Ω)";
@@ -139,6 +139,7 @@ function plotControls(svg){
  if(mode==="apply"){let logX=get("logX").checked,logY=get("logY").checked;draw({logX,logY,xRange:plotViewRange([get("x0").value,get("x1").value],logX),yRange:plotViewRange([get("y0").value,get("y1").value],logY)},get("baseline").checked);}
  else if(mode==="reset"){get("logX").checked=get("logY").checked=false;get("baseline").checked=true;draw({logX:false,logY:false,xRange:null,yRange:null},true);}
  else if(mode==="zoom"||mode==="out"){const d=JSON.parse(current.dataset.domain),factor=mode==="zoom"?.65:1/.65,range=(a,b)=>{const mid=a+(b-a)/2,half=(b-a)*factor/2;return[mid-half,mid+half];};draw({...view,xRange:range(d[0],d[1]),yRange:range(d[2],d[3])},show);}
+ else if(["left","right","up","down"].includes(mode)){const [a,b,c,d]=JSON.parse(current.dataset.domain),dx=(b-a)*.2*(mode==="left"?-1:mode==="right"?1:0),dy=(d-c)*.2*(mode==="down"?-1:mode==="up"?1:0);draw({...view,xRange:[a+dx,b+dx],yRange:[c+dy,d+dy]},show);}
  else if(mode==="expand"){wrap.classList.toggle("plot-expanded");b.textContent=wrap.classList.contains("plot-expanded")?"Close expanded plot":"Expand plot";}
  else if(mode==="svg"){wsDownload("atlas-plot.svg",plotExportSVG(current),"image/svg+xml");}
  else if(mode==="png"){const u=URL.createObjectURL(new Blob([plotExportSVG(current)],{type:"image/svg+xml"})),img=new Image();img.onload=()=>{try{const canvas=document.createElement("canvas");canvas.width=1800;canvas.height=780;canvas.getContext("2d").drawImage(img,0,0,1800,780);canvas.toBlob(blob=>{if(blob)wsDownload("atlas-plot.png",blob,"image/png");},"image/png");}finally{URL.revokeObjectURL(u);}};img.onerror=()=>{URL.revokeObjectURL(u);error(Error("PNG export failed; use SVG."));};img.src=u;}
@@ -150,6 +151,9 @@ function plotControls(svg){
  wrap.addEventListener("pointermove",cursor);wrap.addEventListener("pointerup",cursor);
  wrap.addEventListener("keydown",e=>{if(e.key==="Escape"&&wrap.classList.contains("plot-expanded")){wrap.classList.remove("plot-expanded");bar.querySelector('[data-do="expand"]').textContent="Expand plot";}});
  sync();
+}
+function mountFigureControls(){
+ document.querySelectorAll("figure.science-figure, .lib-feature").forEach(fig=>{if(!fig.querySelector("svg")||fig.querySelector(".figure-expand"))return;const b=document.createElement("button");b.type="button";b.className="figure-expand";b.textContent="Expand figure";b.onclick=()=>{const expanded=fig.classList.toggle("figure-expanded");b.textContent=expanded?"Close expanded figure":"Expand figure";b.setAttribute("aria-expanded",String(expanded));};b.setAttribute("aria-expanded","false");fig.append(b);fig.addEventListener("keydown",e=>{if(e.key==="Escape"&&fig.classList.contains("figure-expanded"))b.click();});});
 }
 function mountPlotControls(){
  document.querySelectorAll("svg.plot[data-plot]").forEach(plotControls);
@@ -469,6 +473,7 @@ function init() {
   });
   if (route === "analyze"){mountDataWorkbench();libDiagnosticMount(url);}
   if (route === "knowledge-map") libMapMount(url);
+  mountFigureControls();
   if (route === "virtual-lab") wsMountLab(url);
   if (route === "research") wsMountAnalysis();
   wsMountMechanism();

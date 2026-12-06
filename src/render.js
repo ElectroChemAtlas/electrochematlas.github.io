@@ -35,8 +35,7 @@ function page(route, url) {
   const al = (id) => a(artPath(id), article(id).title),
     tl = (id) => a(toolPath(id), tool(id).title);
   const kicker = (s) => '<div class="kicker">' + s + "</div>";
-  const heading = (label, name, desc) =>
-    kicker(label) + "<h1>" + name + '</h1><p class="lead">' + desc + "</p>";
+  const heading = libPageHeader;
   const rows = (arr) =>
     '<div class="rows">' +
     arr
@@ -125,7 +124,7 @@ function page(route, url) {
         "Interactive workbench",
         "Change a parameter, inspect the predicted response, and export the numerical series.",
       ) +
-      '<p class="meta">'+models.length+' scientific models · Use search or open a subject group.</p>'+
+      libSectionLinks(url,[["explore/nernst","Thermodynamics","Activities and equilibrium potentials","Reference"],["explore/cv","Voltammetry","Reversible solution CV","Explore"],["explore/eis","Impedance","Complex frequency response","Research"]])+'<p class="meta">'+models.length+' scientific models · Use search or open a subject group.</p>'+
       '<h2>Foundational and established models</h2>'+rows(models.filter(m=>!m.sweep).map(m=>[toolPath(m.id),m.title,m.question,"Model"]))+
       '<h2>Extended model library</h2>'+Object.entries(topicToolsV03).map(([id,list])=>'<details class="panel"><summary>'+esc(article(id).title)+' · '+list.length+'</summary>'+rows(list.map(key=>{const m=tool(key);return [toolPath(key),m.title,m.question,"Model"];}))+'</details>').join("");
   else if (route.startsWith("explore/")) {
@@ -168,7 +167,7 @@ function page(route, url) {
         "Experimental methods",
         "Use these teaching protocols to plan controls and decide what a measurement can establish.",
       ) +
-      a("virtual-lab","Open virtual experiments →","solid") +
+      a("virtual-lab","Open virtual experiments →","solid") + libSectionLinks(url,[["characterization","Characterization methods","Instrument principles and experimental controls","Research"],["analyze","Experimental diagnosis","Find controls for unexpected results","Analyze"]]) +
       '<p class="notice">For bench work, use your institution’s approved SOP for acids, oxidizers, gases, electrical equipment and rotating hardware.</p>' +
       '<p class="meta">'+protocols.length+' protocols · Teaching and interpretation guides, not approved laboratory SOPs.</p>' + protocols
         .map(

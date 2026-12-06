@@ -63,6 +63,6 @@ Responsive scientific landing page with switchable original interface illustrati
 Replaces the homepage preview with direct subject links and orders main navigation from learning to research, Reference last. The shared plotting engine guards against floating-point-scale axis collapse and duplicate tick labels. RRDE virtual-lab apparent n uses the physical 2–4 range, and conventional peroxide plots use 0–100%. No smoothing, rounding or alteration of numerical input/export is applied. Existing content and PWA retained.
 
 ### Version 0.6 scientific library
-10 material profiles, 14 characterization method profiles, linked concept navigator and five rule-based diagnostic workflows. New source-linked educational entries are separate from the existing 79 articles and remain pending independent review.
+13 material profiles, 15 characterization method profiles, linked concept navigator and five rule-based diagnostic workflows. New source-linked educational entries are separate from the existing 79 articles and remain pending independent review.
 
 Shared scientific plots now offer manual ranges, zoom, logarithmic transforms for positive data, comparison visibility, nearest displayed sample cursors, expanded viewing and SVG/PNG export. These are display transformations only; existing numerical exports are unchanged. Nyquist aspect ratio is maintained. Downsampled workspace plots show cursors on the displayed samples, not necessarily every raw sample.

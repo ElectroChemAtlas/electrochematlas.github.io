@@ -1,8 +1,8 @@
 import test from "node:test";import assert from "node:assert/strict";import vm from "node:vm";import {readFileSync as read} from "node:fs";
 const e=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
-const s=vm.runInContext("({libMaterials,libMethods,libRefs,libDiagnostics,libMapData,topics,page,titleFor})",e);
+const s=vm.runInContext("({libMaterials,libMethods,libRefs,libDiagnostics,libMapData,topics,models,libMethodModels,libMath,page,titleFor})",e);
 test("Scientific library records have unique IDs, valid lesson links, and source assignments",()=>{
- assert.equal(s.libMaterials.length,10);assert.equal(s.libMethods.length,14);
+ assert.equal(s.libMaterials.length,13);assert.equal(s.libMethods.length,15);
  for(const [list,kind,idx] of [[s.libMaterials,"materials",9],[s.libMethods,"characterization",9]]){
   assert.equal(new Set(list.map(m=>m[0])).size,list.length);
   for(const m of list){const route=kind+"/"+m[0];assert.ok(s.titleFor(route),route);assert.ok(m[idx].every(k=>s.topics.some(t=>t.id===k)),route);assert.ok(m[idx+1].length&&m[idx+1].every(i=>s.libRefs[i]?.[1].startsWith("https://")),route);const h=s.page(route,r=>"/"+(r?r+"/":""));assert.ok(h.includes("Independent scientific review pending")||h.includes("independent scientific review pending"),route);assert.ok(!h.includes(">undefined<"),route);}
@@ -10,3 +10,5 @@ test("Scientific library records have unique IDs, valid lesson links, and source
 });
 test("Knowledge map represents directed existing lesson links",()=>{for(const t of s.topics){const m=s.libMapData(t.id);assert.ok(m.out.every(k=>t.related.includes(k)));assert.ok(m.incoming.every(k=>s.topics.find(x=>x.id===k).related.includes(t.id)));}});
 test("Diagnostic checklists have existing lessons and nonempty controls",()=>{assert.equal(s.libDiagnostics.length,5);for(const [,title,id,checks] of s.libDiagnostics){assert.ok(s.topics.some(t=>t.id===id),title);assert.ok(checks.length>=3);}});
+
+test("Method equations and quantitative model links exist",()=>{for(const m of s.libMethods)assert.ok(s.libMath[m[0]],m[0]);for(const [id,keys] of Object.entries(s.libMethodModels)){assert.ok(s.libMethods.some(m=>m[0]===id));assert.ok(keys.every(k=>s.models.some(m=>m.id===k)),id);}});
