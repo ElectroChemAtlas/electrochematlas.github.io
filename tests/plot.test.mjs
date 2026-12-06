@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";import vm from "node:vm";import {readFileSync as read} from "node:fs";
-const env=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
+const env=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
 const client=read("src/client.js","utf8");
 vm.runInContext(client.slice(client.indexOf("function plotDomain("),client.indexOf("function mountModel(")),env);
 const s=vm.runInContext("({plotDomain,plotTickLabels,graph,wsSim,wsExperiments,wsDefaults,wsLabDiagnostics,rrde,wsPlot})",env);
