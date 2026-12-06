@@ -44,3 +44,5 @@ test("Plot range rejects collapsed logarithmic transforms and overflowing spans"
  assert.equal(s.plotViewRange([1,100],true).join(","),"0,2");
  assert.throws(()=>s.graph({points:[[1,2],[2,3]],axes:["x","y"]},null,false,{xRange:[1,1]}),/finite positive spans/);
 });
+
+test("Scatter comparison does not draw a misleading line across missing samples",()=>{const h=s.graph({points:[[-1,2],[1,2]],axes:["x","y"],scatter:true},{points:[[-1,3],[1,3]]});assert.equal(coords(h).length,0);assert.equal((h.match(/class="plot-baseline-sample"/g)||[]).length,2);});

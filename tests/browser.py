@@ -117,6 +117,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('[data-do=reset]').first.click()
         with p.expect_download() as save:p.locator('[data-do=svg]').first.click()
         assert save.value.suggested_filename=='atlas-plot.svg'
+        p.goto(base+'explore/eis/')
+        import csv as csv_module
+        with p.expect_download() as save:p.locator('#csv').click()
+        with open(save.value.path(),encoding='utf-8',newline='') as exported:
+            rows=list(csv_module.DictReader(exported))
+        assert len(rows)==65 and all(float(r['frequency_Hz'])>0 for r in rows)
+        assert all(float(r['imag_ohm'])<=0 for r in rows)
+        assert float(rows[0]['frequency_Hz'])<float(rows[-1]['frequency_Hz'])
         p.goto(base+'learn/orr-balance/');p.locator('.check summary').first.click();assert p.locator('.check p').first.is_visible()
         p.goto(base+'learn/xrd/');assert p.locator('.science-figure svg').first.get_attribute('viewBox')=='0 0 640 290'
         p.locator('.brand').click();expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
