@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             p.set_viewport_size({'width':width,'height':900})
             for route in ['','rights/','virtual-lab/','research/','audit/','learn/cpe-method/','learn/warburg-method/','learn/xrd/','learn/pd-case/','learn/oer/','learn/her/','learn/quinone-redox/','learn/urea-oxidation/','explore/finite-diffusion-block/','explore/','paths/','learn/potential/','explore/rrde/','explore/oer-che/','reference/','lab/','analyze/','reactions/']:
                 p.goto(base+route)
-                assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(route,width)
+                assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(route,width,p.evaluate('Array.from(document.querySelectorAll("main *")).filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,8).map(e=>[e.tagName,e.className?.baseVal||e.className,e.getBoundingClientRect().right])'))
             if width in (360,1440) and i==0:
                 p.goto(base)
                 Path('screenshots').mkdir(exist_ok=True)
@@ -62,6 +62,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert p.locator('.home-metric').count()==5
         assert p.locator('.hero-topic-link').count()==4
         assert p.locator('.hero-topic-panel').is_visible()
+        assert p.locator('.hero-copy').evaluate("el=>getComputedStyle(el).display")=='block'
         assert p.locator('[data-hero-preview]').count()==0
         assert p.locator('.hero-kicker-line').count()==0
         assert p.locator('nav[aria-label="Main navigation"] .navlink').all_text_contents()==['Home','Learn','Reactions','Explore','Lab','Virtual lab','Analyze','Research','Reference']
