@@ -52,6 +52,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                 p.locator('html').evaluate("el=>el.dataset.theme='dark'")
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 p.screenshot(path=f'screenshots/home-dark-{width}.png',full_page=True)
+                for key in ['cv','eis','interface']:
+                    p.locator(f'[data-hero-preview={key}]').click()
+                    assert p.locator(f'#hero-preview-{key}').is_visible()
+                    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(key,width,'dark')
+                p.locator('[data-hero-preview=interface]').click()
                 p.locator('html').evaluate("el=>el.dataset.theme='light'")
             if width<700:
                 p.locator('#menu').click();assert p.locator('#side').is_visible()

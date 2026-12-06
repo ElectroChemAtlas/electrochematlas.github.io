@@ -20,10 +20,10 @@ function atlasIcon(name){return '<svg class="atlas-icon" viewBox="0 0 24 24" fil
 function atlasHeroInterface(){
  let s='<svg class="hero-science" viewBox="0 0 430 245" role="img" aria-label="Idealized negatively charged metal surface, enriched positive counterions near the interface, and a normalized diffuse-layer potential decaying in magnitude toward the bulk."><defs><linearGradient id="hero-interface-shade" x1="0" x2="1"><stop stop-color="#6fc8a3" stop-opacity=".25"/><stop offset="1" stop-color="#6fc8a3" stop-opacity="0"/></linearGradient></defs><rect x="16" y="20" width="398" height="190" rx="12" fill="#ffffff" opacity=".035"/><rect x="112" y="27" width="138" height="172" fill="url(#hero-interface-shade)"/><path d="M111 27V199" stroke="#92dfbf" stroke-width="2"/>';
  for(let i=0;i<6;i++)for(let j=0;j<3;j++)s+='<circle cx="'+(29+j*29+(i%2)*4)+'" cy="'+(43+i*27)+'" r="13.4" fill="'+(j===2?'#a1c6b7':'#6d9a8b')+'" stroke="#b7d7ca" stroke-opacity=".5"/>';
- for(let i=0;i<6;i++)s+='<text x="101" y="'+(47+i*27)+'" class="hero-surface-charge">−</text>';
+ for(let i=0;i<6;i++)s+='<text x="110" y="'+(47+i*27)+'" class="hero-surface-charge">−</text>';
  const ions=[[137,45,1],[147,79,1],[137,119,1],[152,160,1],[136,186,1],[186,57,1],[182,132,1],[211,178,-1],[225,93,1],[268,43,-1],[279,149,1],[323,76,1],[352,160,-1],[385,42,1],[397,121,-1],[328,194,1]];
  for(const [x,y,sign] of ions)s+='<circle cx="'+x+'" cy="'+y+'" r="10.5" fill="'+(sign===1?'#8fdfc0':'#edb08b')+'" opacity=".95"/><text x="'+x+'" y="'+(y+4)+'" fill="#163a31" text-anchor="middle" font-size="12" font-weight="700">'+(sign===1?'+':'−')+'</text>';
- s+='<g font-size="12" fill="#d2e8de" font-family="system-ui"><text x="17" y="12">METAL</text><text x="124" y="12">ELECTROLYTE</text><text x="285" y="12">BULK</text><text x="117" y="221">Distance from interface</text></g><path d="M116 230H411m-7-4 7 4-7 4" stroke="#a2c6b8" fill="none"/><g transform="translate(255 109)"><rect x="0" y="0" width="143" height="84" rx="7" fill="#123d32" stroke="#5d9781"/><path d="M14 11V65H132" stroke="#83b5a0" fill="none"/><path d="M14 13Q26 42 46 53T132 64" stroke="#a4ebca" stroke-width="2.2" fill="none"/><text x="22" y="14" font-size="9" fill="#e1f4ec">|ψ| / |ψ₀|</text><text x="118" y="76" font-size="9" fill="#e1f4ec">x</text></g></svg>';
+ s+='<g font-size="12" fill="#d2e8de" font-family="system-ui"><text x="17" y="12">METAL</text><text x="124" y="12">ELECTROLYTE</text><text x="285" y="12">BULK</text><text x="117" y="221">Distance from interface</text></g><path d="M116 230H411m-7-4 7 4-7 4" stroke="#a2c6b8" fill="none"/><g transform="translate(255 109)"><rect x="0" y="0" width="143" height="84" rx="7" fill="#123d32" stroke="#5d9781"/><path d="M14 11V65H132" stroke="#83b5a0" fill="none"/><polyline points="14.00,13.00 16.95,17.95 19.90,22.43 22.85,26.48 25.80,30.14 28.75,33.46 31.70,36.46 34.65,39.18 37.60,41.63 40.55,43.86 43.50,45.87 46.45,47.69 49.40,49.34 52.35,50.83 55.30,52.18 58.25,53.40 61.20,54.50 64.15,55.50 67.10,56.40 70.05,57.22 73.00,57.96 75.95,58.63 78.90,59.24 81.85,59.79 84.80,60.28 87.75,60.73 90.70,61.14 93.65,61.51 96.60,61.84 99.55,62.14 102.50,62.41 105.45,62.66 108.40,62.88 111.35,63.08 114.30,63.26 117.25,63.43 120.20,63.58 123.15,63.71 126.10,63.84 129.05,63.95 132.00,64.05" stroke="#a4ebca" stroke-width="2.2" fill="none"/><text x="22" y="14" font-size="9" fill="#e1f4ec">|ψ| / |ψ₀|</text><text x="118" y="76" font-size="9" fill="#e1f4ec">x</text></g></svg>';
  return s;
 }
 function atlasHeroPlot(kind){
@@ -40,14 +40,14 @@ function atlasHeroPlot(kind){
  s+='<polyline fill="none" stroke="#98e6c1" stroke-width="2.6" stroke-linejoin="round" points="'+pts.map(([x,y])=>px(x).toFixed(2)+","+py(y).toFixed(2)).join(" ")+'"/>';
  for(let i=0;i<=4;i++){
  const x=x0+(x1-x0)*i/4,y=y0+(y1-y0)*i/4;
- s+='<g font-size="10" fill="#c6dfd4" font-family="system-ui"><text x="'+px(x)+'" y="213" text-anchor="middle">'+(isCV?x.toFixed(2):x.toFixed(0))+'</text><text x="51" y="'+(py(y)+3)+'" text-anchor="end">'+(isCV?y.toFixed(2):y.toFixed(0))+'</text></g>';
+ s+='<g font-size="11" fill="#c6dfd4" font-family="system-ui"><text x="'+px(x)+'" y="213" text-anchor="middle">'+(isCV?x.toFixed(2):x.toFixed(0))+'</text><text x="51" y="'+(py(y)+3)+'" text-anchor="end">'+(isCV?y.toFixed(2):y.toFixed(0))+'</text></g>';
  }
  return s+'<g font-size="12" fill="#e4f2eb" font-family="system-ui"><text x="225" y="236" text-anchor="middle">'+(isCV?'E − E°′ (V)':'Re Z (Ω)')+'</text><text transform="translate(13 113) rotate(-90)" text-anchor="middle">'+(isCV?'Current (mA)':'−Im Z (Ω)')+'</text></g></svg>';
 }
 function atlasMiniMolecule(id){
  const molecules={
- "orr-chemistry":[[16,22,"O"],[36,22,"O"],[65,20,"O"],[55,9,"H"],[76,31,"H"]],
- oer:[[17,21,"O"],[7,10,"H"],[28,32,"H"],[57,22,"O"],[77,22,"O"]],
+ "orr-chemistry":[[16,22,"O"],[36,22,"O"],[65,17,"O"],[54,30,"H"],[76,30,"H"]],
+ oer:[[17,17,"O"],[6,30,"H"],[29,30,"H"],[57,22,"O"],[77,22,"O"]],
  her:[[30,22,"H"],[51,22,"H"]],
  hor:[[30,22,"H"],[51,22,"H"]],
  hpor:[[28,22,"O"],[51,22,"O"],[17,10,"H"],[63,34,"H"]],
@@ -63,7 +63,7 @@ function atlasMiniMolecule(id){
 function atlasHomePage(url,search,chaptersUI){
  const a=(r,s,cls="")=>'<a class="'+cls+'" href="'+url(r)+'">'+s+'</a>';
  const preview=[
-  ["interface","Interface",atlasHeroInterface(),"Electrode–electrolyte interface","Idealized double layer. The inset shows weak-field diffuse-layer screening; not to scale.","learn/interface"],
+  ["interface","Interface",atlasHeroInterface(),"Electrode–electrolyte interface","Idealized double layer. The inset shows normalized exponential screening in the weak-potential limit; not to scale.","learn/interface"],
   ["cv","Voltammetry",atlasHeroPlot("cv"),"Reversible cyclic voltammetry","Calculated example: reversible one-electron couple, 0.1 V/s, 298.15 K.","explore/cv"],
   ["eis","Impedance",atlasHeroPlot("eis"),"Impedance response","Calculated ideal circuit: Rₛ = 10 Ω, Rct = 100 Ω, Cdl = 100 µF.","explore/eis"]
  ];
