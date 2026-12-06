@@ -64,3 +64,5 @@ Replaces the homepage preview with direct subject links and orders main navigati
 
 ### Version 0.6 scientific library
 10 material profiles, 14 characterization method profiles, linked concept navigator and five rule-based diagnostic workflows. New source-linked educational entries are separate from the existing 79 articles and remain pending independent review.
+
+Shared scientific plots now offer manual ranges, zoom, logarithmic transforms for positive data, comparison visibility, nearest displayed sample cursors, expanded viewing and SVG/PNG export. These are display transformations only; existing numerical exports are unchanged. Nyquist aspect ratio is maintained. Downsampled workspace plots show cursors on the displayed samples, not necessarily every raw sample.

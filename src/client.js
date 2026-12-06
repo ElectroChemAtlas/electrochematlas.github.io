@@ -22,7 +22,17 @@ function plotTickLabels(min,max){
   }
   return values.map(String);
 }
-function graph({ points, axes, yDomain=null, xDomain=null }, baseline=null, energy=false) {
+let graphClipId=0;
+function graph({ points, axes, yDomain=null, xDomain=null }, baseline=null, energy=false, view=null) {
+  const original={points,axes,yDomain,xDomain};
+  const rawBaseline=baseline;
+  if(view){
+    const transform=([x,y])=>[view.logX?Math.log10(x):x,view.logY?Math.log10(y):y];
+    if([...points,...(baseline?.points||[])].some(([x,y])=>(view.logX&&x<=0)||(view.logY&&y<=0)))throw Error("Logarithmic axes require strictly positive values across visible traces.");
+    points=points.map(transform);baseline=baseline?{points:baseline.points.map(transform)}:null;
+    axes=axes.map((a,i)=>(i===0?view.logX:view.logY)?"log₁₀ of "+a:a);
+    if(view.logX)xDomain=null;if(view.logY)yDomain=null;
+  }
   let width = 600,
     height = 260,
     pad = 67,
@@ -39,6 +49,8 @@ function graph({ points, axes, yDomain=null, xDomain=null }, baseline=null, ener
   if(energy){xmin-=.22;xmax+=.22;}
   [xmin,xmax]=plotDomain(xmin,xmax,xDomain);
   [ymin,ymax]=plotDomain(ymin,ymax,yDomain);
+  if(view?.xRange)[xmin,xmax]=view.xRange;
+  if(view?.yRange)[ymin,ymax]=view.yRange;
   if (axes[0] === "Re Z (Ω)") {
     const xspan = ((ymax - ymin) * (width - pad - right)) / (height - top - bt),
       yspan = ((xmax - xmin) * (height - top - bt)) / (width - pad - right);
@@ -50,6 +62,7 @@ function graph({ points, axes, yDomain=null, xDomain=null }, baseline=null, ener
       ymax = ymin + yspan;
     }
   }
+  const clip="atlas-plot-clip-"+(++graphClipId);
   const px = (x) => pad + ((x - xmin) / (xmax - xmin)) * (width - pad - right),
     py = (y) =>
       height - bt - ((y - ymin) / (ymax - ymin)) * (height - bt - top);
@@ -82,17 +95,66 @@ function graph({ points, axes, yDomain=null, xDomain=null }, baseline=null, ener
   return (
     '<svg class="plot" viewBox="0 0 600 260" role="img" aria-label="' +
     esc(axes.join(" versus ")) +
-    '; data table below">' +
-    ticks +
+    '; data table below" data-plot="' + esc(JSON.stringify({data:original,baseline:rawBaseline?{points:rawBaseline.points}:null,energy})) + '" data-domain="'+esc(JSON.stringify([xmin,xmax,ymin,ymax]))+'">' +
+    ticks + '<defs><clipPath id="'+clip+'"><rect x="'+pad+'" y="'+top+'" width="'+(width-pad-right)+'" height="'+(height-top-bt)+'"/></clipPath></defs><g clip-path="url(#'+clip+')">' +
     (baseline?'<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 4" points="'+baseline.points.map(([x,y])=>px(x)+","+py(y)).join(" ")+'"/>':"") +
     (energy?points.map(([x,y],i)=>'<path d="M'+px(x-.12)+' '+py(y)+'H'+px(x+.12)+'" stroke="var(--green)" stroke-width="3" fill="none"/>'+(i?'<path d="M'+px(points[i-1][0]+.12)+' '+py(points[i-1][1])+'L'+px(x-.12)+' '+py(y)+'" stroke="var(--green)" stroke-dasharray="4 3" fill="none"/>':"")).join(""):'<polyline fill="none" stroke="var(--green)" stroke-width="3" points="'+points.map(([x,y])=>px(x)+","+py(y)).join(" ")+'"/>') +
-    '<text x="310" y="249" text-anchor="middle">' +
+    '</g><text x="310" y="249" text-anchor="middle">' +
     esc(axes[0]) +
     '</text><text transform="translate(15 110) rotate(-90)" text-anchor="middle">' +
     esc(axes[1]) +
     "</text></svg>"
   );
 }
+
+function plotViewRange(raw,log){
+ const v=raw.map(x=>typeof x==="string"&&x.trim()===""?NaN:Number(x));if(v.some(x=>!Number.isFinite(x))||v[0]>=v[1]||(log&&v[0]<=0))throw Error("Enter a finite increasing range"+(log?" with positive limits.":"."));return log?v.map(Math.log10):v;
+}
+function plotExportSVG(svg){
+ const copy=svg.cloneNode(true);copy.removeAttribute("data-plot");copy.removeAttribute("data-domain");
+ copy.setAttribute("xmlns","http://www.w3.org/2000/svg");copy.setAttribute("width","1200");copy.setAttribute("height","520");copy.setAttribute("style","color:#182c24;background:#fff;font-family:Arial,sans-serif;font-size:12px");
+ const background=document.createElementNS("http://www.w3.org/2000/svg","rect");background.setAttribute("width","600");background.setAttribute("height","260");background.setAttribute("fill","#fff");copy.insertBefore(background,copy.firstChild);
+ copy.querySelectorAll("text").forEach(t=>t.setAttribute("fill","#182c24"));
+ copy.querySelectorAll("[stroke]").forEach(t=>{if(t.getAttribute("stroke")==="var(--green)")t.setAttribute("stroke","#236b52");if(t.getAttribute("stroke")==="var(--accent)")t.setAttribute("stroke","#b27135");});
+ copy.querySelectorAll(".gridline").forEach(t=>{t.setAttribute("stroke","#d3dad6");t.setAttribute("fill","none");});
+ return new XMLSerializer().serializeToString(copy);
+}
+function plotControls(svg){
+ if(svg.closest(".plot-workspace")||!svg.dataset.plot)return;
+ let record;try{record=JSON.parse(svg.dataset.plot);}catch{return;}
+ const wrap=document.createElement("div");wrap.className="plot-workspace";
+ svg.before(wrap);wrap.append(svg);
+ const bar=document.createElement("details");bar.className="plot-tools";bar.innerHTML='<summary>Plot controls · zoom, axes & export</summary><div class="plot-options"><label>X minimum<input data-v="x0" type="number" step="any"></label><label>X maximum<input data-v="x1" type="number" step="any"></label><label>Y minimum<input data-v="y0" type="number" step="any"></label><label>Y maximum<input data-v="y1" type="number" step="any"></label></div><div class="plot-toggle"><label><input data-v="logX" type="checkbox"> Log₁₀ X</label><label><input data-v="logY" type="checkbox"> Log₁₀ Y</label><label><input data-v="baseline" type="checkbox" checked> Comparison trace</label></div><div class="plot-actions"><button type="button" data-do="apply">Apply ranges</button><button type="button" data-do="zoom">Zoom in</button><button type="button" data-do="out">Zoom out</button><button type="button" data-do="reset">Reset</button><button type="button" data-do="expand">Expand plot</button><button type="button" data-do="svg">SVG</button><button type="button" data-do="png">PNG</button></div><p class="model-scope" data-v="note">Display only; original values and numerical exports are unchanged. Log axes show log₁₀ of the displayed quantity. Hover or tap for the nearest displayed primary sample.</p><p class="model-scope" data-v="cursor" role="status"></p><p class="notice" data-v="error" hidden></p>';
+ wrap.insertBefore(bar,svg);
+ const get=k=>bar.querySelector('[data-v="'+k+'"]');
+ const special=record.energy||record.data.axes[0]==="Re Z (Ω)";
+ let view={logX:false,logY:false,xRange:null,yRange:null},show=true,current=svg;
+ get("baseline").disabled=!record.baseline;
+ if(special){get("logX").disabled=get("logY").disabled=true;get("note").textContent+=" Energy diagrams and Nyquist plots retain their original linear representation; Nyquist ranges may expand to preserve equal axis scaling.";}
+ function sync(){let [x0,x1,y0,y1]=JSON.parse(current.dataset.domain);[x0,x1,y0,y1]=[view.logX?10**x0:x0,view.logX?10**x1:x1,view.logY?10**y0:y0,view.logY?10**y1:y1];for(const [k,v] of Object.entries({x0,x1,y0,y1}))get(k).value=String(v);}
+ function draw(next,baseline){const h=graph(record.data,baseline?record.baseline:null,record.energy,next);const tmp=document.createElement("div");tmp.innerHTML=h;const replacement=tmp.firstElementChild;current.replaceWith(replacement);current=replacement;view=next;show=baseline;sync();get("error").hidden=true;}
+ function error(e){get("error").textContent=e.message;get("error").hidden=false;}
+ bar.addEventListener("click",e=>{const b=e.target.closest("[data-do]");if(!b)return;try{
+ const mode=b.dataset.do;
+ if(mode==="apply"){let logX=get("logX").checked,logY=get("logY").checked;draw({logX,logY,xRange:plotViewRange([get("x0").value,get("x1").value],logX),yRange:plotViewRange([get("y0").value,get("y1").value],logY)},get("baseline").checked);}
+ else if(mode==="reset"){get("logX").checked=get("logY").checked=false;get("baseline").checked=true;draw({logX:false,logY:false,xRange:null,yRange:null},true);}
+ else if(mode==="zoom"||mode==="out"){const d=JSON.parse(current.dataset.domain),factor=mode==="zoom"?.65:1/.65,range=(a,b)=>{const mid=a+(b-a)/2,half=(b-a)*factor/2;return[mid-half,mid+half];};draw({...view,xRange:range(d[0],d[1]),yRange:range(d[2],d[3])},show);}
+ else if(mode==="expand"){wrap.classList.toggle("plot-expanded");b.textContent=wrap.classList.contains("plot-expanded")?"Close expanded plot":"Expand plot";}
+ else if(mode==="svg"){wsDownload("atlas-plot.svg",plotExportSVG(current),"image/svg+xml");}
+ else if(mode==="png"){const u=URL.createObjectURL(new Blob([plotExportSVG(current)],{type:"image/svg+xml"})),img=new Image();img.onload=()=>{try{const canvas=document.createElement("canvas");canvas.width=1800;canvas.height=780;canvas.getContext("2d").drawImage(img,0,0,1800,780);canvas.toBlob(blob=>{if(blob)wsDownload("atlas-plot.png",blob,"image/png");},"image/png");}finally{URL.revokeObjectURL(u);}};img.onerror=()=>{URL.revokeObjectURL(u);error(Error("PNG export failed; use SVG."));};img.src=u;}
+ }catch(e){error(e);}});
+ const cursor=e=>{if(!bar.open||!current.contains(e.target))return;const matrix=current.getScreenCTM();if(!matrix)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse()),[a,b,c,d]=JSON.parse(current.dataset.domain);if(p.x<67||p.x>564||p.y<18||p.y>200)return;
+ const fx=a+(p.x-67)/497*(b-a),fy=c+(200-p.y)/182*(d-c);let nearest=null,dist=Infinity;
+ for(const [x,y] of record.data.points){const xx=view.logX?Math.log10(x):x,yy=view.logY?Math.log10(y):y;if(xx<a||xx>b||yy<c||yy>d)continue;const q=((xx-fx)/(b-a)*497)**2+((yy-fy)/(d-c)*182)**2;if(q<dist){dist=q;nearest=[x,y];}}
+ get("cursor").textContent=nearest?"Nearest displayed primary sample: x = "+nearest[0].toPrecision(7)+", y = "+nearest[1].toPrecision(7):"No displayed sample within these ranges.";};
+ wrap.addEventListener("pointermove",cursor);wrap.addEventListener("pointerup",cursor);
+ wrap.addEventListener("keydown",e=>{if(e.key==="Escape"&&wrap.classList.contains("plot-expanded")){wrap.classList.remove("plot-expanded");bar.querySelector('[data-do="expand"]').textContent="Expand plot";}});
+ sync();
+}
+function mountPlotControls(){
+ document.querySelectorAll("svg.plot[data-plot]").forEach(plotControls);
+}
+
 function mountModel(m) {
   const target = document.querySelector("#model");
   target.innerHTML =
@@ -455,4 +517,6 @@ try {
   if (t) document.documentElement.dataset.theme = t;
 } catch {}
 init();
+mountPlotControls();
+new MutationObserver(mountPlotControls).observe(root,{childList:true,subtree:true});
 if (single) window.addEventListener("hashchange", init);

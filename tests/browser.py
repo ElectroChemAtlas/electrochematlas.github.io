@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                     assert (here/'dist'/local/'index.html').is_file() or (here/'dist'/local).is_file(),u
         for width in [360,390,768,1440]:
             p.set_viewport_size({'width':width,'height':900})
-            for route in ['','rights/','virtual-lab/','research/','audit/','learn/cpe-method/','learn/warburg-method/','learn/xrd/','learn/pd-case/','learn/oer/','learn/her/','learn/quinone-redox/','learn/urea-oxidation/','explore/finite-diffusion-block/','explore/','paths/','learn/potential/','explore/rrde/','explore/oer-che/','reference/','lab/','analyze/','reactions/']:
+            for route in ['','rights/','materials/','materials/pd/','characterization/','characterization/atr-seiras/','knowledge-map/','virtual-lab/','research/','audit/','learn/cpe-method/','learn/warburg-method/','learn/xrd/','learn/pd-case/','learn/oer/','learn/her/','learn/quinone-redox/','learn/urea-oxidation/','explore/finite-diffusion-block/','explore/','paths/','learn/potential/','explore/rrde/','explore/oer-che/','reference/','lab/','analyze/','reactions/']:
                 p.goto(base+route)
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(route,width,p.evaluate('Array.from(document.querySelectorAll("main *")).filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,8).map(e=>[e.tagName,e.className?.baseVal||e.className,e.getBoundingClientRect().right])'))
             if width in (360,1440) and i==0:
@@ -77,6 +77,17 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('#theme').click();assert p.locator('html').get_attribute('data-theme') in ('light','dark')
         p.locator('input[name=q]').fill('RRDE');p.locator('.search button').click()
         assert p.locator('#results .row').count()>0
+        p.goto(base+'materials/');assert p.locator('.material-grid .lib-card').count()==10
+        p.goto(base+'materials/pd/');assert 'octahedral' in p.locator('main').inner_text()
+        p.goto(base+'characterization/');assert p.locator('.lib-grid .lib-card').count()==14
+        p.goto(base+'characterization/atr-seiras/');assert p.locator('math').count()==1
+        p.goto(base+'knowledge-map/');p.locator('#lib-map-select').select_option('rotation');assert p.locator('.lib-map-center h2').inner_text()
+        p.goto(base+'analyze/');p.locator('#lib-issue').select_option('eis');p.locator('#lib-checks input').first.check();assert '1 of 3' in p.locator('#lib-check-status').inner_text()
+        p.goto(base+'explore/ionic-strength/');p.locator('.plot-tools summary').first.click()
+        p.locator('[data-do=zoom]').first.click();assert p.locator('.plot').first.is_visible()
+        p.locator('[data-do=reset]').first.click()
+        with p.expect_download() as save:p.locator('[data-do=svg]').first.click()
+        assert save.value.suggested_filename=='atlas-plot.svg'
         p.goto(base+'learn/orr-balance/');p.locator('.check summary').first.click();assert p.locator('.check p').first.is_visible()
         p.goto(base+'learn/xrd/');assert p.locator('.science-figure svg').first.get_attribute('viewBox')=='0 0 640 290'
         p.locator('.brand').click();expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
