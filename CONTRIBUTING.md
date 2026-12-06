@@ -1,0 +1,9 @@
+# Contributing
+
+Add a topic record in src/content.js with a unique descriptive ID, chapter, educational objective, physical picture, reproducible example, experimental control, interpretive limit and an explained knowledge check. Link existing topic and model IDs. Register any new source once in src/field.js and link it on the relevant page. Preserve existing route IDs so course links continue working.
+
+For a new model, implement deterministic equations in src/science.js, document every input unit, add the field definitions and output interpretation in src/models.js, and test independent reference values in tests/science.test.mjs. Document explicit singularities, sign conventions, unsupported conditions and data provenance. Provide a numerical equivalent and CSV export for each plotted series.
+
+Run the commands in README and the browser suite before merging. Check word wrapping, keyboard focus, a phone-sized viewport, print layout, dark mode and link validity. Keep all experimental data fictional or openly licensed, with provenance. Do not assign contributors or reviewers without their agreement.
+
+Contributions must be compatible with the respective MIT (software) or CC BY 4.0 (educational content) license. Identify third-party materials, their permissions and attribution; do not contribute material you lack authority to license. See LICENSING.md.

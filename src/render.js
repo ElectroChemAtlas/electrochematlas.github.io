@@ -1,0 +1,404 @@
+const esc = (s) =>
+  String(s).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const article = (id) => topics.find((t) => t.id === id),
+  tool = (id) => models.find((t) => t.id === id);
+const artPath = (id) => "learn/" + id,
+  toolPath = (id) => "explore/" + id;
+const parts = ["Learn", "Explore", "Lab", "Analyze", "Reference"];
+const icons = {
+  Home: "⌂",
+  Learn: "▤",
+  Explore: "∿",
+  Lab: "⚗",
+  Analyze: "⌁",
+  Reference: "≡",
+};
+const titleFor = (route) =>
+  route === ""
+    ? "Overview"
+    : route.startsWith("learn/")
+      ? article(route.slice(6))?.title
+      : route.startsWith("explore/")
+        ? tool(route.slice(8))?.title
+        : parts.find((x) => x.toLowerCase() === route) ||
+          { search: "Search", paths: "Learning paths" }[route];
+function page(route, url) {
+  const a = (r, s, cls = "") =>
+    '<a class="' + cls + '" href="' + url(r) + '">' + s + "</a>";
+  const al = (id) => a(artPath(id), article(id).title),
+    tl = (id) => a(toolPath(id), tool(id).title);
+  const kicker = (s) => '<div class="kicker">' + s + "</div>";
+  const heading = (label, name, desc) =>
+    kicker(label) + "<h1>" + name + '</h1><p class="lead">' + desc + "</p>";
+  const rows = (arr) =>
+    '<div class="rows">' +
+    arr
+      .map(([r, title, desc, meta]) =>
+        a(
+          r,
+          "<div><strong>" +
+            title +
+            "</strong><p>" +
+            desc +
+            "</p></div><small>" +
+            meta +
+            " ↗</small>",
+          "row",
+        ),
+      )
+      .join("") +
+    "</div>";
+  const search =
+    '<form class="search" role="search"><span aria-hidden="true">⌕</span><input aria-label="Search the atlas" name="q" placeholder="Search topics, equations, and tools…" autocomplete="off"><button>Search</button></form>';
+  const chaptersUI = chapters
+    .map(
+      (c, i) =>
+        '<details class="chapter"><summary><span>' +
+        String(i + 1).padStart(2, "0") +
+        "</span>" +
+        c +
+        "</summary>" +
+        topics
+          .filter((t) => t.ch === i + 1)
+          .map((t) => "<p>" + al(t.id) + "</p>")
+          .join("") +
+        "</details>",
+    )
+    .join("");
+  const diagram =
+    '<svg class="cellfig" viewBox="0 0 310 176" role="img" aria-label="Rotating disk cross section: oxygen-bearing solution flows toward the disk then radially outward"><defs><pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M17 0H0V17" fill="none" stroke="#92bbab" stroke-opacity=".3"/></pattern></defs><rect width="310" height="176" rx="8" fill="url(#grid)"/><g stroke="#31594e" stroke-width="2"><path d="M143 12h26v59h-26z" fill="#acc6b7"/><path d="M91 68 Q155 46 220 68v24Q155 118 91 92z" fill="#cadbd1"/><ellipse cx="155" cy="69" rx="64" ry="15" fill="#eff3e8"/><ellipse cx="155" cy="69" rx="38" ry="8" fill="#769e8e"/><path d="M140 69q15 4 31 0" fill="none"/></g><g stroke="#398b79" stroke-width="2" fill="none"><path d="M149 164q0-47-58-48l-26-2m8-5-8 5 7 6M161 164q0-47 58-48l26-2m-8-5 8 5-7 6M155 156v-41m-4 7 4-7 4 7M132 28c-25-10 26-21 45-9m-6-6 7 6-10 2"/></g><g font-family="monospace" font-size="10" fill="#31594e"><text x="191" y="33">rotation ω</text><text x="21" y="91">disk</text><path d="M50 87h39" stroke="#31594e"/><text x="178" y="157">O₂ supply</text></g></svg>';
+  let body = "";
+  if (route === "") {
+    body =
+      heading(
+        "ELECTROCHEMISTRY ENCYCLOPEDIA",
+        "ElectroChem Atlas",
+        "Learn the principles, explore the equations, and interpret the experiment.",
+      ) +
+      search +
+      '<section class="feature"><div>' +
+      kicker("FEATURED LEARNING SEQUENCE") +
+      "<h2>Oxygen reduction</h2><p>Follow oxygen from the rotating disk to the ring, then investigate an unexpected peroxide signal.</p>" +
+      a("learn/orr-chemistry", "Start the ORR sequence →", "solid") +
+      "</div><figure>" +
+      diagram +
+      "<figcaption>Rotating disk · flow schematic</figcaption></figure></section>" +
+      '<div class="sectionhead"><h2>Interactive workbench</h2>' +
+      a("explore", "All " + models.length + " tools →") +
+      '</div><div class="toolgrid">' +
+      [
+        ["nernst", "E", "Equilibrium"],
+        ["rrde", "◎", "Selectivity"],
+        ["eis", "∿", "Spectroscopy"],
+      ]
+        .map(([id, s, k]) =>
+          a(
+            toolPath(id),
+            '<b class="toolicon">' +
+              s +
+              "</b><small>" +
+              k +
+              "</small><strong>" +
+              tool(id).title +
+              "</strong><span>Open tool →</span>",
+            "toolcard",
+          ),
+        )
+        .join("") +
+      "</div>" +
+      '<div class="sectionhead"><h2>Browse chapters</h2>' +
+      a("paths", "Introductory learning path →") +
+      '</div><div class="chapgrid">' +
+      chaptersUI +
+      "</div>";
+  } else if (route === "learn")
+    body =
+      heading(
+        "LEARN",
+        "Chapters",
+        "Browse 14 chapters or follow a guided reading sequence.",
+      ) +
+      a("paths", "Choose a learning path →", "solid") +
+      '<div class="chapgrid lower">' +
+      chaptersUI +
+      "</div>";
+  else if (route === "paths")
+    body =
+      heading(
+        "LEARN",
+        "Learning paths",
+        "Read in sequence. Each step opens a complete lesson.",
+      ) +
+      paths
+        .map(
+          ([t, d, ids]) =>
+            "<section><h2>" +
+            t +
+            "</h2><p>" +
+            d +
+            "</p><ol>" +
+            ids
+              .split(" ")
+              .map((id) => "<li>" + al(id) + "</li>")
+              .join("") +
+            "</ol></section>",
+        )
+        .join("");
+  else if (route === "explore")
+    body =
+      heading(
+        "EXPLORE",
+        "Interactive workbench",
+        "Change a parameter, inspect the predicted response, and export the numerical series.",
+      ) +
+      rows(models.map((m) => [toolPath(m.id), m.title, m.question, "Model"]));
+  else if (route.startsWith("explore/")) {
+    let m = tool(route.slice(8));
+    body =
+      heading("EXPLORE / INTERACTIVE MODEL", m.title, m.question) +
+      '<div class="equation">' +
+      m.eq +
+      "</div><p>" +
+      m.scope +
+      '</p><section id="model"></section><h2>Read alongside</h2>' +
+      topics
+        .filter((t) => t.tool === m.id)
+        .map((t) => "<p>" + al(t.id) + "</p>")
+        .join("");
+  } else if (route.startsWith("learn/")) {
+    let t = article(route.slice(6));
+    let refIds =
+      t.ch === 3
+        ? [0]
+        : t.id === "orr-chemistry"
+          ? [4, 5, 7]
+          : ["collection", "pd-case", "orr-balance", "peroxide"].includes(t.id)
+            ? [1, 3]
+            : t.id === "rotation"
+              ? [1, 2]
+              : [6];
+    body =
+      heading(
+        "CHAPTER " +
+          String(t.ch).padStart(2, "0") +
+          " / " +
+          chapters[t.ch - 1].toUpperCase(),
+        t.title,
+        t.summary,
+      ) +
+      '<div class="meta">Teaching article · Scientific review pending · 6 Dec 2026</div><article><h2 id="principle">Physical picture</h2><p>' +
+      t.body +
+      '</p><section class="example">' +
+      kicker("WORKED EXAMPLE") +
+      "<p>" +
+      t.example +
+      "</p></section>" +
+      (t.tool
+        ? a(toolPath(t.tool), "Explore " + tool(t.tool).title + " →", "solid")
+        : "") +
+      '<h2 id="experiment">Experimental design</h2><p>' +
+      t.control +
+      '</p><h2 id="limits">Limits of interpretation</h2><p>' +
+      t.limit +
+      '</p><details class="check"><summary>Knowledge check · ' +
+      t.question +
+      "</summary><p>" +
+      t.answer +
+      "</p></details><h2>Continue reading</h2><ul>" +
+      t.related.map((id) => "<li>" + al(id) + "</li>").join("") +
+      "</ul>" +
+      (refIds.length
+        ? "<h2>Sources</h2>" +
+          refIds
+            .map(
+              (i) =>
+                '<p><a href="' +
+                sources[i][1] +
+                '">' +
+                sources[i][0] +
+                "</a></p>",
+            )
+            .join("")
+        : "") +
+      a("reference", "Glossary and equation index →") +
+      "</article>";
+  } else if (route === "lab")
+    body =
+      heading(
+        "LAB",
+        "Experimental methods",
+        "Use these teaching protocols to plan controls and decide what a measurement can establish.",
+      ) +
+      '<p class="notice">For bench work, use your institution’s approved SOP for acids, oxidizers, gases, electrical equipment and rotating hardware.</p>' +
+      protocols
+        .map(
+          ([t, id, g, s, q, c], i) =>
+            '<details class="panel" id="protocol-' +
+            i +
+            '"><summary>' +
+            t +
+            "</summary><p>" +
+            g +
+            "</p><h3>Setup</h3><p>" +
+            s +
+            "</p><h3>Sequence</h3><p>" +
+            q +
+            "</p><h3>Quality check</h3><p>" +
+            c +
+            "</p>" +
+            al(id) +
+            "</details>",
+        )
+        .join("");
+  else if (route === "analyze")
+    body =
+      heading(
+        "ANALYZE",
+        "Troubleshooting",
+        "Start with the observed symptom. Each diagnostic suggests a control and a direction of bias.",
+      ) +
+      trouble
+        .map(
+          ([s, id, d], i) =>
+            '<details class="panel" id="symptom-' +
+            i +
+            '"><summary>' +
+            s +
+            "</summary><p>" +
+            d +
+            "</p>" +
+            al(id) +
+            "</details>",
+        )
+        .join("");
+  else if (route === "reference")
+    body =
+      heading(
+        "REFERENCE",
+        "Field reference",
+        "Look up a term, inspect an equation, or trace a convention to its source.",
+      ) +
+      "<h2>Glossary</h2><dl>" +
+      Object.entries(glossary)
+        .map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>")
+        .join("") +
+      "</dl><h2>Constants and conventions</h2><p>F = 96,485.33212 C/mol. R = 8.314462618 J/(mol K). Positive current denotes oxidation. 1 mM = 10⁻⁶ mol/cm³ = 1 mol/m³. Every potential needs a named reference.</p><h2>Reference scales</h2><p>SHE has a defined standard potential of 0 V. RHE follows the hydrogen equilibrium at the electrolyte pH. Ag/AgCl, SCE and Hg/HgO require their filling electrolyte and a temperature-specific offset. Use the measured offset in the converter.</p><table><caption>Nominal offsets vs SHE at 25 °C · CEOCOR Table 1</caption><thead><tr><th>Reference / filling solution</th><th>Offset (V)</th></tr></thead><tbody><tr><td>Ag/AgCl · 3 M KCl</td><td>+0.210</td></tr><tr><td>Ag/AgCl · saturated KCl</td><td>+0.197</td></tr><tr><td>SCE · saturated KCl</td><td>≈ +0.240</td></tr></tbody></table><h2>Equation index</h2>" +
+      models.map((m) => "<p>" + tl(m.id) + "<br>" + m.eq + "</p>").join("") +
+      "<h2>Source library</h2>" +
+      sources
+        .map(
+          ([t, u, d]) =>
+            '<p><a href="' + u + '">' + t + "</a><br>" + d + "</p>",
+        )
+        .join("");
+  else if (route === "search")
+    body =
+      heading(
+        "INDEX",
+        "Search the atlas",
+        "Find an article, model, method, definition or diagnostic.",
+      ) +
+      search +
+      '<div id="results"></div>';
+  else
+    body =
+      heading(
+        "404",
+        "Page unavailable",
+        "Use the chapter index to find a published lesson.",
+      ) + a("learn", "Open chapters →");
+  if (route.startsWith("learn/") && orrSequence.includes(route.slice(6))) {
+    let id = route.slice(6),
+      i = orrSequence.indexOf(id),
+      [q, ans] = orrChecks[id];
+    let extra =
+      '<details class="check"><summary>Knowledge check · ' +
+      q +
+      "</summary><p>" +
+      ans +
+      "</p></details>";
+    if (id === "pd-case")
+      extra +=
+        '<h2 id="controls">Seven controls for an apparent two-electron result</h2>' +
+        orrControls
+          .map(
+            ([label, goal, limit]) =>
+              '<details class="panel"><summary>' +
+              label +
+              "</summary><p>" +
+              goal +
+              "</p><p><strong>Interpretive limit.</strong> " +
+              limit +
+              "</p></details>",
+          )
+          .join("");
+    extra +=
+      '<div class="sequence">' +
+      kicker("ORR LEARNING SEQUENCE · " + (i + 1) + " OF 6") +
+      "<ol>" +
+      orrSequence
+        .map(
+          (key) =>
+            "<li>" +
+            (key === id
+              ? '<strong aria-current="page">' +
+                article(key).title +
+                "</strong>"
+              : al(key)) +
+            "</li>",
+        )
+        .join("") +
+      "</ol></div>";
+    body = body.replace(
+      "<h2>Continue reading</h2>",
+      extra + "<h2>Continue reading</h2>",
+    );
+  }
+  if (route.startsWith("learn/")) {
+    let id = route.slice(6),
+      pre = prerequisites[id] || [];
+    if (pre.length)
+      body = body.replace(
+        "<article>",
+        '<article><p class="pre">Prerequisites · ' +
+          pre.map(al).join(" · ") +
+          "</p>",
+      );
+    if (id === "collection")
+      body = body.replace(
+        '<section class="example">',
+        ringDiagram + '<section class="example">',
+      );
+  }
+  const nav = (r, t) =>
+    a(
+      r,
+      '<span class="ico" aria-hidden="true">' + icons[t] + "</span>" + t,
+      "navlink " +
+        ((r && route.split("/")[0] === r) || route === r ? "active" : ""),
+    );
+  return (
+    '<a class="skip" href="#main">Skip to content</a><header>' +
+    a(
+      "",
+      '<span class="mark">E<span>c</span></span><strong>ElectroChem <em>Atlas</em></strong>',
+      "brand",
+    ) +
+    '<div class="actions"><button id="theme" aria-label="Change color theme">◐ <span>Theme</span></button><button id="menu" aria-expanded="false" aria-controls="side">☰ Menu</button></div></header><aside id="side"><nav aria-label="Main navigation">' +
+    nav("", "Home") +
+    parts.map((t) => nav(t.toLowerCase(), t)).join("") +
+    '</nav><div class="sidemore">' +
+    kicker("STUDY GUIDE") +
+    a("paths", "Learning paths →") +
+    a("search", "Search the atlas") +
+    '</div></aside><main id="main" tabindex="-1">' +
+    body +
+    ("<footer><div>ElectroChem Atlas · <a href=\"https://github.com/ElectroChemAtlas/electrochematlas.github.io\">Source</a> · <a href=\"https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/LICENSE\">MIT</a> (code) · <a href=\"https://creativecommons.org/licenses/by/4.0/\" rel=\"license\">CC BY 4.0</a> (content)</div><span>Scientific review pending</span></footer></main>")
+  );
+}

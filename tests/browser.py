@@ -1,0 +1,72 @@
+"""Run from the project root after npm run build (Python Playwright + Chromium)."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import tempfile, os
+from playwright.sync_api import sync_playwright,expect
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self,*args): pass
+here=Path.cwd()
+with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
+    project=Path(tmp)/'electrochem-atlas'
+    project.symlink_to(here/'dist',target_is_directory=True)
+    servers=[]
+    for root in [here/'dist',Path(tmp)]:
+        server=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(root)))
+        Thread(target=server.serve_forever,daemon=True).start()
+        servers.append(server)
+    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None,args=['--no-sandbox'])
+    p=browser.new_page()
+    errors=[]; externals=[]
+    p.on('pageerror',lambda err:errors.append(str(err)))
+    p.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
+    p.on('request',lambda req:externals.append(req.url) if req.url.startswith('http') and '127.0.0.1' not in req.url else None)
+    for i,server in enumerate(servers):
+        base=f'http://127.0.0.1:{server.server_port}/'+('electrochem-atlas/' if i else '')
+        for file in sorted((here/'dist').rglob('index.html')):
+            route=file.parent.relative_to(here/'dist').as_posix()
+            route='' if route=='.' else route+'/'
+            assert p.goto(base+route).status==200
+            assert p.locator('h1').inner_text()
+            assert p.locator('.brand .mark').inner_text() == 'Ec'
+            assert p.locator('link[rel=icon]').get_attribute('href').startswith('data:image/svg+xml,')
+            if route.startswith('explore/') and route != 'explore/': assert p.locator('.readout strong').inner_text()
+            for u in p.locator('a[href]').evaluate_all('(as)=>as.map(a=>a.href)'):
+                if u.startswith(base):
+                    from urllib.parse import urlsplit,unquote
+                    local=unquote(urlsplit(u[len(base):]).path).strip('/')
+                    assert (here/'dist'/local/'index.html').is_file(),u
+        for width in [360,390,768,1440]:
+            p.set_viewport_size({'width':width,'height':900})
+            for route in ['','learn/pd-case/','explore/rrde/','reference/','lab/','analyze/']:
+                p.goto(base+route)
+                assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(route,width)
+            if width in (360,1440) and i==0:
+                p.goto(base)
+                Path('screenshots').mkdir(exist_ok=True)
+                p.screenshot(path=f'screenshots/home-{width}.png')
+            if width<700:
+                p.locator('#menu').click();assert p.locator('#side').is_visible()
+        p.goto(base);p.keyboard.press('Tab');assert p.locator('.skip').evaluate('e=>e===document.activeElement')
+        p.keyboard.press('Enter');assert p.locator('main').evaluate('e=>e===document.activeElement')
+        p.locator('#theme').click();assert p.locator('html').get_attribute('data-theme') in ('light','dark')
+        p.locator('input[name=q]').fill('RRDE');p.locator('.search button').click()
+        assert p.locator('#results .row').count()>0
+        p.goto(base+'learn/orr-balance/');p.locator('.check summary').first.click();assert p.locator('.check p').first.is_visible()
+        p.goto(base+'explore/rrde/');p.locator('#preset').select_option(index=1);assert '85.60%' in p.locator('.readout').inner_text()
+        p.locator('[name=ring]').fill('-1');assert p.locator('[role=alert]').is_visible()
+        p.locator('#reset').click();assert '66.67%' in p.locator('.readout').inner_text()
+        with p.expect_download() as save:p.locator('#csv').click()
+        assert save.value.suggested_filename=='rrde.csv'
+        p.goto(base+'explore/eis/');p.locator('[name=view]').select_option('Bode phase')
+        assert 'Phase' in p.locator('.plot').text_content()
+    p.goto((here/'ElectroChem-Atlas.html').as_uri())
+    p.get_by_role('link',name='Start the ORR sequence').click()
+    expect(p.locator('h1')).to_have_text('Oxygen reduction pathways')
+    p.go_back();expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
+    assert not errors,errors
+    assert not externals,externals
+    browser.close()
+    for server in servers:server.shutdown()
+print('Passed all static routes at root and project base, four viewport widths, interactive controls, offline navigation and runtime checks.')

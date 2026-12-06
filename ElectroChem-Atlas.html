@@ -1,0 +1,3012 @@
+<!doctype html><html lang="en" data-single><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#225d45"><title>Overview · ElectroChem Atlas</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20128%20128%22%3E%3Crect%20width%3D%22128%22%20height%3D%22128%22%20rx%3D%2229%22%20fill%3D%22%231b553e%22%2F%3E%3Cg%20fill%3D%22%23fff%22%20font-family%3D%22Georgia%2C%20Times%20New%20Roman%2C%20serif%22%20font-style%3D%22italic%22%3E%3Ctext%20x%3D%2229%22%20y%3D%2287%22%20font-size%3D%2279%22%3EE%3C%2Ftext%3E%3Ctext%20x%3D%2288%22%20y%3D%2294%22%20font-size%3D%2242%22%3Ec%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E"><style>/*
+MIT License
+
+Copyright (c) 2026 ElectroChem Atlas contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Educational content: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Brand assets excluded. See LICENSING.md.
+*/
+:root {
+  --mode: light;
+  --bg: #fcfcf8;
+  --surface: #fff;
+  --side: #f3f5ef;
+  --ink: #172e29;
+  --muted: #54665e;
+  --line: #d6ded4;
+  --green: #146a50;
+  --pale: #e7efe4;
+  --hero: #e2ece0;
+  --accent: #a35833;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --mode: dark;
+    --bg: #15201e;
+    --surface: #1d2926;
+    --side: #192622;
+    --ink: #eef3eb;
+    --muted: #b1c3ba;
+    --line: #394c42;
+    --green: #93d6b8;
+    --pale: #254335;
+    --hero: #213b2d;
+    --accent: #edb693;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --mode: dark;
+  --bg: #15201e;
+  --surface: #1d2926;
+  --side: #192622;
+  --ink: #eef3eb;
+  --muted: #b1c3ba;
+  --line: #394c42;
+  --green: #93d6b8;
+  --pale: #254335;
+  --hero: #213b2d;
+  --accent: #edb693;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.6 "Inter",
+    system-ui,
+    sans-serif;
+}
+a {
+  color: var(--green);
+  text-underline-offset: 3px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+summary {
+  cursor: pointer;
+}
+button {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 8px 14px;
+}
+button:hover,
+a:hover,
+summary:hover {
+  color: var(--green);
+}
+:focus-visible {
+  outline: 3px solid #d28539;
+  outline-offset: 3px;
+}
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -100px;
+  z-index: 5;
+  background: var(--surface);
+}
+.skip:focus {
+  top: 8px;
+}
+header {
+  height: 70px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  background: var(--surface);
+  position: relative;
+  z-index: 2;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 21px;
+  letter-spacing: -0.8px;
+}
+.brand em {
+  font-style: normal;
+  color: var(--green);
+  font-weight: 500;
+}
+.mark {
+  background: #1b553e;
+  border-radius: 9px;
+  color: white;
+  font:
+    italic 24px Georgia,
+    serif;
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-content: center;
+  position: relative;
+  padding-right: 6px;
+}
+.mark span {
+  font-size: 13px;
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+#menu {
+  display: none;
+}
+aside {
+  width: 205px;
+  position: absolute;
+  top: 70px;
+  bottom: 0;
+  min-height: calc(100vh - 70px);
+  background: var(--side);
+  border-right: 1px solid var(--line);
+  padding: 29px 16px;
+}
+.navlink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--muted);
+  padding: 9px 14px;
+  margin: 3px 0;
+  border-radius: 7px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.navlink.active {
+  color: var(--green);
+  background: var(--pale);
+}
+.ico {
+  font: 22px Georgia;
+  width: 22px;
+  text-align: center;
+}
+.sidemore {
+  margin: 28px 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+.sidemore a {
+  display: block;
+  font-size: 14px;
+  margin: 9px 0;
+  text-decoration: none;
+}
+.kicker,
+figcaption,
+.meta,
+small {
+  font:
+    600 11px/1.5 "Courier New",
+    monospace;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+.kicker {
+  color: var(--green);
+  letter-spacing: 0.13em;
+}
+main {
+  max-width: 1270px;
+  margin: 0 auto 0 205px;
+  padding: 46px clamp(25px, 5vw, 86px) 25px;
+  min-height: 90vh;
+}
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+h1,
+h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.13;
+}
+h1 {
+  font-size: clamp(38px, 4.6vw, 67px);
+  margin: 10px 0 8px;
+}
+h2 {
+  font-size: 30px;
+  margin: 30px 0 12px;
+}
+h3 {
+  font-size: 17px;
+  margin: 16px 0 5px;
+}
+p {
+  line-height: 1.65;
+  margin: 10px 0 15px;
+}
+.lead {
+  font-size: 18px;
+  color: var(--muted);
+  max-width: 68ch;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 15px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  max-width: 760px;
+  margin: 22px 0;
+}
+.search span {
+  font-size: 25px;
+}
+.search input {
+  border: 0;
+  background: transparent;
+  min-width: 0;
+  flex: 1;
+}
+.search button,
+.solid {
+  background: #225d45;
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px 16px;
+  text-decoration: none;
+  display: inline-block;
+}
+.solid:hover,
+.search button:hover {
+  color: #fff;
+  background: #174632;
+}
+.feature {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: center;
+  gap: 18px;
+  background: var(--hero);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 25px 30px;
+  margin: 28px 0 24px;
+}
+.feature h2 {
+  margin: 8px 0 0;
+  font-size: 37px;
+}
+.feature p {
+  font-size: 15px;
+  max-width: 48ch;
+}
+.cellfig {
+  display: block;
+  width: 100%;
+  max-height: 160px;
+  background: #e4ede1;
+  border-radius: 8px;
+}
+figcaption {
+  text-align: center;
+  margin-top: 3px;
+  font-size: 10px;
+}
+.sectionhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 0 14px;
+}
+.sectionhead h2,
+.sectionhead h3 {
+  margin: 0;
+}
+.sectionhead a {
+  font-size: 14px;
+  text-decoration: none;
+}
+.toolgrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 13px;
+}
+.toolcard,
+.row {
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.toolcard {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+}
+.toolicon {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--pale);
+  color: var(--green);
+  font: italic 23px Georgia;
+}
+.toolcard small {
+  text-transform: uppercase;
+  font-size: 10px;
+}
+.toolcard strong {
+  font: 600 15px/1.3 system-ui;
+}
+.toolcard span {
+  grid-column: 2;
+  font-size: 12px;
+  color: var(--green);
+  margin-top: 5px;
+}
+.chapgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 25px;
+  align-items: start;
+}
+.chapter {
+  border-bottom: 1px solid var(--line);
+}
+summary {
+  padding: 12px 0;
+  font-weight: 600;
+}
+.chapter summary span {
+  font: 12px monospace;
+  color: var(--accent);
+  margin: 0 10px 0 5px;
+}
+.chapter p {
+  margin-left: 20px;
+}
+.lower {
+  margin-top: 25px;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 19px;
+  margin: 9px 0;
+  gap: 14px;
+}
+.row p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 2px 0;
+}
+.row small {
+  white-space: nowrap;
+}
+article {
+  max-width: 78ch;
+}
+.meta {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+.example,
+.readout,
+.notice,
+.equation,
+.check,
+.panel {
+  padding: 16px 20px;
+  border-radius: 7px;
+  background: var(--pale);
+  margin: 18px 0;
+}
+.example p,
+.readout p,
+.panel p:last-child {
+  margin-bottom: 0;
+}
+.equation {
+  font: 20px/1.6 Georgia;
+}
+.check,
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 4px 17px;
+}
+.check p,
+.panel {
+  padding-bottom: 10px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 13px;
+  margin: 15px 0;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 550;
+}
+label input,
+select {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 5px;
+  padding: 10px;
+}
+.readout small,
+.readout strong {
+  display: block;
+}
+.readout strong {
+  font: 32px Georgia;
+}
+.readout em {
+  font: 16px system-ui;
+}
+.plot {
+  width: 100%;
+  background: var(--surface);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.plot text {
+  fill: var(--muted);
+  font: 13px system-ui;
+}
+.gridline {
+  stroke: var(--line);
+}
+.tablewrap {
+  max-height: 320px;
+  overflow: auto;
+}
+table {
+  width: 100%;
+  text-align: right;
+  border-collapse: collapse;
+}
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 5px 12px;
+}
+.notice {
+  border-left: 3px solid var(--accent);
+}
+dt {
+  font-weight: bold;
+}
+dd {
+  margin: 0 0 10px;
+}
+footer {
+  margin-top: 42px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  aside {
+    width: 165px;
+  }
+  .sidemore {
+    margin-left: 4px;
+  }
+  .navlink {
+    padding-left: 6px;
+  }
+  main {
+    margin-left: 165px;
+    padding: 32px 24px;
+  }
+  .toolgrid {
+    gap: 7px;
+  }
+  .toolcard {
+    display: block;
+  }
+  .toolcard > * {
+    display: block;
+    margin-bottom: 5px;
+  }
+  .toolcard .toolicon {
+    display: grid;
+  }
+}
+@media (max-width: 700px) {
+  header {
+    padding: 0 14px;
+    height: 61px;
+  }
+  .brand {
+    font-size: 18px;
+    gap: 7px;
+  }
+  .mark {
+    width: 34px;
+    height: 34px;
+  }
+  .actions button {
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+  .actions span {
+    display: none;
+  }
+  #menu {
+    display: block;
+  }
+  aside {
+    display: none;
+    position: static;
+    width: auto;
+    min-height: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 10px 16px;
+  }
+  .open aside {
+    display: block;
+  }
+  .sidemore {
+    margin: 8px 0;
+    padding: 5px;
+  }
+  .navlink {
+    min-height: 44px;
+  }
+  main {
+    margin: 0;
+    padding: 27px 17px;
+  }
+  .lead {
+    font-size: 16px;
+  }
+  .feature {
+    grid-template-columns: 1fr;
+    padding: 20px;
+    gap: 12px;
+  }
+  .feature figure {
+    max-width: 350px;
+  }
+  .cellfig {
+    height: 107px;
+  }
+  .toolgrid {
+    grid-template-columns: 1fr;
+  }
+  .toolcard {
+    display: grid;
+    grid-template-columns: 38px 1fr auto;
+    align-items: center;
+    gap: 1px 9px;
+    padding: 11px;
+  }
+  .toolcard > * {
+    margin: 0;
+  }
+  .toolcard strong {
+    grid-column: 2;
+  }
+  .toolcard span {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+  .chapgrid {
+    grid-template-columns: 1fr;
+  }
+  .sectionhead h2,
+  h2 {
+    font-size: 25px;
+  }
+  .sectionhead a {
+    font-size: 12px;
+  }
+  .fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .row {
+    padding: 12px;
+  }
+  .row small {
+    white-space: normal;
+  }
+  .plot text {
+    font-size: 16px;
+  }
+  .search {
+    gap: 6px;
+  }
+  .search input {
+    font-size: 14px;
+  }
+  .chapter summary,
+  .panel summary {
+    min-height: 44px;
+  }
+  footer {
+    flex-wrap: wrap;
+  }
+}
+@media print {
+  header,
+  aside,
+  .actions,
+  .skip,
+  button,
+  .search,
+  footer {
+    display: none !important;
+  }
+  main {
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  details::details-content {
+    display: block;
+  }
+  a {
+    color: inherit;
+  }
+  .plot,
+  .readout,
+  .example {
+    break-inside: avoid;
+  }
+}
+.sequence {
+  border-left: 3px solid var(--green);
+  padding: 4px 18px;
+  margin: 24px 0;
+}
+.sequence ol {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+.sequence li {
+  padding: 3px;
+}
+.technical {
+  margin: 20px 0;
+}
+.technical svg {
+  background: #edf1e8;
+  border-radius: 8px;
+  display: block;
+  width: 100%;
+  max-height: 230px;
+}
+.technical figcaption {
+  font-size: 12px;
+  letter-spacing: 0;
+  padding: 8px;
+  text-align: left;
+}
+.pre {
+  font-size: 14px;
+  color: var(--muted);
+}
+.slider {
+  margin: 12px 0 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.slider input {
+  padding: 0;
+  accent-color: var(--green);
+  height: 32px;
+}
+</style></head><body><div id="app"><a class="skip" href="#main">Skip to content</a><header><a class="brand" href="#/"><span class="mark">E<span>c</span></span><strong>ElectroChem <em>Atlas</em></strong></a><div class="actions"><button id="theme" aria-label="Change color theme">◐ <span>Theme</span></button><button id="menu" aria-expanded="false" aria-controls="side">☰ Menu</button></div></header><aside id="side"><nav aria-label="Main navigation"><a class="navlink active" href="#/"><span class="ico" aria-hidden="true">⌂</span>Home</a><a class="navlink " href="#/learn"><span class="ico" aria-hidden="true">▤</span>Learn</a><a class="navlink " href="#/explore"><span class="ico" aria-hidden="true">∿</span>Explore</a><a class="navlink " href="#/lab"><span class="ico" aria-hidden="true">⚗</span>Lab</a><a class="navlink " href="#/analyze"><span class="ico" aria-hidden="true">⌁</span>Analyze</a><a class="navlink " href="#/reference"><span class="ico" aria-hidden="true">≡</span>Reference</a></nav><div class="sidemore"><div class="kicker">STUDY GUIDE</div><a class="" href="#/paths">Learning paths →</a><a class="" href="#/search">Search the atlas</a></div></aside><main id="main" tabindex="-1"><div class="kicker">ELECTROCHEMISTRY ENCYCLOPEDIA</div><h1>ElectroChem Atlas</h1><p class="lead">Learn the principles, explore the equations, and interpret the experiment.</p><form class="search" role="search"><span aria-hidden="true">⌕</span><input aria-label="Search the atlas" name="q" placeholder="Search topics, equations, and tools…" autocomplete="off"><button>Search</button></form><section class="feature"><div><div class="kicker">FEATURED LEARNING SEQUENCE</div><h2>Oxygen reduction</h2><p>Follow oxygen from the rotating disk to the ring, then investigate an unexpected peroxide signal.</p><a class="solid" href="#/learn/orr-chemistry">Start the ORR sequence →</a></div><figure><svg class="cellfig" viewBox="0 0 310 176" role="img" aria-label="Rotating disk cross section: oxygen-bearing solution flows toward the disk then radially outward"><defs><pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M17 0H0V17" fill="none" stroke="#92bbab" stroke-opacity=".3"/></pattern></defs><rect width="310" height="176" rx="8" fill="url(#grid)"/><g stroke="#31594e" stroke-width="2"><path d="M143 12h26v59h-26z" fill="#acc6b7"/><path d="M91 68 Q155 46 220 68v24Q155 118 91 92z" fill="#cadbd1"/><ellipse cx="155" cy="69" rx="64" ry="15" fill="#eff3e8"/><ellipse cx="155" cy="69" rx="38" ry="8" fill="#769e8e"/><path d="M140 69q15 4 31 0" fill="none"/></g><g stroke="#398b79" stroke-width="2" fill="none"><path d="M149 164q0-47-58-48l-26-2m8-5-8 5 7 6M161 164q0-47 58-48l26-2m-8-5 8 5-7 6M155 156v-41m-4 7 4-7 4 7M132 28c-25-10 26-21 45-9m-6-6 7 6-10 2"/></g><g font-family="monospace" font-size="10" fill="#31594e"><text x="191" y="33">rotation ω</text><text x="21" y="91">disk</text><path d="M50 87h39" stroke="#31594e"/><text x="178" y="157">O₂ supply</text></g></svg><figcaption>Rotating disk · flow schematic</figcaption></figure></section><div class="sectionhead"><h2>Interactive workbench</h2><a class="" href="#/explore">All 15 tools →</a></div><div class="toolgrid"><a class="toolcard" href="#/explore/nernst"><b class="toolicon">E</b><small>Equilibrium</small><strong>Nernst equilibrium</strong><span>Open tool →</span></a><a class="toolcard" href="#/explore/rrde"><b class="toolicon">◎</b><small>Selectivity</small><strong>Ring–disk selectivity</strong><span>Open tool →</span></a><a class="toolcard" href="#/explore/eis"><b class="toolicon">∿</b><small>Spectroscopy</small><strong>Impedance spectra</strong><span>Open tool →</span></a></div><div class="sectionhead"><h2>Browse chapters</h2><a class="" href="#/paths">Introductory learning path →</a></div><div class="chapgrid"><details class="chapter"><summary><span>01</span>Fundamentals</summary><p><a class="" href="#/learn/electron-balance">From electrons to charge</a></p><p><a class="" href="#/learn/cell">Inside a three-electrode cell</a></p></details><details class="chapter"><summary><span>02</span>Thermodynamics</summary><p><a class="" href="#/learn/potential">Equilibrium and activity</a></p><p><a class="" href="#/learn/reference-scale">Reference electrodes and the RHE scale</a></p></details><details class="chapter"><summary><span>03</span>The electrified interface</summary><p><a class="" href="#/learn/interface">Charge at an electrified interface</a></p></details><details class="chapter"><summary><span>04</span>Electrode kinetics</summary><p><a class="" href="#/learn/exchange">Exchange current and overpotential</a></p><p><a class="" href="#/learn/tafel-method">Reading a Tafel slope</a></p></details><details class="chapter"><summary><span>05</span>Mass transport</summary><p><a class="" href="#/learn/diffusion">Diffusion after a potential step</a></p><p><a class="" href="#/learn/rotation">Levich transport at a rotating disk</a></p><p><a class="" href="#/learn/collection">How a ring collects disk products</a></p></details><details class="chapter"><summary><span>06</span>Measurement techniques</summary><p><a class="" href="#/learn/cv-method">Interpreting cyclic voltammetry</a></p><p><a class="" href="#/learn/impedance">Reading impedance spectra</a></p></details><details class="chapter"><summary><span>07</span>Experimental design</summary><p><a class="" href="#/learn/ohmic">Uncompensated resistance</a></p></details><details class="chapter"><summary><span>08</span>Electrode materials</summary><p><a class="" href="#/learn/area">ECSA and normalization</a></p></details><details class="chapter"><summary><span>09</span>Electrocatalysis</summary><p><a class="" href="#/learn/orr-chemistry">Oxygen reduction pathways</a></p><p><a class="" href="#/learn/orr-balance">From disk and ring currents to selectivity</a></p><p><a class="" href="#/learn/peroxide">Peroxide escape, reduction and disproportionation</a></p><p><a class="" href="#/learn/pd-case">Why does a Pd disk appear to give two electrons?</a></p></details><details class="chapter"><summary><span>10</span>Characterization</summary><p><a class="" href="#/learn/spectroscopy">Linking spectra to working-state chemistry</a></p></details><details class="chapter"><summary><span>11</span>Corrosion & deposition</summary><p><a class="" href="#/learn/mixed-potential">Mixed potentials and corrosion</a></p><p><a class="" href="#/learn/deposition">Deposition yield and competing charge</a></p></details><details class="chapter"><summary><span>12</span>Energy storage</summary><p><a class="" href="#/learn/capacity">Capacity, energy and reporting boundaries</a></p></details><details class="chapter"><summary><span>13</span>Electroanalysis</summary><p><a class="" href="#/learn/calibration">Calibration and interference</a></p></details><details class="chapter"><summary><span>14</span>Scientific validation</summary><p><a class="" href="#/learn/validation">Controls and uncertainty in current ratios</a></p></details></div><footer><div>ElectroChem Atlas · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io">Source</a> · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/LICENSE">MIT</a> (code) · <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a> (content)</div><span>Scientific review pending</span></footer></main></div><script>/*
+MIT License
+
+Copyright (c) 2026 ElectroChem Atlas contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Educational content: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Brand assets excluded. See LICENSING.md.
+*/
+// Inputs use the units in the public parameter names and the model catalog.
+// Common transport calculations use cm, seconds, mol/cm³, and amperes.
+const F = 96485.33212,
+  R = 8.314462618;
+function positive(x, label) {
+  if (!Number.isFinite(x) || x <= 0) throw Error(label + " must be positive.");
+  return x;
+}
+function electrons(n) {
+  if (!Number.isInteger(n) || n < 1)
+    throw Error("Use a positive integer electron count.");
+  return n;
+}
+function nernst(E, Q, n, T) {
+  return (
+    E -
+    ((R * positive(T, "Temperature")) / (electrons(n) * F)) *
+      Math.log(positive(Q, "Activity quotient"))
+  );
+}
+function ref(E, offset, pH, T) {
+  return E + offset + ((Math.LN10 * R * positive(T, "Temperature")) / F) * pH;
+}
+function bv(eta, j0, a, T) {
+  if (!(a > 0 && a < 1))
+    throw Error("Transfer coefficient must lie between 0 and 1.");
+  let x = (F * eta) / (R * positive(T, "Temperature"));
+  return (
+    positive(j0, "Exchange current density") *
+    (Math.expm1(a * x) - Math.expm1(-(1 - a) * x))
+  );
+}
+function cottrell(t, A, C, D, n) {
+  return (
+    electrons(n) *
+    F *
+    positive(A, "Area") *
+    positive(C, "Concentration") *
+    1e-6 *
+    Math.sqrt(positive(D, "Diffusivity") / (Math.PI * positive(t, "Time"))) *
+    1000
+  );
+}
+function peak(v, A, C, D, n, T) {
+  return (
+    0.4463 *
+    electrons(n) *
+    F *
+    positive(A, "Area") *
+    positive(C, "Concentration") *
+    1e-6 *
+    Math.sqrt(
+      (n * F * positive(v, "Scan rate") * positive(D, "Diffusivity")) /
+        (R * positive(T, "Temperature")),
+    ) *
+    1000
+  );
+}
+function levich(rpm, n, D, nu, C) {
+  if (rpm < 0) throw Error("Negative rotation speed.");
+  return (
+    0.62 *
+    electrons(n) *
+    F *
+    positive(D, "Diffusivity") ** (2 / 3) *
+    positive(nu, "Viscosity") ** (-1 / 6) *
+    positive(C, "Concentration") *
+    1e-3 *
+    Math.sqrt((2 * Math.PI * rpm) / 60)
+  );
+}
+function rrde(disk, ring, N, floor = 1e-12) {
+  if (disk > 0 || ring < 0)
+    throw Error(
+      "Expected cathodic disk ≤ 0 and anodic ring ≥ 0 after background correction.",
+    );
+  if (!(N > 0 && N <= 1))
+    throw Error("Collection fraction must be above zero and at most one.");
+  let D = -disk,
+    r = ring / N;
+  if (D + r <= floor)
+    throw Error(
+      "Undefined near zero signal. Compare both channels with measured blank noise.",
+    );
+  return { n: (4 * D) / (D + r), yield: (200 * r) / (D + r) };
+}
+function rrInputs(p) {
+  const scale = (u) => ({ A: 1000, mA: 1, µA: 0.001 })[u];
+  return [
+    p.disk * scale(p.du) * (p.mode === "Currents" ? 1 : p.ad),
+    p.ring * scale(p.ru) * (p.mode === "Independent densities" ? p.ar : 1),
+    p.N / (p.nuN === "Percent" ? 100 : 1),
+  ];
+}
+function impedance(f, rs, r, c, kind) {
+  let w = 2 * Math.PI * positive(f, "Frequency"),
+    C = positive(c, "Capacitance") * 1e-6,
+    k = w * positive(r, "Resistance") * C;
+  if (kind === "R") return [r, 0];
+  if (kind === "C") return [0, -1 / (w * C)];
+  return [
+    (kind === "R ∥ C" ? 0 : rs) + r / (1 + k * k),
+    (-r * k) / (1 + k * k),
+  ];
+}
+function ir(E, I, ru, prior) {
+  return E - I * 0.001 * ru * (1 - prior / 100);
+}
+function mass(q, M, n, eff) {
+  return (((q * M) / (electrons(n) * F)) * eff) / 100;
+}
+function ecsa(q, factor) {
+  return q / positive(factor, "Surface charge density");
+}
+function diameter(volume, area) {
+  return ((6 * volume) / positive(area, "Area")) * 1e7;
+}
+function debye(c, T) {
+  return (
+    Math.sqrt(
+      (78.4 * 8.8541878128e-12 * R * positive(T, "Temperature")) /
+        (2 * F * F * positive(c, "Ionic strength")),
+    ) * 1e9
+  );
+}
+function che(oh, o, ooh, U) {
+  return [
+    0,
+    ooh - 4 * 1.229 + U,
+    o - 4 * 1.229 + 2 * U,
+    oh - 4 * 1.229 + 3 * U,
+    -4 * 1.229 + 4 * U,
+  ];
+}
+// Planar, semi-infinite, reversible Ox + ne ⇌ Red with equal diffusivities.
+// The Abel integral of dθ/dt gives the surface flux. Over each time bin
+// the Nernst boundary fraction is linearly interpolated and integrated exactly.
+function reversibleSweep(v, A, C, D, n, T, halfSteps = 400) {
+  const thermal = (R * T) / (electrons(n) * F),
+    span = 24 * thermal,
+    dt = span / (v * halfSteps);
+  const steps = halfSteps * 2,
+    theta = (E) => 1 / (1 + Math.exp(E / thermal)),
+    weights = Array.from(
+      { length: steps },
+      (_, i) => 2 / (Math.sqrt(i + 1) + Math.sqrt(i)),
+    );
+  let prev = theta(span / 2),
+    changes = [],
+    series = [[0, span / 2, 0]];
+  const scale = -n * F * A * C * 1e-3 * Math.sqrt(D / (Math.PI * dt));
+  for (let i = 1; i <= steps; i++) {
+    let E = span * (Math.abs(1 - i / halfSteps) - 0.5),
+      next = theta(E);
+    changes.push(next - prev);
+    prev = next;
+    let sum = 0;
+    for (let j = 0; j < i; j++) sum += changes[j] * weights[i - 1 - j];
+    series.push([i * dt, E, scale * sum]);
+  }
+  return series;
+}
+
+// Fluxes are nmol/(cm² s) and F converts mol of electrons to coulombs.
+function peroxideFlux(total, primaryPct, secondaryPct, lossPct, areaCm2) {
+  positive(total, "Oxygen flux");
+  positive(areaCm2, "Area");
+  for (const fraction of [primaryPct, secondaryPct, lossPct]) {
+    if (!(fraction >= 0 && fraction <= 100))
+      throw Error("Fractions must lie between 0 and 100%.");
+  }
+  const r2 = (total * primaryPct) / 100;
+  const r1 = total - r2;
+  const r3 = (r2 * secondaryPct) / 100;
+  const r4 = ((r2 - r3) * lossPct) / 100;
+  const escape = r2 - r3 - r4;
+  const factor = F * areaCm2 * 1e-6;
+  return {
+    disk: factor * (4 * r1 + 2 * r2 + 2 * r3),
+    ringEquivalent: factor * 2 * escape,
+    escape,
+    r1,
+    r2,
+    r3,
+    r4,
+  };
+}
+
+// [key, visible label, default, min, max] or [key, label, options].
+const num = (k, l, v, a, b) => [k, l, v, a, b],
+  opt = (k, l, ...values) => [k, l, values];
+const temp = num("T", "Temperature (K)", 298.15, 250, 375),
+  count = num("n", "Electrons transferred", 1, 1, 8),
+  area = num("A", "Area (cm²)", 0.196, 0.00001, 100),
+  conc = num("C", "Bulk concentration (mM)", 1.2, 0.00001, 1000),
+  diff = num("D", "Diffusivity (cm²/s)", 0.000019, 0.00000001, 0.001),
+  eta = num("eta", "Overpotential (V)", 0.1, -0.5, 0.5),
+  j0 = num("j0", "Exchange current (mA/cm²)", 0.01, 0.000001, 10),
+  alpha = num("a", "Anodic transfer coefficient", 0.5, 0.01, 0.99);
+const line = (lo, hi, fn, N = 65) =>
+  Array.from({ length: N }, (_, i) => {
+    let x = lo + ((hi - lo) * i) / (N - 1);
+    return [x, fn(x)];
+  });
+const model = (id, title, question, eq, scope, fields, calc) => ({
+  id,
+  title,
+  question,
+  eq,
+  scope,
+  fields,
+  calc,
+});
+const result = (label, value, unit, axes, points, note = "") => ({
+  label,
+  value,
+  unit,
+  axes,
+  points,
+  note,
+});
+const models = [
+  model(
+    "nernst",
+    "Nernst equilibrium",
+    "How far does a decade in activity shift a reversible potential?",
+    "E = E° − (RT/nF) ln Q",
+    "Use a dimensionless product/reactant activity quotient for the balanced reduction. Pure phases have unit activity.",
+    [
+      num("E", "Standard potential (V)", 0.4, -3, 3),
+      num("Q", "Activity quotient", 10, 1e-10, 1e10),
+      count,
+      temp,
+    ],
+    (p) =>
+      result(
+        "Equilibrium potential",
+        nernst(p.E, p.Q, p.n, p.T),
+        "V",
+        ["log₁₀ Q", "E (V)"],
+        line(-5, 5, (x) => nernst(p.E, 10 ** x, p.n, p.T)),
+      ),
+  ),
+  model(
+    "reference",
+    "Reference conversion",
+    "How does the same potential read on the RHE scale?",
+    "E(RHE) = E(ref) + Δref/SHE + ln(10) RT pH/F",
+    "Enter the offset measured at the selected temperature. SHE uses zero offset. Junction potentials and hydrogen pressure affect calibration.",
+    [
+      num("E", "Input potential (V)", 0, -3, 3),
+      num("off", "Reference offset vs SHE (V)", 0.21, -1, 1),
+      num("ph", "pH", 1, -2, 16),
+      temp,
+      opt("dir", "Conversion", "Reference → RHE", "RHE → reference"),
+    ],
+    (p) => {
+      let f = (x) =>
+        p.dir.startsWith("RHE")
+          ? p.E - ref(0, p.off, x, p.T)
+          : ref(p.E, p.off, x, p.T);
+      return result(
+        "Converted potential",
+        f(p.ph),
+        "V",
+        ["pH", "Potential (V)"],
+        line(-1, 15, f),
+      );
+    },
+  ),
+  model(
+    "kinetics",
+    "Butler–Volmer kinetics",
+    "Where does the reverse reaction matter?",
+    "j = j₀ [exp(αFη/RT) − exp(−(1−α)Fη/RT)]",
+    "One elementary electron, fixed surface activities, no concentration or ohmic losses. Positive current is oxidation.",
+    [
+      eta,
+      j0,
+      alpha,
+      temp,
+      opt(
+        "view",
+        "Plot",
+        "Net current",
+        "Anodic branch",
+        "Cathodic branch",
+        "Log magnitude",
+      ),
+    ],
+    (p) => {
+      let f = (x) => bv(x, p.j0, p.a, p.T),
+        k = F / (R * p.T);
+      let pts = line(-0.2, 0.2, (x) =>
+        p.view === "Anodic branch"
+          ? p.j0 * Math.exp(p.a * k * x)
+          : p.view === "Cathodic branch"
+            ? -p.j0 * Math.exp(-(1 - p.a) * k * x)
+            : p.view === "Log magnitude"
+              ? Math.log10(Math.abs(f(x)))
+              : f(x),
+      ).filter((v) => Number.isFinite(v[1]));
+      return result(
+        "Net current density",
+        f(p.eta),
+        "mA/cm²",
+        [
+          "η (V)",
+          p.view === "Log magnitude" ? "log₁₀ |j / (mA/cm²)|" : "j (mA/cm²)",
+        ],
+        pts,
+      );
+    },
+  ),
+  model(
+    "tafel",
+    "Tafel curvature",
+    "Why does a fitted slope depend on the current window?",
+    "ηmeas = RT ln(jkin/j₀)/(αF) + j RΩ",
+    "Anodic one-branch approximation. For a limiting density L, jkin = j/(1−j/L). Interpret only where jkin ≫ j₀. Area-specific resistance is used.",
+    [
+      j0,
+      alpha,
+      temp,
+      num("lim", "Limiting density (mA/cm²)", 10, 0.01, 100),
+      num("ru", "Area resistance (Ω cm²)", 5, 0, 500),
+    ],
+    (p) =>
+      result(
+        "Ideal asymptotic slope",
+        (1000 * Math.LN10 * R * p.T) / (p.a * F),
+        "mV/dec",
+        ["log₁₀ j / (mA/cm²)", "Measured η (V)"],
+        line(Math.log10(p.lim) - 3, Math.log10(0.98 * p.lim), (x) => {
+          let j = 10 ** x;
+          return (
+            ((R * p.T) / (p.a * F)) * Math.log(j / (1 - j / p.lim) / p.j0) +
+            (j * p.ru) / 1000
+          );
+        }),
+      ),
+  ),
+  model(
+    "screening",
+    "Diffuse-layer screening",
+    "How does salt concentration change a screening length?",
+    "λD = [εRT/(2F²I)]½",
+    "Dilute symmetric aqueous electrolyte. I in mol/m³ equals its numeric value in mM. Fixed relative permittivity 78.4. Exponential potential profile assumes weak potentials.",
+    [num("c", "Ionic strength (mM)", 1, 0.001, 50)],
+    (p) => {
+      let d = debye(p.c, 298.15);
+      return result(
+        "Debye length",
+        d,
+        "nm",
+        ["Distance (nm)", "Potential / surface potential"],
+        line(0, 40, (x) => Math.exp(-x / d)),
+      );
+    },
+  ),
+  model(
+    "cottrell",
+    "Cottrell transient",
+    "What happens when the diffusion layer grows?",
+    "|I| = nFAC √(D/πt)",
+    "Planar semi-infinite diffusion after a transport-limiting step. No charging, convection, migration or finite kinetics.",
+    [num("t", "Time (s)", 1, 0.001, 100), area, conc, diff, count],
+    (p) => {
+      let f = (t) => cottrell(t, p.A, p.C, p.D, p.n);
+      return result(
+        "Current magnitude",
+        f(p.t),
+        "mA",
+        ["Time (s)", "|I| (mA)"],
+        line(p.t / 20, p.t * 3, f),
+      );
+    },
+  ),
+  model(
+    "cv",
+    "Reversible CV peak scaling",
+    "How does scan rate change the peak current?",
+    "|iₚ| = 0.4463 nFAC √(nFDv/RT)",
+    "Analytical peak relation for a reversible soluble couple at a planar electrode. Equal diffusivities and sufficient switching excursion. This tool predicts peak metrics only.",
+    [
+      num("v", "Scan rate (V/s)", 0.1, 0.001, 10),
+      area,
+      conc,
+      diff,
+      count,
+      temp,
+    ],
+    (p) =>
+      result(
+        "Peak magnitude",
+        peak(p.v, p.A, p.C, p.D, p.n, p.T),
+        "mA",
+        ["Scan rate (V/s)", "|iₚ| (mA)"],
+        line(0.001, p.v * 2, (v) => peak(v, p.A, p.C, p.D, p.n, p.T)),
+        "Ideal separation ≈ " +
+          ((2218 * R * p.T) / (p.n * F)).toFixed(1) +
+          " mV.",
+      ),
+  ),
+  model(
+    "levich",
+    "Rotating disk transport",
+    "Can rotation distinguish a supply limit from kinetic control?",
+    "|jL| = 0.62 nFD⅔ ν⁻¹⁄⁶ C √ω",
+    "Smooth laminar disk, steady state, uniform reaction. Zero rpm means zero forced-convection term. A stationary electrode still supports diffusion.",
+    [
+      num("rpm", "Rotation (rpm)", 1600, 0, 6000),
+      num("n", "Electrons transferred", 4, 1, 8),
+      diff,
+      num("nu", "Kinematic viscosity (cm²/s)", 0.01, 0.001, 0.1),
+      conc,
+      area,
+      opt("view", "Horizontal axis", "rpm", "√ω"),
+    ],
+    (p) => {
+      let f = (r) => levich(r, p.n, p.D, p.nu, p.C),
+        j = f(p.rpm);
+      return result(
+        "Limiting density",
+        j,
+        "mA/cm²",
+        [p.view === "rpm" ? "Rotation (rpm)" : "√ω (rad/s)½", "|jL| (mA/cm²)"],
+        line(0, 3600, f).map(([x, y]) => [
+          p.view === "rpm" ? x : Math.sqrt((x * Math.PI) / 30),
+          y,
+        ]),
+        "Disk magnitude " +
+          (j * p.A).toPrecision(4) +
+          " mA." +
+          (j
+            ? " Effective diffusion thickness " +
+              (((p.n * F * p.D * p.C * 0.001) / j) * 1e4).toPrecision(3) +
+              " µm."
+            : ""),
+      );
+    },
+  ),
+  model(
+    "rrde",
+    "Ring–disk selectivity",
+    "What fraction of oxygen leaves the disk as peroxide?",
+    "n = 4D/(D + R/N)    ·    peroxide % = 200(R/N)/(D + R/N)",
+    "Background-corrected currents. Use the actual normalization area for each density. Quantitative ring oxidation, calibrated collection and only water/peroxide products are assumed.",
+    [
+      opt(
+        "mode",
+        "Input mode",
+        "Currents",
+        "Independent densities",
+        "Disk density + ring current",
+      ),
+      num("disk", "Signed disk signal", -1, -1e6, 1e6),
+      opt("du", "Disk unit (per cm² in density mode)", "mA", "µA", "A"),
+      num("ad", "Disk normalization area (cm²)", 0.196, 0.00001, 100),
+      num("ring", "Signed ring signal", 0.125, -1e6, 1e6),
+      opt("ru", "Ring unit (per cm² in density mode)", "mA", "µA", "A"),
+      num("ar", "Ring normalization area (cm²)", 0.11, 0.00001, 100),
+      num("N", "Collection efficiency", 0.25, 0.00001, 100),
+      opt("nuN", "Collection units", "Fraction", "Percent"),
+    ],
+    (p) => {
+      let [d, r, N] = rrInputs(p),
+        v = rrde(d, r, N);
+      return result(
+        "Apparent electron number",
+        v.n,
+        "e⁻/O₂",
+        ["Collection fraction N", "Apparent n"],
+        line(
+          Math.max(0.000001, N * 0.8),
+          Math.min(1, N * 1.2),
+          (x) => rrde(d, r, x).n,
+        ),
+        "Apparent peroxide " +
+          v.yield.toFixed(2) +
+          "%. Reconstructed disk " +
+          d.toPrecision(4) +
+          " mA, ring " +
+          r.toPrecision(4) +
+          " mA." +
+          (v.n < 2
+            ? " Outside two-product bounds. Check areas, backgrounds, N and interfering ring reactions."
+            : ""),
+      );
+    },
+  ),
+  model(
+    "eis",
+    "Impedance spectra",
+    "Where does the interfacial relaxation appear?",
+    "Z = Rₛ + Rct/(1 + iωRctCdl)",
+    "Ideal, linear time-invariant lumped elements. Frequency increases through the data rows. Equivalent circuit agreement alone cannot establish a mechanism.",
+    [
+      opt("kind", "Circuit", "Rs + (R ∥ C)", "R ∥ C", "R", "C"),
+      num("rs", "Series resistance (Ω)", 10, 0, 10000),
+      num("r", "Resistance (Ω)", 100, 0.01, 1e6),
+      num("c", "Capacitance (µF)", 10, 0.01, 1e6),
+      num("f", "Probe frequency (Hz)", 100, 0.001, 1e6),
+      opt("view", "Representation", "Nyquist", "Bode magnitude", "Bode phase"),
+    ],
+    (p) => {
+      let z = (f) => impedance(f, p.rs, p.r, p.c, p.kind),
+        pts = line(-2, 6, (x) => x).map(([x]) => {
+          let [a, b] = z(10 ** x);
+          return p.view === "Nyquist"
+            ? [a, -b]
+            : [
+                x,
+                p.view === "Bode phase"
+                  ? (Math.atan2(b, a) * 180) / Math.PI
+                  : Math.hypot(a, b),
+              ];
+        });
+      return result(
+        "Impedance magnitude at probe",
+        Math.hypot(...z(p.f)),
+        "Ω",
+        p.view === "Nyquist"
+          ? ["Re Z (Ω)", "−Im Z (Ω)"]
+          : ["log₁₀ f / Hz", p.view === "Bode phase" ? "Phase (°)" : "|Z| (Ω)"],
+        pts,
+      );
+    },
+  ),
+  model(
+    "ir",
+    "Signed iR correction",
+    "Which direction does a cathodic trace move?",
+    "Eint = Ereported − I Ru (1 − prior/100)",
+    "Positive current is anodic. Prior is the percent already removed from the reported potential. Assumes a known constant Ru; dynamic feedback artifacts persist.",
+    [
+      num("E", "Reported E (V)", 0.8, -3, 3),
+      num("I", "Signed current (mA)", -10, -500, 500),
+      num("ru", "Uncompensated resistance (Ω)", 10, 0, 1000),
+      num("prior", "Already corrected (%)", 0, 0, 150),
+    ],
+    (p) =>
+      result(
+        "Interfacial potential",
+        ir(p.E, p.I, p.ru, p.prior),
+        "V",
+        ["Prior correction (%)", "Eint (V)"],
+        line(0, 150, (x) => ir(p.E, p.I, p.ru, x)),
+      ),
+  ),
+  model(
+    "faraday",
+    "Faradaic deposition",
+    "How much metal can the passed charge account for?",
+    "m = ε |I| t M/(nF)",
+    "Constant deposition current and specified product current efficiency. Competing hydrogen evolution decreases metal yield.",
+    [
+      num("I", "Current magnitude (mA)", 10, 0, 1e5),
+      num("t", "Duration (s)", 100, 1, 1e6),
+      num("M", "Molar mass (g/mol)", 63.546, 1, 300),
+      num("n", "Electrons per atom", 2, 1, 8),
+      num("eff", "Current efficiency (%)", 90, 0, 100),
+    ],
+    (p) => {
+      let f = (t) => mass((p.I * t) / 1000, p.M, p.n, p.eff) * 1000;
+      return result(
+        "Predicted product mass",
+        f(p.t),
+        "mg",
+        ["Time (s)", "Mass (mg)"],
+        line(0, 2 * p.t, f),
+        "Passed charge " + ((p.t * p.I) / 1000).toPrecision(4) + " C.",
+      );
+    },
+  ),
+  model(
+    "ecsa",
+    "Electrochemical surface area",
+    "Which area does a surface charge measure?",
+    "AECSA = Qsurface / qref",
+    "Illustrative charge density only. Establish a material-, electrolyte- and protocol-specific conversion and subtract background before integration.",
+    [
+      num("q", "Surface charge (mC)", 0.42, 0, 500),
+      num("factor", "Reference density (mC/cm²)", 0.42, 0.001, 10),
+      area,
+    ],
+    (p) =>
+      result(
+        "Accessible area",
+        ecsa(p.q, p.factor),
+        "cm²",
+        ["Surface charge (mC)", "Area (cm²)"],
+        line(0, Math.max(1, p.q * 2), (x) => ecsa(x, p.factor)),
+        "Roughness factor " + (ecsa(p.q, p.factor) / p.A).toPrecision(4) + ".",
+      ),
+  ),
+  model(
+    "che",
+    "ORR free energies",
+    "Which proton–electron transfer becomes uphill first?",
+    "G₀ = 0; G₄ = −4 × 1.229 + 4U (eV)",
+    "Standard-state associative 4e reduction at 298 K. Adsorbate formation references: OH* from H₂O − ½H₂, O* from H₂O − H₂, OOH* from 2H₂O − 1½H₂, each on a bare site. Illustrative energies, no barriers.",
+    [
+      num("oh", "ΔG OH* (eV)", 1, -2, 4),
+      num("o", "ΔG O* (eV)", 2, -2, 6),
+      num("ooh", "ΔG OOH* (eV)", 4.2, 0, 7),
+      num("U", "Potential vs RHE (V)", 0.8, -0.5, 2),
+    ],
+    (p) => {
+      let g = che(p.oh, p.o, p.ooh, p.U);
+      return result(
+        "Largest step ΔG",
+        Math.max(...g.slice(1).map((v, i) => v - g[i])),
+        "eV",
+        ["Step: O₂ → OOH* → O* → OH* → H₂O", "Relative G (eV)"],
+        g.map((v, i) => [i, v]),
+        "U shifts each one-electron reduction step by +U eV.",
+      );
+    },
+  ),
+];
+const cvModel = models.find((m) => m.id === "cv");
+cvModel.title = "Reversible cyclic voltammetry";
+cvModel.fields.push(
+  opt(
+    "view",
+    "Representation",
+    "Cyclic voltammogram",
+    "Potential waveform",
+    "Peak scaling",
+  ),
+);
+const peakModel = cvModel.calc;
+cvModel.scope =
+  "Reversible planar semi-infinite diffusion with equal D, initially equilibrated at +12 RT/nF relative to E½. One triangular sweep to −12 RT/nF and back. The Abel convolution integrates the Nernst surface boundary. Capacitive current, resistance and kinetic delays are omitted.";
+cvModel.calc = (p) => {
+  let base = peakModel(p);
+  if (p.view === "Peak scaling") return base;
+  let series = reversibleSweep(p.v, p.A, p.C, p.D, p.n, p.T);
+  return {
+    ...base,
+    axes:
+      p.view === "Potential waveform"
+        ? ["Time (s)", "E − E½ (V)"]
+        : ["E − E½ (V)", "Current (mA)"],
+    points: series.map(([t, e, i]) =>
+      p.view === "Potential waveform" ? [t, e] : [e, i],
+    ),
+    note:
+      base.note +
+      " Negative current is reduction; the return branch retains the forward diffusion history.",
+  };
+};
+const refModel = models.find((m) => m.id === "reference");
+const offsets = {
+  SHE: 0,
+  "Ag/AgCl · 3 M KCl": 0.21,
+  "Ag/AgCl · saturated KCl": 0.197,
+  "SCE · saturated KCl": 0.24,
+};
+refModel.fields.unshift(
+  opt(
+    "refkind",
+    "Reference electrode",
+    "Measured offset",
+    ...Object.keys(offsets),
+  ),
+);
+const customRef = refModel.calc;
+refModel.calc = (p) => {
+  let manual = p.refkind === "Measured offset";
+  if (!manual && p.refkind !== "SHE" && Math.abs(p.T - 298.15) > 0.001)
+    throw Error(
+      "Tabulated reference offsets apply at 298.15 K. Select Measured offset for other temperatures.",
+    );
+  let r = customRef({ ...p, off: manual ? p.off : offsets[p.refkind] });
+  r.note =
+    "Offset used: " +
+    (manual ? p.off : offsets[p.refkind]) +
+    " V vs SHE. Nominal values exclude the liquid-junction contribution.";
+  return r;
+};
+models.push(
+  model(
+    "peroxide-flux",
+    "Peroxide production and escape",
+    "Can secondary reduction hide a two-electron primary pathway?",
+    "D/F A = 4r₁ + 2r₂ + 2r₃   ·   Jescape = r₂ − r₃ − r₄",
+    "Steady primary oxygen flux. A chosen fraction of primary peroxide is reduced further; chemical loss removes a fraction of what remains. Regenerated oxygen leaves the model without recycling. Collection is quantitative after correcting for N.",
+    [
+      num("total", "Primary O₂ flux (nmol/cm²/s)", 10, 0.001, 1000),
+      num("primary", "Primary O₂ entering 2e route (%)", 100, 0, 100),
+      num("secondary", "Primary peroxide reduced further (%)", 50, 0, 100),
+      num("loss", "Chemical loss of remaining peroxide (%)", 0, 0, 100),
+      area,
+    ],
+    (p) => {
+      let predict = (x) => peroxideFlux(p.total, p.primary, x, p.loss, p.A);
+      let obs = (x) => {
+        let f = predict(x);
+        return rrde(-f.disk, f.ringEquivalent, 1);
+      };
+      let f = predict(p.secondary),
+        o = obs(p.secondary);
+      return result(
+        "Escaping peroxide flux",
+        f.escape,
+        "nmol/cm²/s",
+        ["Secondary HPRR fraction (%)", "Apparent peroxide (%)"],
+        line(0, 100, (x) => obs(x).yield),
+        "Disk magnitude " +
+          f.disk.toPrecision(4) +
+          " mA. Conventional RRDE inference: n = " +
+          o.n.toFixed(3) +
+          ", peroxide " +
+          o.yield.toFixed(2) +
+          "%. With chemical loss, inferred yield can differ from actual escape per incoming O₂.",
+      );
+    },
+  ),
+);
+
+const chapters = [
+  "Fundamentals",
+  "Thermodynamics",
+  "The electrified interface",
+  "Electrode kinetics",
+  "Mass transport",
+  "Measurement techniques",
+  "Experimental design",
+  "Electrode materials",
+  "Electrocatalysis",
+  "Characterization",
+  "Corrosion & deposition",
+  "Energy storage",
+  "Electroanalysis",
+  "Scientific validation",
+];
+// Each record describes an objective, physical model, example, experimental test,
+// interpretive limit and an explained knowledge check.
+function topic(
+  id,
+  ch,
+  title,
+  summary,
+  body,
+  example,
+  control,
+  limit,
+  question,
+  answer,
+  tool,
+  related,
+) {
+  return {
+    id,
+    ch,
+    title,
+    summary,
+    body,
+    example,
+    control,
+    limit,
+    question,
+    answer,
+    tool,
+    related: related.split(" "),
+  };
+}
+const topics = [
+  topic(
+    "electron-balance",
+    1,
+    "From electrons to charge",
+    "Translate a half-reaction into an amount of chemical change.",
+    "Balance atoms first, then charge with electrons. For Cu²⁺ + 2e⁻ → Cu, each mole deposited requires two moles of electrons. The cathode is the site of reduction in both galvanic and electrolytic cells. A potentiostat usually reports reduction as negative current.",
+    "A constant −10 mA for 100 s passes −1 C. At unit current efficiency this deposits 1/(2F) mol of copper, or 0.329 mg.",
+    "Integrate signed current over time. Record a blank and measure product mass independently before assigning all charge to deposition.",
+    "Double-layer charging and competing reactions draw charge without forming the target product.",
+    "Would doubling time always double deposited mass?",
+    "Only if current and product efficiency remain constant. Depletion can redistribute current among products.",
+    "faraday",
+    "cell potential deposition",
+  ),
+  topic(
+    "cell",
+    1,
+    "Inside a three-electrode cell",
+    "Follow the voltage-sensing and current-carrying paths.",
+    "The instrument controls working-electrode potential against a reference electrode. Current passes between working and counter electrodes. A stable, high-impedance reference connection makes the potential meaningful even when the counter polarizes.",
+    "At −5 mA through 20 Ω of uncompensated solution, the measured working potential lies 100 mV below its interfacial value.",
+    "Check reference stability against a second reference before and after the experiment. Keep the reference tip close enough to limit resistance while preserving disk flow.",
+    "Counter products can travel to the working electrode. A divided counter compartment changes transport and may increase total cell resistance.",
+    "Can a stable measured cell voltage establish a stable working-electrode potential in a two-electrode cell?",
+    "No. The counter potential and electrolyte voltage loss can both change.",
+    "ir",
+    "reference-scale ohmic",
+  ),
+  topic(
+    "potential",
+    2,
+    "Equilibrium and activity",
+    "Predict a reversible potential from a balanced reduction.",
+    "At equilibrium electrochemical potentials balance. For Ox + ne⁻ ⇌ Red, Q = aRed/aOx and E = E° − RT ln Q/(nF). Activities are dimensionless relative to standard states. A formal potential can absorb medium-dependent terms at fixed composition.",
+    "At 298.15 K, increasing Q from 1 to 10 shifts a one-electron potential by −59.16 mV. A two-electron reaction with the same change in Q shifts by half as much.",
+    "Measure equilibrated potentials at controlled ionic strength and temperature. Change the ratio of oxidized to reduced species and test the predicted logarithmic slope.",
+    "At open circuit, multiple opposing reaction currents can balance. The measured OCP then need not equal any single Nernst potential.",
+    "If both activities double, what changes for Ox + e⁻ ⇌ Red?",
+    "Their ratio remains constant, so the ideal equilibrium potential stays fixed.",
+    "nernst",
+    "reference-scale mixed-potential",
+  ),
+  topic(
+    "reference-scale",
+    2,
+    "Reference electrodes and the RHE scale",
+    "Put potentials from different cells on a common scale.",
+    "A potential difference requires two electrodes. Add the reference potential versus SHE to the measured potential, then add ln(10)RT pH/F for the unit-pressure RHE convention. A filling solution, temperature and junction belong with every reference label.",
+    "With a measured +0.210 V offset at 25 °C and pH 1, 0 V vs that reference becomes +0.2692 V vs RHE. This offset is illustrative.",
+    "Determine the reference offset in the intended electrolyte, recording temperature, gas pressure and the calibration method. Repeat after long runs.",
+    "Reference drift shifts potential features together. A liquid-junction contribution can change when electrolyte composition changes.",
+    "Can the default offset be reused for every Ag/AgCl electrode?",
+    "No. Chloride activity and temperature affect the reference potential, and the junction introduces an additional offset.",
+    "reference",
+    "potential ohmic",
+  ),
+  topic(
+    "interface",
+    3,
+    "Charge at an electrified interface",
+    "Separate electrostatic screening from surface chemistry.",
+    "An electrode charge polarizes solvent and redistributes ions. In a dilute 1:1 electrolyte the linear screening length scales as I⁻½. A compact layer and a diffuse layer can share the potential drop. Differential capacitance describes a local slope dQ/dE.",
+    "At 298 K in water with εr near 78, increasing ionic strength from 1 to 10 mM shortens the ideal Debye length from about 9.6 to 3.0 nm.",
+    "In a feature-free window compare charging current versus scan rate. For an ideal capacitor I = C v; use both scan directions to look for hysteresis.",
+    "Specific adsorption, pores and pseudocapacitive redox can mimic a large double-layer capacitance. A universal area conversion is unjustified.",
+    "Does a tenfold increase in salt shorten the ideal screening length tenfold?",
+    "It shortens it by √10 because the inverse screening length scales with the square root of ionic strength.",
+    "screening",
+    "area cv-method",
+  ),
+  topic(
+    "exchange",
+    4,
+    "Exchange current and overpotential",
+    "Connect forward and reverse charge transfer to a measured current.",
+    "At equilibrium the two partial current densities cancel. Overpotential η = Eint − Eeq changes their activation free energies. For a single elementary electron transfer the Butler–Volmer model uses complementary anodic and cathodic coefficients.",
+    "For α = 0.5, changing η from +50 to −50 mV reverses the sign and preserves the magnitude. Doubling j₀ doubles both partial currents at any fixed η.",
+    "Use signed, iR-corrected data at controlled surface concentration. Check whether a single j₀ describes both branches.",
+    "Coverage, transport and a change of active state can all invalidate an elementary fit even if a narrow potential region looks linear.",
+    "Does zero net current mean electron transfer has stopped?",
+    "At dynamic equilibrium the two partial currents are equal and opposite.",
+    "kinetics",
+    "potential tafel-method",
+  ),
+  topic(
+    "tafel-method",
+    4,
+    "Reading a Tafel slope",
+    "Identify a current window that can support kinetic interpretation.",
+    "A Tafel line emerges when one branch dominates an activation-controlled reaction. For an ideal anodic one-electron branch, slope dη/dlog₁₀j = 2.303RT/(αF). An uncorrected IR loss adds current-dependent curvature.",
+    "At 298.15 K and α = 0.5 the asymptote is about 118 mV/decade. Near a transport plateau, increasing potential buys progressively less current.",
+    "Inspect local slopes versus current, repeat at several rotations, and vary the fit window. Use steady values after charging transients decay.",
+    "A slope can reflect coverage, reaction order, uncompensated resistance or transport. A single fitted value seldom identifies a unique elementary step.",
+    "Why can a high-current fit give a steeper slope?",
+    "Transport limitation or a growing ohmic drop increases the voltage increment needed for each decade.",
+    "tafel",
+    "exchange rotation ohmic",
+  ),
+  topic(
+    "diffusion",
+    5,
+    "Diffusion after a potential step",
+    "Relate the spreading concentration profile to current decay.",
+    "For a planar absorbing boundary, material is depleted near the surface and supplied by diffusion from the bulk. The diffusion distance grows as √Dt and the concentration gradient falls as t⁻½. The Cottrell current integrates to a finite charge despite its ideal early-time singularity.",
+    "A 100 µA diffusion current at 1 s becomes 50 µA at 4 s under the same boundary conditions. Multiplying current by √t gives a constant in that interval.",
+    "Plot I√t against t after a sufficiently large potential step. Inspect the early charging transient and late convection separately.",
+    "At microelectrodes radial supply matters. Individual nanoparticle fields may overlap, so a supported film need not behave as independent spheres.",
+    "Why exclude the first sampled point from an automatic fit?",
+    "Bandwidth, charging and finite kinetics can dominate immediately after a step.",
+    "cottrell",
+    "rotation cv-method",
+  ),
+  topic(
+    "rotation",
+    5,
+    "Levich transport at a rotating disk",
+    "Calculate a hydrodynamic limiting current and test its assumptions.",
+    "Rotation draws liquid toward the disk and ejects it radially. The steady diffusion-layer thickness decreases as ω⁻½. Convert rpm to angular speed with ω = 2π rpm/60 before using the Levich coefficient.",
+    "For n = 4, D = 1.9 × 10⁻⁵ cm²/s, ν = 0.01 cm²/s and C = 1.2 mM, 1600 rpm gives about 5.7 mA/cm². At 400 rpm expect half that magnitude.",
+    "Plot plateau magnitudes against √ω. Inspect the intercept, disk wetting, film integrity and background. Keep bulk composition, gas saturation and temperature constant.",
+    "For a single applicable kinetic branch 1/|j| = 1/|jk| + 1/|jL|. Inferring jk near jL amplifies small errors. Porous layers introduce additional transport resistances.",
+    "Does extrapolating the Levich term to zero rpm predict zero experimental current?",
+    "No. Transient or natural-convection transport can supply a stationary electrode.",
+    "levich",
+    "diffusion collection",
+  ),
+  topic(
+    "collection",
+    5,
+    "How a ring collects disk products",
+    "Distinguish hydrodynamic collection from detector response.",
+    "Flow transports a fraction N of a stable disk-generated species to the concentric ring. A bipotentiostat controls both working potentials against a common reference. Correct a calibration current ratio for electron stoichiometry when disk and ring reactions transfer different numbers.",
+    "For a reversible one-electron generator–collector couple, a 1.00 mA disk plateau and 0.25 mA opposite ring plateau give N = 0.25 after background subtraction.",
+    "Calibrate N with a suitable reversible probe, then independently map the peroxide oxidation response in the actual electrolyte. Check multiple rotation rates and repeat after cleaning.",
+    "N describes transport geometry. Slow ring chemistry, decomposition and adsorption can reduce observed recovery. Disk-to-ring transit delays distort a continuously swept disk trace.",
+    "Would increasing the ring potential always recover the missing peroxide?",
+    "Only if detector kinetics explain the loss and a clean plateau is accessible. Chemical consumption upstream cannot be reversed at the ring.",
+    "rrde",
+    "orr-balance rotation peroxide",
+  ),
+  topic(
+    "cv-method",
+    6,
+    "Interpreting cyclic voltammetry",
+    "Use scan rate to distinguish diffusion from surface storage.",
+    "A triangular potential waveform drives a redox couple forward and back. A reversible dissolved couple can peak as its near-surface inventory is depleted. At a planar electrode the ideal peak scales as √v; ideal surface-confined charge gives peak current proportional to v.",
+    "Increasing v from 25 to 100 mV/s doubles an ideal diffusion peak. For n = 1 at 298 K the ideal reversible peak separation is about 57 mV in the limiting analytical model.",
+    "Record a scan-rate series with fixed switching potentials. Plot forward peak magnitude versus √v, inspect the reverse peak and check reference stability and Ru.",
+    "Peak separation and peak ratios also respond to iR, switching limits, adsorption and follow-up chemistry. The waveform model assumes reversible surface equilibrium and equal diffusivities.",
+    "Can a missing reverse peak alone prove slow electron transfer?",
+    "A chemical reaction can consume the product before the reverse sweep. Vary rate and switching time.",
+    "cv",
+    "diffusion ohmic",
+  ),
+  topic(
+    "impedance",
+    6,
+    "Reading impedance spectra",
+    "Connect a relaxation time to Nyquist and Bode features.",
+    "Apply a small sinusoidal perturbation around a defined DC state. With exp(iωt), a capacitor has negative imaginary impedance. An ideal parallel Rct and Cdl relax with τ = RctCdl. A series resistance translates the Nyquist arc along the real axis.",
+    "For Rs = 10 Ω, Rct = 100 Ω and Cdl = 10 µF, the ideal arc intercepts are 10 and 110 Ω. Its maximum −Im Z is 50 Ω near 159 Hz.",
+    "Check two small perturbation amplitudes, repeat the spectrum, monitor DC drift and inspect frequency-ordered residuals before assigning a circuit.",
+    "A depressed arc can arise from distributed time constants. An inductive loop can reflect leads or a relaxing adsorbate. A fit alone cannot distinguish them.",
+    "Does increasing Rs change the ideal arc diameter?",
+    "It translates both intercepts by the same amount. Rct still sets their separation.",
+    "eis",
+    "interface ohmic",
+  ),
+  topic(
+    "ohmic",
+    7,
+    "Uncompensated resistance",
+    "Recover the interfacial potential using signed current.",
+    "Solution between the working surface and reference sensing point contributes an ohmic drop. Under the anodic-positive convention Eint = Emeas − IRu. If the reported potential was already partly corrected, remove only the residual drop.",
+    "At Emeas = 0.800 V, I = −10 mA and Ru = 10 Ω, Eint = 0.900 V. If half of the drop was already removed from a reported 0.800 V, the remaining correction is +0.050 V.",
+    "Estimate Ru by a suitable high-frequency intercept or current interrupt. Record compensation settings, current range and whether the exported potential column includes correction.",
+    "Positive feedback can oscillate. A pointwise correction changes potential coordinates but cannot restore a waveform distorted during acquisition.",
+    "What happens if current density is multiplied directly by resistance in Ω?",
+    "The result carries a residual inverse-area unit. Reconstruct total current or use a consistent area-specific resistance.",
+    "ir",
+    "cell impedance",
+  ),
+  topic(
+    "area",
+    8,
+    "ECSA and normalization",
+    "Choose an area that answers the experimental question.",
+    "Integrating a distinguishable surface process gives Qsurface. Divide by the justified charge per unit accessible area. Geometric density describes electrode footprint, mass activity describes catalyst utilization and specific activity uses a probe-defined accessible area.",
+    "A background-corrected 0.420 mC divided by an illustrative 0.420 mC/cm² gives 1.00 cm². On a 0.196 cm² disk the roughness factor is 5.10.",
+    "Calculate Q = ∫ I dE/v on one monotonic branch with a consistent baseline. Compare independent probes and report integration limits and catalyst loading.",
+    "For nonporous accessible spheres 6V/A is an area-weighted equivalent diameter. Inaccessible contacts or changing probe coverage alter the estimate independently of TEM size.",
+    "Should ring and disk currents each be divided by their own ECSA before the RRDE ratio?",
+    "Use total currents. If starting with densities, reconstruct each total using its original denominator.",
+    "ecsa",
+    "orr-balance spectroscopy",
+  ),
+  topic(
+    "orr-chemistry",
+    9,
+    "Oxygen reduction pathways",
+    "Track oxygen, protons and electrons through competing ORR branches.",
+    "In acid: O₂ + 4H⁺ + 4e⁻ → 2H₂O; O₂ + 2H⁺ + 2e⁻ → H₂O₂; H₂O₂ + 2H⁺ + 2e⁻ → 2H₂O. At 298 K, unit activities and standard gas fugacity, representative standard reduction potentials are 1.229, 0.695 and 1.763 V vs SHE. The last two combine by electron-weighted free energy.",
+    "In alkaline solution: O₂ + 2H₂O + 4e⁻ → 4OH⁻; O₂ + H₂O + 2e⁻ → HO₂⁻ + OH⁻; HO₂⁻ + H₂O + 2e⁻ → 3OH⁻. Their corresponding standard potentials are approximately 0.401, −0.065 and 0.867 V vs SHE. Peroxide acid–base speciation changes with pH.",
+    "An associative route retains the O–O bond into OOH*. Bond cleavage can feed O* and OH*, while peroxide release competes. A dissociative route cleaves O₂ before hydrogenation. Compare ring data with substrate controls and potential-dependent spectroscopy.",
+    "Pt, Pd and Pt alloys differ in adsorption and surface oxidation. Au and Ag respond strongly to electrolyte and surface structure. In M–N–C catalysts, functionalized carbons and oxides, site populations, supports and film residence times all influence observed selectivity. No material label fixes an electron number.",
+    "Can n close to four distinguish direct four-electron reduction from two consecutive two-electron reactions?",
+    "Both consume four electrons per oxygen if peroxide is reduced before escape. Detect or perturb the intermediate independently.",
+    "che",
+    "orr-balance peroxide pd-case",
+  ),
+  topic(
+    "orr-balance",
+    9,
+    "From disk and ring currents to selectivity",
+    "Reconstruct the physical currents before computing peroxide yield.",
+    "Let D be the magnitude of the background-corrected cathodic disk current and R the positive peroxide oxidation current. R/N reconstructs the two-electron current equivalent of escaping peroxide. With water and peroxide as the only products, n = 4D/(D+R/N) and peroxide % = 200(R/N)/(D+R/N).",
+    "Disk −3 mA/cm² × 0.196 cm² gives −0.588 mA. Ring +1 mA/cm² × 0.110 cm² gives +0.110 mA. With N = 0.25 this gives n = 2.288 and 85.60% peroxide. Substituting the two densities directly gives 1.714 and 114.29%, an artifact.",
+    "Verify each channel unit, sign, geometric area, baseline and time alignment. Normalization by the very same area cancels. Record an independent blank uncertainty before interpreting a near-zero denominator.",
+    "An overestimated ring current or underestimated disk magnitude pushes n down. Incomplete oxidation or an overestimated N pushes n up. Hydrogen evolution plus quantitative ring hydrogen oxidation alone can give R = ND and hence apparent n = 2 without ORR.",
+    "Is 114% peroxide a value to round to 100%?",
+    "Preserve the raw result. It exposes a failure of input handling, detection specificity or the assumed two-product balance.",
+    "rrde",
+    "collection peroxide pd-case",
+  ),
+  topic(
+    "peroxide",
+    9,
+    "Peroxide escape, reduction and disproportionation",
+    "Separate a surface branching event from the product that reaches the ring.",
+    "A peroxide molecule produced on one site may leave the film, reduce further on another site, or decompose. In acid, 2H₂O₂ → 2H₂O + O₂ consumes peroxide without disk charge. Regenerated oxygen can re-enter ORR.",
+    "Suppose 100 O₂ molecules each take two electrons. If 50 peroxide molecules then take two further electrons, 300 electrons are consumed and 50 peroxide molecules escape: apparent n = 3 and peroxide yield = 50%.",
+    "Compare peroxide reduction (HPRR) in initially deoxygenated solution with an independently assayed open-circuit peroxide loss. Include electrolyte-only, bare support and catalyst controls. Change residence time through loading and rotation.",
+    "An HPRR response establishes capacity under the test conditions. Oxidation state, local concentration and regenerated oxygen may differ during ORR. Simple subtraction of Ar background from O₂ current can fail when surface coverage changes.",
+    "Does a declining peroxide concentration at open circuit prove electrochemical reduction?",
+    "Chemical disproportionation also consumes peroxide. Measure oxygen or coproducts and compare matched blanks.",
+    "peroxide-flux",
+    "orr-chemistry pd-case",
+  ),
+  topic(
+    "pd-case",
+    9,
+    "Why does a Pd disk appear to give two electrons?",
+    "Investigate a fictional low-loading Pd-on-glassy-carbon experiment.",
+    "A synthetic disk gives −1.00 mA while its ring gives +0.25 mA at N = 0.25. Arithmetic gives n = 2. The ratio alone cannot distinguish peroxide from exposed carbon, sparse Pd sites, hydrogen oxidation at the ring or a channel error. Begin with units and an independent peroxide assay.",
+    "Branch 1: a bare GC disk reproduces the signal → quantify exposed support and change coverage. Branch 2: increasing Pd loading lowers escaped peroxide → compare film morphology and HPRR; secondary reduction is plausible. Branch 3: large ring signal persists without O₂ → investigate H₂ oxidation and ring background. Several branches can coexist.",
+    "Match Ar CV history, O₂ polarization, calibrated RRDE, HPRR, open-circuit consumption, loading and rotation series. Image deposit distribution and assess electrical contact. Compare fresh electrolyte, chloride-free handling and reference isolation. Repeat on independently prepared disks.",
+    "Surface-adsorbed H, subsurface H and bulk PdHₓ are different states. Size, history and electrolyte shift their windows; oxide reduction also changes the surface. Correlate operando state signatures with the same potential window. Ex situ spectra and ECSA changes alone cannot identify the active phase.",
+    "If chloride suppresses peroxide oxidation at the ring, can that alone explain an unusually low n?",
+    "Suppression lowers R and raises calculated n. Test for separate effects of chloride on disk chemistry as well as ring sensitivity.",
+    "rrde",
+    "orr-balance peroxide spectroscopy",
+  ),
+  topic(
+    "spectroscopy",
+    10,
+    "Linking spectra to working-state chemistry",
+    "Test what a potential-dependent band actually identifies.",
+    "In situ probes observe a sample in its environment. Operando interpretation couples a working-state measurement to functional data. In difference IR spectra a feature may reflect coverage, frequency shift, orientation or a change in the reference spectrum.",
+    "An opposite-sign pair straddling a former band maximum can arise from one band shifting with electric field. Counting the two lobes as two intermediates would overstate the evidence.",
+    "Repeat a potential sequence in both directions. Compare isotope shifts, electrolyte blanks, gas substitution and simultaneous current. Report time resolution and the spectrum used as reference.",
+    "Post-transfer XPS may see a relaxed or reoxidized surface. A spectator can track current through a common potential dependence. Product analysis and perturbation add independent constraints.",
+    "Does an isotope shift establish that a species controls the rate?",
+    "It supports an assignment involving the substituted atom; determining kinetic relevance requires separate evidence.",
+    "",
+    "pd-case validation",
+  ),
+  topic(
+    "mixed-potential",
+    11,
+    "Mixed potentials and corrosion",
+    "Explain why metal can dissolve at zero external current.",
+    "At a freely corroding surface the anodic dissolution current balances cathodic reduction. External current is zero at the mixed potential even when both partial currents are substantial. A change in oxygen supply can shift the crossing without changing the metal equilibrium potential.",
+    "At 1 cm², +20 µA dissolution and −20 µA oxygen reduction sum to zero. If all dissolution produces M²⁺, the metal loss is 20 × 10⁻⁶/(2F) mol/s.",
+    "Compare OCP and dissolved metal under two oxygen concentrations. Polarize only within a justified linear region for polarization resistance and check stationarity.",
+    "Inferring corrosion current from polarization resistance requires appropriate anodic and cathodic slopes. Passivation, localized attack and transport limitation complicate extrapolation.",
+    "Can equal OCPs establish equal corrosion rates?",
+    "Different partial current curves can cross at the same potential with different current magnitudes.",
+    "faraday",
+    "potential deposition",
+  ),
+  topic(
+    "deposition",
+    11,
+    "Deposition yield and competing charge",
+    "Compare the Faraday prediction with a mass measurement.",
+    "Each metal ion requires a known electron count to reach the deposited state. Current efficiency is the fraction of total charge assigned to that reaction. The mass balance depends on the product oxidation state and the molar mass.",
+    "Passing 1 C to reduce Cu²⁺ gives a theoretical 0.329 mg Cu. Measuring 0.263 mg corresponds to about 80% efficiency if all deposited mass is pure copper.",
+    "Integrate current during the step, rinse consistently, and verify composition and net mass. Measure dissolved material if deposit detachment is plausible.",
+    "Nucleation and growing surface area redistribute current. Water uptake or retained electrolyte can make a gravimetric yield exceed the theoretical dry-metal mass.",
+    "Would a larger geometric area change ideal mass at fixed total charge?",
+    "Faraday’s law predicts the same mass at fixed efficiency. Local current density and actual efficiency can change.",
+    "faraday",
+    "electron-balance area",
+  ),
+  topic(
+    "capacity",
+    12,
+    "Capacity, energy and reporting boundaries",
+    "Distinguish stored charge from delivered energy.",
+    "Discharge capacity is the integral of current magnitude over time. Delivered energy weights that charge by instantaneous terminal voltage. Declare the active-material, electrode or complete-device denominator before comparing specific values.",
+    "A 100 mA discharge lasting 2 h delivers 200 mAh. At a charge-weighted mean 3.6 V this is 0.72 Wh. For a nominal 200 mAh cell, 100 mA corresponds to 0.5 C.",
+    "Repeat charge/discharge at stated temperature, voltage limits and rate. Report coulombic efficiency Qout/Qin separately from energy efficiency Wout/Win.",
+    "Polarization changes the cutoff time and accessible capacity. A half-cell catalyst current cannot establish full-device efficiency or durability.",
+    "Can coulombic efficiency approach unity while energy efficiency is lower?",
+    "Yes. A lower discharge voltage than charge voltage reduces returned energy even for the same charge.",
+    "",
+    "electron-balance ohmic",
+  ),
+  topic(
+    "calibration",
+    13,
+    "Calibration and interference",
+    "Separate an analytical signal from matrix response.",
+    "A sensitivity is the local slope of signal versus concentration. A concentration estimate also needs an intercept, uncertainty and an applicable range. Matrix-dependent transport, fouling and other redox species can change sensitivity.",
+    "With I = 2.0 µA + (5.0 µA/mM)c, an 8.0 µA signal predicts 1.2 mM. A 1.0 µA blank shift would bias that estimate by 0.2 mM.",
+    "Collect replicated matrix blanks, independent standards and spike recoveries. Inspect residuals across the range and bracket unknowns with check standards.",
+    "Extrapolation beyond standards, heteroscedastic residuals and electrode drift can defeat a single linear calibration. A detection limit requires a defined statistical decision procedure.",
+    "Can a high calibration R² rule out an interference in unknown samples?",
+    "No. An interferent absent from standards can add signal or change the slope in the sample.",
+    "",
+    "validation peroxide",
+  ),
+  topic(
+    "validation",
+    14,
+    "Controls and uncertainty in current ratios",
+    "Decide whether an apparent trend exceeds measurement uncertainty.",
+    "Ratios remove common scale factors but magnify denominator noise. Start from raw signed traces, record each correction, and propagate uncertainties in background, collection fraction and areas. Separate repeat scans from independent electrode preparations.",
+    "With D = 1 mA, R = 0.125 mA and N = 0.25, n = 2.667. Changing only N to 0.225 lowers n to 2.571. The same absolute ring error matters much more near onset.",
+    "Retain raw files, calibration traces, electrode geometry and analysis settings. Vary one assumption at a time; use paired controls and a separate product assay.",
+    "Agreement between two results that share a biased calibration does not establish accuracy. A mechanistic claim needs an observable that differs across its competing hypotheses.",
+    "Does scaling both RRDE channels by the same factor change n?",
+    "The common factor cancels. Channel-specific scaling, backgrounds and timing errors do not cancel.",
+    "rrde",
+    "orr-balance calibration",
+  ),
+];
+
+const protocols = [
+  [
+    "Three-electrode CV",
+    "cv-method",
+    "Identify a reversible solution response.",
+    "Use a clean planar WE, a stable RE and a sufficiently large CE. Record geometric area and electrolyte composition.",
+    "Run the electrolyte blank in the selected window, then a reversible probe at several scan rates. Retain forward and reverse scans.",
+    "Compare ΔEₚ, peak ratios and iₚ/√v. Repeat after returning to the first scan rate to expose drift.",
+  ],
+  [
+    "Reference and iR calibration",
+    "ohmic",
+    "Place potentials on a reproducible scale.",
+    "Record reference filling solution, temperature, junction and tip placement. Preserve uncorrected potential and current.",
+    "Compare RE against a calibrated standard in the intended medium. Determine Ru by a suitable high-frequency intercept or current interrupt. Record prior compensation.",
+    "Repeat calibration at the end. A common shift of peaks suggests a reference change; a shift proportional to signed current suggests iR.",
+  ],
+  [
+    "Oxygen RDE polarization",
+    "rotation",
+    "Identify regions of transport and mixed control.",
+    "Use a smooth flush disk with characterized film loading. Record gas composition, pressure, saturation and temperature.",
+    "Collect matched inert-gas scans, then oxygenated polarization at a series such as 400, 900 and 1600 rpm after equilibration. Use material-appropriate potential limits.",
+    "Inspect plateau magnitude versus √ω and remeasure the first speed. Hysteresis with elapsed time suggests state changes or film loss.",
+  ],
+  [
+    "Ring–disk collection",
+    "collection",
+    "Measure peroxide leaving an oxygen-reducing disk.",
+    "Use a bipotentiostat with independently controlled disk and Pt ring, common reference and counter. Document ring and disk areas.",
+    "Measure N with a reversible probe. In the actual electrolyte map a peroxide oxidation plateau and blank. In acid, 1.2 V vs RHE is a trial ring potential; confirm quantitative recovery for the actual Pt surface.",
+    "Compare ring background, known-peroxide response and independent assay. Pt oxide or adsorbed chloride may suppress response. Hydrogen oxidation can inflate the signal. Slow sweeps or steps reduce transit mismatch.",
+  ],
+  [
+    "Peroxide reactivity and loss",
+    "peroxide",
+    "Distinguish secondary electroreduction from chemical consumption.",
+    "Prepare matched electrolyte-only, bare support and catalyst conditions. Measure initial peroxide concentration independently.",
+    "Compare initially deoxygenated scans with and without a known peroxide addition. Separately monitor concentration at open circuit over matched times.",
+    "OCP loss establishes consumption, while current establishes an electrochemical response. Decomposition regenerates O₂ and can feed ORR. Check oxygen and include assay recovery controls.",
+  ],
+  [
+    "Impedance quality checks",
+    "impedance",
+    "Test linearity and stationarity before assigning an arc.",
+    "Record the DC bias, steady current, cell geometry and wiring. Select a small perturbation relative to the local response.",
+    "Collect a frequency series after stabilization, repeat it and change amplitude. Compare a dummy circuit using the same leads.",
+    "Inspect high-frequency lead response and low-frequency drift. Consider Kramers–Kronig consistency before model fitting. Multiple circuits may reproduce one spectrum.",
+  ],
+  [
+    "Surface-charge integration",
+    "area",
+    "Estimate probe-accessible surface area from charge.",
+    "Select a justified surface reaction and document the material, electrolyte, scan limits and scan rate.",
+    "Integrate one branch after a documented background subtraction. Repeat the baseline selection and compare independently prepared electrodes.",
+    "Report charge, conversion density and sensitivity to limits. For Pd, absorbed hydrogen may contribute charge outside a pure adsorption model.",
+  ],
+];
+const paths = [
+  [
+    "First principles",
+    "Follow charge from a balanced half-reaction to a measured current.",
+    "electron-balance cell potential interface exchange diffusion cv-method validation",
+  ],
+  [
+    "Experimental electrochemistry",
+    "Set up the cell, test the instrument and interpret the controls.",
+    "cell reference-scale ohmic cv-method diffusion rotation collection impedance validation",
+  ],
+  [
+    "Electrocatalysis researcher",
+    "Connect surface kinetics, transport and product selectivity.",
+    "exchange tafel-method rotation collection area orr-chemistry orr-balance peroxide pd-case spectroscopy validation",
+  ],
+];
+const trouble = [
+  [
+    "Peroxide yield above 100%",
+    "orr-balance",
+    "Excess R, underestimated D or an underestimated N lowers apparent n. Reconstruct currents with the original areas and verify both baselines before changing a catalyst hypothesis.",
+  ],
+  [
+    "Pd appears to give two electrons",
+    "pd-case",
+    "Repeat with bare GC, matched loading and an independent peroxide assay. Compare an inert-gas run near H evolution. A ring signal alone does not identify its source.",
+  ],
+  [
+    "ECSA changes between cycles",
+    "area",
+    "Compare baseline limits and scan history, then probe dissolution, agglomeration and accessibility independently. A smaller charge may also reflect changed adsorption stoichiometry.",
+  ],
+  [
+    "CV peaks move apart",
+    "cv-method",
+    "Check signed iR loss as current increases, compare slower scans and a reference probe. Kinetic limitations can also widen peak separation.",
+  ],
+  [
+    "Tafel slope steepens",
+    "tafel-method",
+    "Vary rotation and check area-specific ohmic loss. Refit a steady window away from onset and the limiting plateau.",
+  ],
+  [
+    "Reference potential drifts",
+    "reference-scale",
+    "Compare against a second reference before and after the run. A common shift across multiple probes supports a reference contribution.",
+  ],
+  [
+    "Potential shifts with current",
+    "ohmic",
+    "Measure Ru and verify whether the instrument already corrected the exported channel. Residual ohmic loss changes sign when the current changes sign.",
+  ],
+  [
+    "Ring spikes trail the disk",
+    "collection",
+    "Step the disk and measure ring delay at multiple rotations. Compare with electrical pickup under a dummy load. Oxygen chemistry can also change the transient.",
+  ],
+  [
+    "An inductive loop appears",
+    "impedance",
+    "Repeat with a dummy circuit, shorter leads and a stabilized bias. Persistence only in the working cell supports a cell-dependent process but does not identify an intermediate.",
+  ],
+  [
+    "Noisy current near onset",
+    "validation",
+    "Measure blank variance and compare current range, shielding and grounding under identical bandwidth. Near the noise floor, current ratios can swing even at constant selectivity.",
+  ],
+  [
+    "Catalyst activity declines",
+    "area",
+    "Track reference stability, transport plateau, mass loss and surface charge separately. A falling geometric current can reflect either fewer accessible sites or lower specific activity.",
+  ],
+  [
+    "Counter-electrode contamination",
+    "cell",
+    "Compare a divided counter compartment and analyze the working surface for transferred species. Control for the resistance change caused by the separator.",
+  ],
+  [
+    "Normalized datasets disagree",
+    "orr-balance",
+    "Recover amperes from each trace, document mass, geometric or ECSA denominator, and recompute on one stated basis. Independent ring and disk areas generally do not cancel.",
+  ],
+];
+const glossary = {
+  OCP: "Open-circuit potential at zero external current.",
+  WE: "Working electrode, where the reaction under study occurs.",
+  RE: "Reference electrode defining the potential scale.",
+  CE: "Counter electrode carrying the balancing cell current.",
+  ECSA: "Electrochemically active surface area accessible to a specified probe.",
+  RDE: "Rotating disk electrode for controlled hydrodynamic transport.",
+  RRDE: "Rotating ring–disk electrode for generator–collector measurements.",
+  ORR: "Oxygen reduction reaction.",
+  HER: "Hydrogen evolution reaction.",
+  HOR: "Hydrogen oxidation reaction.",
+  OER: "Oxygen evolution reaction.",
+  HPRR: "Hydrogen peroxide reduction reaction.",
+  HPOR: "Hydrogen peroxide oxidation reaction.",
+  EIS: "Electrochemical impedance spectroscopy.",
+  Overpotential:
+    "Interfacial potential minus the equilibrium potential for a specified reaction.",
+  Activity: "Dimensionless thermodynamic measure relative to a standard state.",
+  "Current density":
+    "Current divided by the explicitly stated normalization area.",
+  "Faradaic efficiency":
+    "Charge attributable to a specified product divided by total passed charge.",
+};
+const sources = [
+  [
+    "IUPAC Gold Book · Thickness of electrical double layer",
+    "https://goldbook.iupac.org/terms/view/T06343",
+    "Diffuse-layer screening and ionic concentration convention.",
+  ],
+  [
+    "Pine Research · MSR evo Electrode Rotator User Guide",
+    "https://pineresearch.com/wp-content/uploads/2025/07/DRU10267.pdf",
+    "Hydrodynamic experiments and empirical collection efficiency.",
+  ],
+  [
+    "Pine Research · Rotating disk electrode theory",
+    "https://pineresearch.com/wp-content/uploads/2017/01/LMRDE4.pdf",
+    "Levich coefficient and laminar-flow assumptions.",
+  ],
+  [
+    "Mixed Diffusion-Kinetic Control of H₂O₂ Oxidation at an Oxide-Covered Platinum Electrode in Alkaline Electrolyte",
+    "https://doi.org/10.1002/celc.202001507",
+    "Evidence for a detector limitation in alkaline electrolyte. Transfer to acid requires calibration.",
+  ],
+  [
+    "UNIDO · Hydrogen Peroxide Production, Information Package",
+    "https://downloads.unido.org/ot/48/40/4840470/15001-20000_18062.pdf",
+    "Standard acid peroxide and water couples.",
+  ],
+  [
+    "Standard reduction potentials for oxygen and peroxide · Table 2",
+    "https://files.core.ac.uk/download/144150953.pdf#page=21",
+    "Acidic and alkaline standard-state conventions.",
+  ],
+];
+sources.push(
+  [
+    "Bard, Faulkner & White · Electrochemical Methods, 3rd ed. (2022)",
+    "https://www.wiley.com/en-us/electrochemical-methods-fundamentals-and-applications-3rd-edition-p-9781119334064",
+    "General reference for electrode kinetics, transport and instrumental methods.",
+  ],
+  [
+    "Nørskov et al. · Origin of the Overpotential for Oxygen Reduction at a Fuel-Cell Cathode (2004)",
+    "https://doi.org/10.1021/jp047349j",
+    "Computational hydrogen electrode treatment of associative ORR.",
+  ],
+  [
+    "NIST · Fundamental Physical Constants",
+    "https://physics.nist.gov/cuu/Constants/",
+    "CODATA recommended physical constants.",
+  ],
+);
+const orrSequence = [
+  "orr-chemistry",
+  "rotation",
+  "collection",
+  "orr-balance",
+  "peroxide",
+  "pd-case",
+];
+const orrControls = [
+  [
+    "1 · Ar background CV",
+    "Match conditioning and sweep history; locate charging, oxide and hydrogen features.",
+    "Oxygen can alter coverage. Subtracting Ar current assumes additivity.",
+  ],
+  [
+    "2 · O₂ RDE",
+    "Check plateau and rotation trends, film stability and transport scale.",
+    "A plateau alone cannot identify the product or distinguish 4e from 2+2e.",
+  ],
+  [
+    "3 · Calibrated RRDE",
+    "Check empirical N and peroxide ring recovery independently. Measure escaped peroxide.",
+    "A ring also responds to other oxidizable species; a geometry calibration cannot establish specificity.",
+  ],
+  [
+    "4 · HPRR",
+    "Add known peroxide in initially deoxygenated electrolyte to test the film’s ability to reduce it.",
+    "Decomposition regenerates O₂; current can contain secondary ORR.",
+  ],
+  [
+    "5 · Open-circuit consumption",
+    "Use an independent calibrated peroxide assay with electrolyte and support blanks.",
+    "Peroxide loss alone cannot distinguish disproportionation, adsorption and other reactions.",
+  ],
+  [
+    "6 · Loading series",
+    "Quantify footprint, film morphology and electrochemical accessibility. Test whether product escape changes.",
+    "Increasing loading changes support exposure, residence time and contact together.",
+  ],
+  [
+    "7 · Rotation series",
+    "Vary transit and transport times; repeat the first speed to detect drift.",
+    "A rotation trend can reflect disk supply, film transport or ring response.",
+  ],
+];
+const orrChecks = {
+  "orr-chemistry": [
+    "How can the peroxide-to-water potential exceed the O₂-to-water potential?",
+    "The overall free energy adds both two-electron steps. The four-electron potential is their electron-weighted mean.",
+  ],
+  rotation: [
+    "What is the effect of using rpm directly under the square root?",
+    "It multiplies the prediction by √(60/2π), approximately 3.09, if the coefficient assumes rad/s.",
+  ],
+  collection: [
+    "Does N = 0.25 mean the other 75% of peroxide reacted inside the catalyst layer?",
+    "No. Even a stable product can pass outside the ring collection streamlines.",
+  ],
+  "orr-balance": [
+    "Can two currents normalized to exactly the same disk area be used in the ratio?",
+    "Yes. The same factor cancels. Document the shared area and confirm unit consistency.",
+  ],
+  peroxide: [
+    "How would faster removal of peroxide affect secondary reduction?",
+    "At fixed primary branching, less residence time can reduce secondary conversion and increase escaped peroxide. Rotation also changes oxygen supply.",
+  ],
+  "pd-case": [
+    "If only a thick Pd film gives n near four, does this prove that the primary pathway changed?",
+    "No. Increased recapture of peroxide can reproduce the trend. Compare HPRR, loading, morphology and independently measured peroxide.",
+  ],
+};
+sources.push([
+  "CEOCOR · Reference Electrodes for Monitoring of Cathodic Protection, Table 1",
+  "https://ceocor.lu/wp-content/uploads/2018/11/Reference-Electrodes-for-Monitoring-of-Cathodic-Protection-on-Buried-Pipelines-R11-Approved-November-2018.pdf#page=12",
+  "Nominal Ag/AgCl offsets at 25 °C, resolved by filling solution.",
+]);
+const prerequisites = {
+  cell: ["electron-balance"],
+  potential: ["electron-balance"],
+  "reference-scale": ["potential"],
+  interface: ["cell"],
+  exchange: ["potential"],
+  "tafel-method": ["exchange"],
+  diffusion: ["electron-balance"],
+  rotation: ["diffusion"],
+  collection: ["rotation", "cell"],
+  "cv-method": ["potential", "diffusion"],
+  impedance: ["interface"],
+  ohmic: ["cell"],
+  area: ["electron-balance"],
+  "orr-chemistry": ["potential"],
+  "orr-balance": ["collection", "orr-chemistry"],
+  peroxide: ["orr-chemistry"],
+  "pd-case": ["orr-balance", "peroxide"],
+  spectroscopy: ["cell"],
+  "mixed-potential": ["exchange"],
+  deposition: ["electron-balance"],
+  capacity: ["electron-balance"],
+  calibration: ["cell"],
+  validation: ["orr-balance"],
+};
+const ringDiagram =
+  '<figure class="technical"><svg viewBox="0 0 540 192" role="img" aria-label="Generator collector schematic. Oxygen is reduced at the central disk. Some peroxide travels radially outward to the surrounding ring where oxidation gives anodic current. Both channels share one reference and counter."><g stroke="#3e6858" stroke-width="2"><circle cx="97" cy="93" r="72" fill="#e1eadc"/><circle cx="97" cy="93" r="54" fill="none" stroke="#ac6a35" stroke-width="15"/><circle cx="97" cy="93" r="34" fill="#41765e"/><path d="M94 76h48m-6-4 6 4-6 4" stroke="white" fill="none"/><path d="M126 104l64 22h28m-66-61 37-21h29" fill="none"/></g><g fill="#203c30" font-family="system-ui,sans-serif"><text x="231" y="46" font-size="18">Ring · anodic detector</text><text x="231" y="69" font-size="15">H₂O₂ → O₂ + 2H⁺ + 2e⁻</text><text x="231" y="130" font-size="18">Disk · cathodic generator</text><text x="231" y="153" font-size="15">O₂ + 2H⁺ + 2e⁻ → H₂O₂</text></g></svg><figcaption>Acidic peroxide branch · electrode face viewed from the solution. A bipotentiostat biases disk and ring independently against a shared reference.</figcaption></figure>';
+
+const esc = (s) =>
+  String(s).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const article = (id) => topics.find((t) => t.id === id),
+  tool = (id) => models.find((t) => t.id === id);
+const artPath = (id) => "learn/" + id,
+  toolPath = (id) => "explore/" + id;
+const parts = ["Learn", "Explore", "Lab", "Analyze", "Reference"];
+const icons = {
+  Home: "⌂",
+  Learn: "▤",
+  Explore: "∿",
+  Lab: "⚗",
+  Analyze: "⌁",
+  Reference: "≡",
+};
+const titleFor = (route) =>
+  route === ""
+    ? "Overview"
+    : route.startsWith("learn/")
+      ? article(route.slice(6))?.title
+      : route.startsWith("explore/")
+        ? tool(route.slice(8))?.title
+        : parts.find((x) => x.toLowerCase() === route) ||
+          { search: "Search", paths: "Learning paths" }[route];
+function page(route, url) {
+  const a = (r, s, cls = "") =>
+    '<a class="' + cls + '" href="' + url(r) + '">' + s + "</a>";
+  const al = (id) => a(artPath(id), article(id).title),
+    tl = (id) => a(toolPath(id), tool(id).title);
+  const kicker = (s) => '<div class="kicker">' + s + "</div>";
+  const heading = (label, name, desc) =>
+    kicker(label) + "<h1>" + name + '</h1><p class="lead">' + desc + "</p>";
+  const rows = (arr) =>
+    '<div class="rows">' +
+    arr
+      .map(([r, title, desc, meta]) =>
+        a(
+          r,
+          "<div><strong>" +
+            title +
+            "</strong><p>" +
+            desc +
+            "</p></div><small>" +
+            meta +
+            " ↗</small>",
+          "row",
+        ),
+      )
+      .join("") +
+    "</div>";
+  const search =
+    '<form class="search" role="search"><span aria-hidden="true">⌕</span><input aria-label="Search the atlas" name="q" placeholder="Search topics, equations, and tools…" autocomplete="off"><button>Search</button></form>';
+  const chaptersUI = chapters
+    .map(
+      (c, i) =>
+        '<details class="chapter"><summary><span>' +
+        String(i + 1).padStart(2, "0") +
+        "</span>" +
+        c +
+        "</summary>" +
+        topics
+          .filter((t) => t.ch === i + 1)
+          .map((t) => "<p>" + al(t.id) + "</p>")
+          .join("") +
+        "</details>",
+    )
+    .join("");
+  const diagram =
+    '<svg class="cellfig" viewBox="0 0 310 176" role="img" aria-label="Rotating disk cross section: oxygen-bearing solution flows toward the disk then radially outward"><defs><pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M17 0H0V17" fill="none" stroke="#92bbab" stroke-opacity=".3"/></pattern></defs><rect width="310" height="176" rx="8" fill="url(#grid)"/><g stroke="#31594e" stroke-width="2"><path d="M143 12h26v59h-26z" fill="#acc6b7"/><path d="M91 68 Q155 46 220 68v24Q155 118 91 92z" fill="#cadbd1"/><ellipse cx="155" cy="69" rx="64" ry="15" fill="#eff3e8"/><ellipse cx="155" cy="69" rx="38" ry="8" fill="#769e8e"/><path d="M140 69q15 4 31 0" fill="none"/></g><g stroke="#398b79" stroke-width="2" fill="none"><path d="M149 164q0-47-58-48l-26-2m8-5-8 5 7 6M161 164q0-47 58-48l26-2m-8-5 8 5-7 6M155 156v-41m-4 7 4-7 4 7M132 28c-25-10 26-21 45-9m-6-6 7 6-10 2"/></g><g font-family="monospace" font-size="10" fill="#31594e"><text x="191" y="33">rotation ω</text><text x="21" y="91">disk</text><path d="M50 87h39" stroke="#31594e"/><text x="178" y="157">O₂ supply</text></g></svg>';
+  let body = "";
+  if (route === "") {
+    body =
+      heading(
+        "ELECTROCHEMISTRY ENCYCLOPEDIA",
+        "ElectroChem Atlas",
+        "Learn the principles, explore the equations, and interpret the experiment.",
+      ) +
+      search +
+      '<section class="feature"><div>' +
+      kicker("FEATURED LEARNING SEQUENCE") +
+      "<h2>Oxygen reduction</h2><p>Follow oxygen from the rotating disk to the ring, then investigate an unexpected peroxide signal.</p>" +
+      a("learn/orr-chemistry", "Start the ORR sequence →", "solid") +
+      "</div><figure>" +
+      diagram +
+      "<figcaption>Rotating disk · flow schematic</figcaption></figure></section>" +
+      '<div class="sectionhead"><h2>Interactive workbench</h2>' +
+      a("explore", "All " + models.length + " tools →") +
+      '</div><div class="toolgrid">' +
+      [
+        ["nernst", "E", "Equilibrium"],
+        ["rrde", "◎", "Selectivity"],
+        ["eis", "∿", "Spectroscopy"],
+      ]
+        .map(([id, s, k]) =>
+          a(
+            toolPath(id),
+            '<b class="toolicon">' +
+              s +
+              "</b><small>" +
+              k +
+              "</small><strong>" +
+              tool(id).title +
+              "</strong><span>Open tool →</span>",
+            "toolcard",
+          ),
+        )
+        .join("") +
+      "</div>" +
+      '<div class="sectionhead"><h2>Browse chapters</h2>' +
+      a("paths", "Introductory learning path →") +
+      '</div><div class="chapgrid">' +
+      chaptersUI +
+      "</div>";
+  } else if (route === "learn")
+    body =
+      heading(
+        "LEARN",
+        "Chapters",
+        "Browse 14 chapters or follow a guided reading sequence.",
+      ) +
+      a("paths", "Choose a learning path →", "solid") +
+      '<div class="chapgrid lower">' +
+      chaptersUI +
+      "</div>";
+  else if (route === "paths")
+    body =
+      heading(
+        "LEARN",
+        "Learning paths",
+        "Read in sequence. Each step opens a complete lesson.",
+      ) +
+      paths
+        .map(
+          ([t, d, ids]) =>
+            "<section><h2>" +
+            t +
+            "</h2><p>" +
+            d +
+            "</p><ol>" +
+            ids
+              .split(" ")
+              .map((id) => "<li>" + al(id) + "</li>")
+              .join("") +
+            "</ol></section>",
+        )
+        .join("");
+  else if (route === "explore")
+    body =
+      heading(
+        "EXPLORE",
+        "Interactive workbench",
+        "Change a parameter, inspect the predicted response, and export the numerical series.",
+      ) +
+      rows(models.map((m) => [toolPath(m.id), m.title, m.question, "Model"]));
+  else if (route.startsWith("explore/")) {
+    let m = tool(route.slice(8));
+    body =
+      heading("EXPLORE / INTERACTIVE MODEL", m.title, m.question) +
+      '<div class="equation">' +
+      m.eq +
+      "</div><p>" +
+      m.scope +
+      '</p><section id="model"></section><h2>Read alongside</h2>' +
+      topics
+        .filter((t) => t.tool === m.id)
+        .map((t) => "<p>" + al(t.id) + "</p>")
+        .join("");
+  } else if (route.startsWith("learn/")) {
+    let t = article(route.slice(6));
+    let refIds =
+      t.ch === 3
+        ? [0]
+        : t.id === "orr-chemistry"
+          ? [4, 5, 7]
+          : ["collection", "pd-case", "orr-balance", "peroxide"].includes(t.id)
+            ? [1, 3]
+            : t.id === "rotation"
+              ? [1, 2]
+              : [6];
+    body =
+      heading(
+        "CHAPTER " +
+          String(t.ch).padStart(2, "0") +
+          " / " +
+          chapters[t.ch - 1].toUpperCase(),
+        t.title,
+        t.summary,
+      ) +
+      '<div class="meta">Teaching article · Scientific review pending · 6 Dec 2026</div><article><h2 id="principle">Physical picture</h2><p>' +
+      t.body +
+      '</p><section class="example">' +
+      kicker("WORKED EXAMPLE") +
+      "<p>" +
+      t.example +
+      "</p></section>" +
+      (t.tool
+        ? a(toolPath(t.tool), "Explore " + tool(t.tool).title + " →", "solid")
+        : "") +
+      '<h2 id="experiment">Experimental design</h2><p>' +
+      t.control +
+      '</p><h2 id="limits">Limits of interpretation</h2><p>' +
+      t.limit +
+      '</p><details class="check"><summary>Knowledge check · ' +
+      t.question +
+      "</summary><p>" +
+      t.answer +
+      "</p></details><h2>Continue reading</h2><ul>" +
+      t.related.map((id) => "<li>" + al(id) + "</li>").join("") +
+      "</ul>" +
+      (refIds.length
+        ? "<h2>Sources</h2>" +
+          refIds
+            .map(
+              (i) =>
+                '<p><a href="' +
+                sources[i][1] +
+                '">' +
+                sources[i][0] +
+                "</a></p>",
+            )
+            .join("")
+        : "") +
+      a("reference", "Glossary and equation index →") +
+      "</article>";
+  } else if (route === "lab")
+    body =
+      heading(
+        "LAB",
+        "Experimental methods",
+        "Use these teaching protocols to plan controls and decide what a measurement can establish.",
+      ) +
+      '<p class="notice">For bench work, use your institution’s approved SOP for acids, oxidizers, gases, electrical equipment and rotating hardware.</p>' +
+      protocols
+        .map(
+          ([t, id, g, s, q, c], i) =>
+            '<details class="panel" id="protocol-' +
+            i +
+            '"><summary>' +
+            t +
+            "</summary><p>" +
+            g +
+            "</p><h3>Setup</h3><p>" +
+            s +
+            "</p><h3>Sequence</h3><p>" +
+            q +
+            "</p><h3>Quality check</h3><p>" +
+            c +
+            "</p>" +
+            al(id) +
+            "</details>",
+        )
+        .join("");
+  else if (route === "analyze")
+    body =
+      heading(
+        "ANALYZE",
+        "Troubleshooting",
+        "Start with the observed symptom. Each diagnostic suggests a control and a direction of bias.",
+      ) +
+      trouble
+        .map(
+          ([s, id, d], i) =>
+            '<details class="panel" id="symptom-' +
+            i +
+            '"><summary>' +
+            s +
+            "</summary><p>" +
+            d +
+            "</p>" +
+            al(id) +
+            "</details>",
+        )
+        .join("");
+  else if (route === "reference")
+    body =
+      heading(
+        "REFERENCE",
+        "Field reference",
+        "Look up a term, inspect an equation, or trace a convention to its source.",
+      ) +
+      "<h2>Glossary</h2><dl>" +
+      Object.entries(glossary)
+        .map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>")
+        .join("") +
+      "</dl><h2>Constants and conventions</h2><p>F = 96,485.33212 C/mol. R = 8.314462618 J/(mol K). Positive current denotes oxidation. 1 mM = 10⁻⁶ mol/cm³ = 1 mol/m³. Every potential needs a named reference.</p><h2>Reference scales</h2><p>SHE has a defined standard potential of 0 V. RHE follows the hydrogen equilibrium at the electrolyte pH. Ag/AgCl, SCE and Hg/HgO require their filling electrolyte and a temperature-specific offset. Use the measured offset in the converter.</p><table><caption>Nominal offsets vs SHE at 25 °C · CEOCOR Table 1</caption><thead><tr><th>Reference / filling solution</th><th>Offset (V)</th></tr></thead><tbody><tr><td>Ag/AgCl · 3 M KCl</td><td>+0.210</td></tr><tr><td>Ag/AgCl · saturated KCl</td><td>+0.197</td></tr><tr><td>SCE · saturated KCl</td><td>≈ +0.240</td></tr></tbody></table><h2>Equation index</h2>" +
+      models.map((m) => "<p>" + tl(m.id) + "<br>" + m.eq + "</p>").join("") +
+      "<h2>Source library</h2>" +
+      sources
+        .map(
+          ([t, u, d]) =>
+            '<p><a href="' + u + '">' + t + "</a><br>" + d + "</p>",
+        )
+        .join("");
+  else if (route === "search")
+    body =
+      heading(
+        "INDEX",
+        "Search the atlas",
+        "Find an article, model, method, definition or diagnostic.",
+      ) +
+      search +
+      '<div id="results"></div>';
+  else
+    body =
+      heading(
+        "404",
+        "Page unavailable",
+        "Use the chapter index to find a published lesson.",
+      ) + a("learn", "Open chapters →");
+  if (route.startsWith("learn/") && orrSequence.includes(route.slice(6))) {
+    let id = route.slice(6),
+      i = orrSequence.indexOf(id),
+      [q, ans] = orrChecks[id];
+    let extra =
+      '<details class="check"><summary>Knowledge check · ' +
+      q +
+      "</summary><p>" +
+      ans +
+      "</p></details>";
+    if (id === "pd-case")
+      extra +=
+        '<h2 id="controls">Seven controls for an apparent two-electron result</h2>' +
+        orrControls
+          .map(
+            ([label, goal, limit]) =>
+              '<details class="panel"><summary>' +
+              label +
+              "</summary><p>" +
+              goal +
+              "</p><p><strong>Interpretive limit.</strong> " +
+              limit +
+              "</p></details>",
+          )
+          .join("");
+    extra +=
+      '<div class="sequence">' +
+      kicker("ORR LEARNING SEQUENCE · " + (i + 1) + " OF 6") +
+      "<ol>" +
+      orrSequence
+        .map(
+          (key) =>
+            "<li>" +
+            (key === id
+              ? '<strong aria-current="page">' +
+                article(key).title +
+                "</strong>"
+              : al(key)) +
+            "</li>",
+        )
+        .join("") +
+      "</ol></div>";
+    body = body.replace(
+      "<h2>Continue reading</h2>",
+      extra + "<h2>Continue reading</h2>",
+    );
+  }
+  if (route.startsWith("learn/")) {
+    let id = route.slice(6),
+      pre = prerequisites[id] || [];
+    if (pre.length)
+      body = body.replace(
+        "<article>",
+        '<article><p class="pre">Prerequisites · ' +
+          pre.map(al).join(" · ") +
+          "</p>",
+      );
+    if (id === "collection")
+      body = body.replace(
+        '<section class="example">',
+        ringDiagram + '<section class="example">',
+      );
+  }
+  const nav = (r, t) =>
+    a(
+      r,
+      '<span class="ico" aria-hidden="true">' + icons[t] + "</span>" + t,
+      "navlink " +
+        ((r && route.split("/")[0] === r) || route === r ? "active" : ""),
+    );
+  return (
+    '<a class="skip" href="#main">Skip to content</a><header>' +
+    a(
+      "",
+      '<span class="mark">E<span>c</span></span><strong>ElectroChem <em>Atlas</em></strong>',
+      "brand",
+    ) +
+    '<div class="actions"><button id="theme" aria-label="Change color theme">◐ <span>Theme</span></button><button id="menu" aria-expanded="false" aria-controls="side">☰ Menu</button></div></header><aside id="side"><nav aria-label="Main navigation">' +
+    nav("", "Home") +
+    parts.map((t) => nav(t.toLowerCase(), t)).join("") +
+    '</nav><div class="sidemore">' +
+    kicker("STUDY GUIDE") +
+    a("paths", "Learning paths →") +
+    a("search", "Search the atlas") +
+    '</div></aside><main id="main" tabindex="-1">' +
+    body +
+    ("<footer><div>ElectroChem Atlas · <a href=\"https://github.com/ElectroChemAtlas/electrochematlas.github.io\">Source</a> · <a href=\"https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/LICENSE\">MIT</a> (code) · <a href=\"https://creativecommons.org/licenses/by/4.0/\" rel=\"license\">CC BY 4.0</a> (content)</div><span>Scientific review pending</span></footer></main>")
+  );
+}
+
+const root = document.querySelector("#app"),
+  single = document.documentElement.hasAttribute("data-single"),
+  base = new URL(document.documentElement.dataset.base || "./", location.href);
+const url = (r) => (single ? "#/" + r : new URL(r ? r + "/" : "", base).href);
+const fmt = (x) => Number(x.toPrecision(5)).toString();
+function graph({ points, axes }) {
+  let width = 600,
+    height = 260,
+    pad = 67,
+    top = 18,
+    bt = 60,
+    right = 22;
+  let xs = points.map((v) => v[0]),
+    ys = points.map((v) => v[1]);
+  let xmin = Math.min(...xs),
+    xmax = Math.max(...xs),
+    ymin = Math.min(...ys),
+    ymax = Math.max(...ys);
+  if (xmin === xmax) {
+    xmin -= 1;
+    xmax += 1;
+  }
+  if (ymin === ymax) {
+    ymin -= 1;
+    ymax += 1;
+  }
+  if (axes[0] === "Re Z (Ω)") {
+    const xspan = ((ymax - ymin) * (width - pad - right)) / (height - top - bt),
+      yspan = ((xmax - xmin) * (height - top - bt)) / (width - pad - right);
+    if (xspan > xmax - xmin) {
+      let center = (xmin + xmax) / 2;
+      xmin = center - xspan / 2;
+      xmax = center + xspan / 2;
+    } else {
+      ymax = ymin + yspan;
+    }
+  }
+  const px = (x) => pad + ((x - xmin) / (xmax - xmin)) * (width - pad - right),
+    py = (y) =>
+      height - bt - ((y - ymin) / (ymax - ymin)) * (height - bt - top);
+  let ticks = "";
+  for (let i = 0; i < 5; i++) {
+    let x = xmin + ((xmax - xmin) * i) / 4,
+      y = ymin + ((ymax - ymin) * i) / 4;
+    ticks +=
+      '<path class="gridline" d="M' +
+      pad +
+      " " +
+      py(y) +
+      "H" +
+      (width - right) +
+      '"/><text x="' +
+      (pad - 8) +
+      '" y="' +
+      (py(y) + 4) +
+      '" text-anchor="end">' +
+      Number(y.toPrecision(3)) +
+      '</text><text x="' +
+      px(x) +
+      '" y="' +
+      (height - bt + 20) +
+      '" text-anchor="middle">' +
+      Number(x.toPrecision(3)) +
+      "</text>";
+  }
+  return (
+    '<svg class="plot" viewBox="0 0 600 260" role="img" aria-label="' +
+    esc(axes.join(" versus ")) +
+    '; data table below">' +
+    ticks +
+    '<polyline fill="none" stroke="var(--green)" stroke-width="3" points="' +
+    points.map(([x, y]) => px(x) + "," + py(y)).join(" ") +
+    '"/><text x="310" y="249" text-anchor="middle">' +
+    axes[0] +
+    '</text><text transform="translate(15 110) rotate(-90)" text-anchor="middle">' +
+    axes[1] +
+    "</text></svg>"
+  );
+}
+function mountModel(m) {
+  const target = document.querySelector("#model");
+  target.innerHTML =
+    '<div class="sectionhead"><h2>Parameters</h2><button id="reset">Reset</button></div>' +
+    (m.id === "rrde"
+      ? '<label>Example <select id="preset"><option>Partial peroxide recovery</option><option>Independent areas</option><option>Excess ring signal</option><option>Hydrogen interference</option></select></label>'
+      : "") +
+    '<div class="fields">' +
+    m.fields
+      .map(
+        ([k, l, v, lo, hi]) =>
+          "<label>" +
+          l +
+          (Array.isArray(v)
+            ? '<select name="' +
+              k +
+              '">' +
+              v.map((s) => "<option>" + s + "</option>").join("") +
+              "</select>"
+            : '<input name="' +
+              k +
+              '" type="number" step="any" min="' +
+              lo +
+              '" max="' +
+              hi +
+              '" value="' +
+              v +
+              '">') +
+          "</label>",
+      )
+      .join("") +
+    '</div><div id="output" aria-live="polite"></div>';
+  const el = (k) => target.querySelector('[name="' + k + '"]');
+  const sliderKeys = {
+    kinetics: "eta",
+    levich: "rpm",
+    che: "U",
+    "peroxide-flux": "secondary",
+    faraday: "eff",
+    reference: "ph",
+    ir: "prior",
+  };
+  const field = m.fields.find(([key]) => key === sliderKeys[m.id]);
+  let slider;
+  if (field) {
+    const [key, label, value, min, max] = field;
+    const container = document.createElement("label");
+    container.className = "slider";
+    container.textContent = "Adjust " + label;
+    slider = document.createElement("input");
+    Object.assign(slider, {
+      type: "range",
+      min,
+      max,
+      step: (max - min) / 1000,
+      value,
+    });
+    slider.oninput = () => {
+      el(key).value = Number(Number(slider.value).toPrecision(7));
+      draw();
+    };
+    container.append(slider);
+    target.querySelector(".fields").after(container);
+  }
+  let last;
+  function draw() {
+    const out = target.querySelector("#output");
+    try {
+      if (m.id === "reference")
+        el("off").disabled = el("refkind").value !== "Measured offset";
+      if (m.id === "rrde") {
+        el("ad").disabled = el("mode").value === "Currents";
+        el("ar").disabled = el("mode").value !== "Independent densities";
+      }
+      if (m.id === "eis") {
+        el("rs").disabled = !el("kind").value.startsWith("Rs");
+        el("r").disabled = el("kind").value === "C";
+        el("c").disabled = el("kind").value === "R";
+      }
+      let p = {};
+      for (const [k, l, v, lo, hi] of m.fields) {
+        let input = el(k);
+        p[k] = input.disabled
+          ? v
+          : Array.isArray(v)
+            ? input.value
+            : input.valueAsNumber;
+        if (
+          !Array.isArray(v) &&
+          (!Number.isFinite(p[k]) || p[k] < lo || p[k] > hi)
+        )
+          throw Error(l + " must be between " + lo + " and " + hi + ".");
+      }
+      if (slider) slider.value = p[field[0]];
+      last = m.calc(p);
+      if (
+        !Number.isFinite(last.value) ||
+        last.points.some((row) => row.some((v) => !Number.isFinite(v)))
+      )
+        throw Error("Result outside numerical range.");
+      out.innerHTML =
+        '<div class="readout"><small>' +
+        last.label +
+        "</small><strong>" +
+        fmt(last.value) +
+        " <em>" +
+        last.unit +
+        "</em></strong><p>" +
+        last.note +
+        '</p></div><div class="sectionhead"><h3>Model prediction</h3><button id="csv">Export CSV ↓</button></div>' +
+        graph(last) +
+        "<details><summary>View numerical series (" +
+        last.points.length +
+        ' points)</summary><div class="tablewrap"><table><thead><tr>' +
+        last.axes.map((x) => "<th>" + x + "</th>").join("") +
+        "</tr></thead><tbody>" +
+        last.points
+          .map(
+            (row) =>
+              "<tr>" +
+              row.map((x) => "<td>" + fmt(x) + "</td>").join("") +
+              "</tr>",
+          )
+          .join("") +
+        "</tbody></table></div></details>";
+      out.querySelector("#csv").onclick = () => {
+        let blob = new Blob(
+            [[last.axes, ...last.points].map((r) => r.join(",")).join("\n")],
+            { type: "text/csv" },
+          ),
+          u = URL.createObjectURL(blob),
+          a = document.createElement("a");
+        a.href = u;
+        a.download = m.id + ".csv";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(u), 1000);
+      };
+    } catch (e) {
+      last = null;
+      out.innerHTML =
+        '<p class="notice" role="alert">' + esc(e.message) + "</p>";
+    }
+  }
+  function defaults() {
+    for (const [k, , v] of m.fields) el(k).value = Array.isArray(v) ? v[0] : v;
+  }
+  target.querySelector("#reset").onclick = () => {
+    defaults();
+    if (target.querySelector("#preset"))
+      target.querySelector("#preset").selectedIndex = 0;
+    draw();
+  };
+  target.querySelector(".fields").oninput = draw;
+  if (m.id === "rrde")
+    target.querySelector("#preset").onchange = (e) => {
+      defaults();
+      let i = e.target.selectedIndex;
+      if (i === 1) {
+        el("mode").value = "Independent densities";
+        el("disk").value = -3;
+        el("ring").value = 1;
+      }
+      if (i === 2) el("ring").value = 0.32;
+      if (i === 3) el("ring").value = 0.25;
+      draw();
+      if (i === 3)
+        target
+          .querySelector(".readout p")
+          ?.append(
+            " Hydrogen evolution and ring hydrogen oxidation alone can produce this same ratio.",
+          );
+    };
+  draw();
+}
+function searchResults(q) {
+  const records = [
+    ...topics.map((t) => [
+      artPath(t.id),
+      t.title,
+      t.summary,
+      "Article",
+      [t.body, t.example, t.control, t.limit, chapters[t.ch - 1]].join(" "),
+    ]),
+    ...models.map((m) => [
+      toolPath(m.id),
+      m.title,
+      m.question,
+      "Tool",
+      m.id + " " + m.scope + " " + m.eq,
+    ]),
+    ...protocols.map(([s, id, g, ...rest], i) => [
+      "lab",
+      s,
+      g,
+      "Method",
+      rest.join(" "),
+      "protocol-" + i,
+    ]),
+    ...trouble.map(([s, id, d], i) => [
+      "analyze",
+      s,
+      d,
+      "Diagnostic",
+      id,
+      "symptom-" + i,
+    ]),
+    ...Object.entries(glossary).map(([k, v]) => [
+      "reference",
+      k,
+      v,
+      "Definition",
+      "",
+    ]),
+  ];
+  const words = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  let found = words.length
+    ? records
+        .filter((r) =>
+          words.every((w) => r.join(" ").toLowerCase().includes(w)),
+        )
+        .sort(
+          (a, b) =>
+            Number(b[1].toLowerCase().includes(words[0])) -
+            Number(a[1].toLowerCase().includes(words[0])),
+        )
+    : [];
+  document.querySelector("#results").innerHTML = words.length
+    ? "<p>" +
+      found.length +
+      " results</p>" +
+      found
+        .map(
+          ([r, s, d, c, , anchor]) =>
+            '<a class="row" href="' +
+            url(r) +
+            (anchor ? (single ? "?open=" : "#") + anchor : "") +
+            '"><div><strong>' +
+            s +
+            "</strong><p>" +
+            d +
+            "</p></div><small>" +
+            c +
+            "</small></a>",
+        )
+        .join("")
+    : "<p>Try “RRDE”, “reference drift”, or “impedance”.</p>";
+}
+function init() {
+  const frag = location.hash.slice(2),
+    route = single
+      ? frag.split("?")[0]
+      : document.documentElement.dataset.route || "",
+    query = single
+      ? new URLSearchParams(frag.split("?")[1])
+      : new URLSearchParams(location.search);
+  if (single) {
+    root.innerHTML = page(titleFor(route) || route === "" ? route : "404", url);
+    window.scrollTo(0, 0);
+  }
+  document.title =
+    (titleFor(route) || "Page unavailable") + " · ElectroChem Atlas";
+  document.querySelector("#menu").onclick = (e) => {
+    let open = document.body.classList.toggle("open");
+    e.currentTarget.setAttribute("aria-expanded", open);
+  };
+  document.body.classList.remove("open");
+  document.querySelector("#theme").onclick = () => {
+    let dark =
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--mode")
+        .trim() === "dark";
+    document.documentElement.dataset.theme = dark ? "light" : "dark";
+    try {
+      localStorage.setItem("ec-theme", dark ? "light" : "dark");
+    } catch {}
+  };
+  document.querySelectorAll("form.search").forEach((form) => {
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      let q = form.elements.q.value;
+      location.href = url("search") + "?q=" + encodeURIComponent(q);
+    };
+  });
+  if (route === "search") {
+    let input = document.querySelector("input[name=q]");
+    input.value = query.get("q") || "";
+    searchResults(input.value);
+    input.oninput = () => searchResults(input.value);
+  }
+  if (route.startsWith("explore/") && tool(route.slice(8)))
+    mountModel(tool(route.slice(8)));
+  let anchor = single ? query.get("open") : location.hash.slice(1);
+  if (anchor) {
+    let dst = document.getElementById(anchor);
+    if (dst) {
+      if (dst.tagName === "DETAILS") dst.open = true;
+      dst.scrollIntoView();
+    }
+  }
+  if (single)
+    document.querySelector(".skip").onclick = (e) => {
+      e.preventDefault();
+      document.querySelector("main").focus();
+    };
+}
+try {
+  let t = localStorage.getItem("ec-theme");
+  if (t) document.documentElement.dataset.theme = t;
+} catch {}
+init();
+if (single) window.addEventListener("hashchange", init);
+</script></body></html>
