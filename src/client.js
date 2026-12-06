@@ -475,7 +475,7 @@ function init() {
     };
   });
   if (route === "analyze"){mountDataWorkbench();libDiagnosticMount(url);}
-  if (route === "knowledge-map") libMapMount(url);
+  if (route === "knowledge-map") libMapMount(url,frag);
   if (["surface-explorer","mechanism-library","advanced-lab","comparison"].includes(route)) advMount(route,url);
   mountFigureControls();
   if (route === "virtual-lab") wsMountLab(url);

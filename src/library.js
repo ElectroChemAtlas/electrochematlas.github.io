@@ -66,9 +66,15 @@ function libMapData(id){
  const incoming=topics.filter(x=>x.id!==id&&x.related.includes(id)).map(x=>x.id);
  return {id,out,incoming};
 }
-function libMapMarkup(url){return '<p>Connections are the editorial reading links already present in the Atlas. They do not imply causal or quantitative relationships.</p><label>Focus on a scientific concept<select id="lib-map-select">'+topics.map(t=>'<option value="'+esc(t.id)+'"'+(t.id==="interface"?" selected":"")+'>'+esc(t.title)+'</option>').join("")+'</select></label><div class="lib-map-roots">'+libMapRoots.map(id=>'<button type="button" data-map-id="'+id+'">'+esc(article(id).title)+'</button>').join("")+'</div><div id="lib-map-output"></div>';}
-function libMapMount(url){
+function libArticleNavigation(id,url){
+ const {out,incoming}=libMapData(id),extra=incoming.filter(k=>!out.includes(k));
+ const mapURL=url("knowledge-map"),focusURL=mapURL+(mapURL.includes("?")?"&":"?")+"focus="+encodeURIComponent(id);
+ return '<p><a href="'+esc(focusURL)+'">Explore this concept in the knowledge map →</a></p>'+(extra.length?'<h2>Other lessons linking to this concept</h2><ul>'+extra.map(k=>'<li>'+libLink(url,"learn/"+k,article(k).title)+'</li>').join("")+'</ul>':"");
+}
+function libMapMarkup(url){return '<p>Connections are the editorial reading links already present in the Atlas. They do not imply causal or quantitative relationships.</p><label>Focus on a scientific concept<select id="lib-map-select">'+topics.map(t=>'<option value="'+esc(t.id)+'"'+(t.id==="interface"?" selected":"")+'>'+esc(t.title)+'</option>').join("")+'</select></label><div class="lib-map-roots">'+libMapRoots.map(id=>'<button type="button" data-map-id="'+id+'">'+esc(article(id).title)+'</button>').join("")+'</div><div id="lib-map-output" aria-live="polite"></div>';}
+function libMapMount(url,query=null){
  const sel=document.getElementById("lib-map-select");if(!sel)return;
+ const focus=query?.get("focus");if(focus&&topics.some(t=>t.id===focus))sel.value=focus;
  const draw=()=>{const {id,out,incoming}=libMapData(sel.value),t=article(id),group=(ids)=>ids.length?ids.map(k=>'<div class="lib-map-node"><button type="button" data-map-id="'+esc(k)+'">'+esc(article(k).title)+'</button>'+libLink(url,"learn/"+k,"Read lesson →")+'</div>').join(""):"<p>No links in this direction.</p>";
  document.getElementById("lib-map-output").innerHTML='<div class="lib-map-center"><small>FOCUSED CONCEPT</small><h2>'+esc(t.title)+'</h2>'+libLink(url,"learn/"+id,"Open lesson →")+'</div><div class="lib-map-connect" aria-hidden="true"><span>↓</span><span>↑</span></div><div class="lib-map-columns"><section><h3>Suggested reading →</h3>'+group(out)+'</section><section><h3>← Lessons linking here</h3>'+group(incoming)+'</section></div>';};
  sel.onchange=draw;document.getElementById("main").addEventListener("click",e=>{const b=e.target.closest("[data-map-id]");if(b){sel.value=b.dataset.mapId;draw();}});draw();

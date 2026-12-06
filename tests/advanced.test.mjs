@@ -1,6 +1,6 @@
 import test from "node:test";import assert from "node:assert/strict";import vm from "node:vm";import {readFileSync as read} from "node:fs";
 const e=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
-const s=vm.runInContext("({advSurface,advCalculate,advExperiments,advAdsorption,libMapData,topics,page,wsAnalyze,advReactionComparison,reactionDetails})",e);
+const s=vm.runInContext("({advSurface,advCalculate,advExperiments,advAdsorption,libMapData,topics,page,wsAnalyze,advReactionComparison,advComparisonEntries,advComparisonCard,reactionDetails,libMethods,libMaterials,reactionCatalog})",e);
 const near=(a,b,tol=1e-8)=>assert.ok(Math.abs(a-b)<tol,a+" != "+b);
 const defaults=id=>Object.fromEntries(s.advExperiments[id].fields.map(([k,,v])=>[k,v]));
 test("FCC surfaces have correct planar density and parity",()=>{const a=.4;for(const [facet,c] of [["111",4/Math.sqrt(3)],["100",2],["110",Math.sqrt(2)]]){const r=s.advSurface(facet,a);near(r.density,c/a**2);assert.ok(r.atoms.length>20);assert.ok(r.atoms.every(x=>x.site.reduce((a,b)=>a+b,0)%2===0));assert.ok(r.atoms.some(x=>x.layer===2));}near(s.advSurface("111",a).layerGap,a/Math.sqrt(3));});
@@ -15,3 +15,10 @@ test("New routes render and review includes specialist records",()=>{for(const r
 test("Double step and CPE/Warburg limits",()=>{const p=defaults("doubleStep"),r=s.advCalculate("doubleStep",p);assert.ok(r.scatter&&r.points[0][1]<0&&r.points.at(-1)[1]>0);const v=s.advCalculate("cpeWarburg",{...defaults("cpeWarburg"),sigma:0,alpha:1});assert.equal(JSON.stringify(v.points),JSON.stringify(v.comparison));assert.ok(v.points.every(([x,y])=>x>0&&y>=0));assert.equal(v.frequency.length,v.points.length);});
 
 test("Comparison reproduces the existing balanced equation set",()=>{for(const [id,d] of Object.entries(s.reactionDetails)){const html=s.advReactionComparison(id);assert.equal((html.match(/role="math"/g)||[]).length,d.equations.length,id);}});
+
+test("Comparison covers every canonical material, reaction and characterization entry",()=>{
+ const url=r=>"/"+r+"/";for(const [kind,list,count,prefix] of [["material",s.libMaterials,13,"materials/"],["reaction",s.reactionCatalog,20,"learn/"],["method",s.libMethods,15,"characterization/"]]){
+  const entries=s.advComparisonEntries(kind);assert.equal(entries.length,count);assert.equal(new Set(entries.map(e=>e.id)).size,count);
+  for(const entry of entries){assert.ok(list.some(m=>m[0]===entry.id));const h=s.advComparisonCard(kind,entry.id,url);assert.ok(h.includes('href="/'+prefix+entry.id+'/"'),entry.id);assert.ok(!h.includes(">undefined<"),entry.id);if(kind==="reaction"){assert.ok(s.reactionDetails[entry.id]?.equations.length,entry.id);assert.ok(h.includes("Balanced overall reactions"),entry.id);}else if(kind==="method"){assert.ok(h.includes("<math")&&h.includes("Interpretation and artifacts"),entry.id);}}
+ }
+});

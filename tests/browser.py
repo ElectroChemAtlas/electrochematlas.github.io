@@ -83,6 +83,27 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         for kind in ['surface','nucleation','deposition','eqcm','xps','ir','xrd','doubleStep','cpeWarburg']:
             p.locator('#adv-experiment').select_option(kind);assert p.locator('#adv-output .plot').is_visible(),kind
         p.goto(base+'comparison/');p.locator('#adv-kind').select_option('reaction');assert p.locator('#adv-comparison article').count()==2;assert p.locator('#adv-comparison [role=math]').count()==6;assert 'O₂ + 4H⁺ + 4e⁻ → 2H₂O' in p.locator('#adv-comparison').inner_text()
+        for kind,count in [('material',13),('reaction',20),('method',15)]:
+            p.locator('#adv-kind').select_option(kind)
+            assert p.locator('#adv-left option').count()==count and p.locator('#adv-right option').count()==count
+            ids=p.locator('#adv-left option').evaluate_all('(xs)=>xs.map(x=>x.value)')
+            for entry in ids:
+                p.locator('#adv-left').select_option(entry)
+                card=p.locator('#adv-comparison article').first
+                assert card.get_attribute('data-comparison-id')==entry and card.locator('h2').inner_text()
+            p.locator('#adv-right').select_option(ids[-1])
+            assert 'same entry' in p.locator('#adv-compare-status').inner_text()
+        p.locator('#adv-kind').select_option('method')
+        p.locator('#adv-left').select_option('xps');p.locator('#adv-right').select_option('xas')
+        assert p.locator('#adv-comparison math').count()==2
+        for width in [360,390,768,1440]:
+            p.set_viewport_size({'width':width,'height':900})
+            assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),('comparison',width)
+        p.goto(base+'learn/rotation/')
+        p.get_by_role('link',name='Explore this concept in the knowledge map').click()
+        assert p.locator('#lib-map-select').input_value()=='rotation'
+        p.goto(base+'knowledge-map/?focus=not-a-lesson')
+        assert p.locator('#lib-map-select').input_value()=='interface'
         p.goto(base+'materials/');assert p.locator('.material-grid .lib-card').count()==13
         p.goto(base+'materials/pd/');assert 'octahedral' in p.locator('main').inner_text()
         p.goto(base+'characterization/');assert p.locator('.lib-grid .lib-card').count()==15

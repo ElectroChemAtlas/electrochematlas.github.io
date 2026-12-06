@@ -1,6 +1,6 @@
 import test from "node:test";import assert from "node:assert/strict";import vm from "node:vm";import {readFileSync as read} from "node:fs";
 const e=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
-const s=vm.runInContext("({libMaterials,libMethods,libRefs,libDiagnostics,libMapData,topics,models,libMethodModels,libMath,libMethodFigure,assignedTopicRefs,modelSourceRefs,sources,page,titleFor})",e);
+const s=vm.runInContext("({libMaterials,libMethods,libRefs,libDiagnostics,libMapData,topics,models,libMethodModels,libMath,libMethodFigure,libArticleNavigation,assignedTopicRefs,modelSourceRefs,sources,page,titleFor})",e);
 test("Scientific library records have unique IDs, valid lesson links, and source assignments",()=>{
  assert.equal(s.libMaterials.length,13);assert.equal(s.libMethods.length,15);
  for(const [list,kind,idx] of [[s.libMaterials,"materials",9],[s.libMethods,"characterization",9]]){
@@ -32,4 +32,8 @@ test("All model and article source assignments resolve to registered HTTPS recor
  for(const m of s.models){const ids=s.modelSourceRefs(m);assert.ok(ids.length>0,m.id);assert.equal(new Set(ids).size,ids.length,m.id);assert.ok(ids.every(i=>s.sources[i]?.[1].startsWith("https://")),m.id);const h=s.page("explore/"+m.id,r=>"/"+r+"/");assert.ok(h.includes("Sources and further reading"),m.id);}
  for(const t of s.topics){const ids=s.assignedTopicRefs(t);assert.ok(ids.every(i=>s.sources[i]?.[1].startsWith("https://")),t.id);}
  for(const id of ["xps","xas","microscopy","uvvis"]){const t=s.topics.find(t=>t.id===id);assert.ok(s.assignedTopicRefs(t).length>0,id);}
+});
+
+test("Every directed editorial edge is navigable in reverse without inventing an edge",()=>{
+ for(const t of s.topics){const q=s.libMapData(t.id),h=s.libArticleNavigation(t.id,r=>"/"+r+"/");assert.ok(h.includes("/knowledge-map/?focus="+t.id));for(const incoming of q.incoming.filter(k=>!q.out.includes(k)))assert.ok(h.includes('href="/learn/'+incoming+'/"'),t.id+" <- "+incoming);}
 });
