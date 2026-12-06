@@ -45,7 +45,7 @@ function libMethodFigure(kind,id){
 function libMethodPage(id,url){
  if(!id)return '<p class="notice">Optical and X-ray spectroscopy, diffraction, microscopy, gravimetry and downstream product analysis are related but distinct measurement classes.</p><div class="lib-grid">'+libMethods.map(([id,title,group,,principle])=>'<a class="lib-card" href="'+url("characterization/"+id)+'"><small>'+esc(group)+'</small><strong>'+esc(title)+'</strong><span>'+esc(principle)+'</span></a>').join("")+'</div>';
  const [key,title,group,kind,principle,eq,scope,control,limits,links,refs]=libMethods.find(m=>m[0]===id);
- return '<div class="lib-feature"><div><h2>Physical principle</h2><p>'+esc(principle)+'</p><h2>Quantitative relation</h2><math display="block">'+libMath[key]+'</math><p>'+esc(scope)+'</p></div><div>'+libMethodFigure(kind,key)+'</div></div><h2>Experimental controls</h2><p>'+esc(control)+'</p><h2>Interpretation and artifacts</h2><p>'+esc(limits)+'</p>'+libToolLinks(url,key)+libRelated(url,links)+libSources(refs);
+ return '<div class="lib-feature"><div><h2>Physical principle</h2><p>'+esc(principle)+'</p><h2>Quantitative relation</h2><math display="block">'+libMath()[key]+'</math><p>'+esc(scope)+'</p></div><div>'+libMethodFigure(kind,key)+'</div></div><h2>Experimental controls</h2><p>'+esc(control)+'</p><h2>Interpretation and artifacts</h2><p>'+esc(limits)+'</p>'+libToolLinks(url,key)+libRelated(url,links)+libSources(refs);
 }
 const libMapRoots=["potential","interface","exchange","diffusion","orr-chemistry","cv-method","spectroscopy","impedance"];
 function libMapData(id){
@@ -73,7 +73,7 @@ function libSectionLinks(url,entries){return '<div class="lib-grid lib-route-gri
 
 const libMoleculeIds=new Set(["orr-chemistry","oer","her","hor","hpor","co2rr"]);
 
-const libMath={"atr-seiras":mr(mt("ΔA"),mo("="),mo("−"),ms("log","10"),mo("("),mf(ms("R","sample"),ms("R","reference")),mo(")")),
+const libMath=()=>({"atr-seiras":mr(mt("ΔA"),mo("="),mo("−"),ms("log","10"),mo("("),mf(ms("R","sample"),ms("R","reference")),mo(")")),
 "irras":mr(mt("ΔA"),mo("="),mo("−"),ms("log","10"),mo("("),mf(ms("R","sample"),ms("R","reference")),mo(")")),
 "pm-irras":mr(mi("S"),mo("∝"),mf(mr(ms("R","p"),mo("−"),ms("R","s")),mr(ms("R","p"),mo("+"),ms("R","s")))),
 "raman":mr(mt("Δν̃"),mo("="),ms("ν̃","incident"),mo("−"),ms("ν̃","scattered")),
@@ -87,7 +87,7 @@ const libMath={"atr-seiras":mr(mt("ΔA"),mo("="),mo("−"),ms("log","10"),mo("("
 "eqcm":mr(mf(mt("Δm"),mi("A")),mo("="),mo("−"),ms("C","q"),mf(ms("Δf","n"),mi("n"))),
 "dems":mr(mi("FE"),mo("="),mf(mr(mi("zF"),ms("n","product")),mt("|Q|"))),
 "icp-ms":mr(mi("ṁ"),mo("="),ms("c","m"),ms("q","v")),
-"ec-stm":mr(mi("I"),mo("∝"),mp(mi("e"),mt("−2κz")))};
+"ec-stm":mr(mi("I"),mo("∝"),mp(mi("e"),mt("−2κz")))});
 
 const libMethodModels={"atr-seiras":["atr-depth","vibration-isotope","stark-tuning"],"irras":["vibration-isotope","stark-tuning"],"pm-irras":["vibration-isotope"],"raman":["vibration-isotope"],"sers":["vibration-isotope"],"uvvis":["beer-lambert"],"xps":["xps-energy","xps-attenuation"],"xrd":["bragg","scherrer"],"seccm":["microdisk","ecsa"],"eqcm":["eqcm","faraday"],"dems":["faradaic-efficiency","gas-yield"],"icp-ms":["faraday","faradaic-efficiency"]};
 function libToolLinks(url,id){const keys=libMethodModels[id]||[];return keys.length?'<h2>Explore the quantitative model</h2><div class="lib-grid">'+keys.map(k=>libLink(url,"explore/"+k,tool(k).title,"lib-link")).join("")+'</div>':"";}

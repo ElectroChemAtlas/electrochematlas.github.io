@@ -11,4 +11,4 @@ test("Scientific library records have unique IDs, valid lesson links, and source
 test("Knowledge map represents directed existing lesson links",()=>{for(const t of s.topics){const m=s.libMapData(t.id);assert.ok(m.out.every(k=>t.related.includes(k)));assert.ok(m.incoming.every(k=>s.topics.find(x=>x.id===k).related.includes(t.id)));}});
 test("Diagnostic checklists have existing lessons and nonempty controls",()=>{assert.equal(s.libDiagnostics.length,5);for(const [,title,id,checks] of s.libDiagnostics){assert.ok(s.topics.some(t=>t.id===id),title);assert.ok(checks.length>=3);}});
 
-test("Method equations and quantitative model links exist",()=>{for(const m of s.libMethods)assert.ok(s.libMath[m[0]],m[0]);for(const [id,keys] of Object.entries(s.libMethodModels)){assert.ok(s.libMethods.some(m=>m[0]===id));assert.ok(keys.every(k=>s.models.some(m=>m.id===k)),id);}});
+test("Method equations and quantitative model links exist",()=>{for(const m of s.libMethods)assert.ok(s.libMath()[m[0]],m[0]);for(const [id,keys] of Object.entries(s.libMethodModels)){assert.ok(s.libMethods.some(m=>m[0]===id));assert.ok(keys.every(k=>s.models.some(m=>m.id===k)),id);}});
