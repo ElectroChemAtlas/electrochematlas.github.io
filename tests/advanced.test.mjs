@@ -1,6 +1,6 @@
 import test from "node:test";import assert from "node:assert/strict";import vm from "node:vm";import {readFileSync as read} from "node:fs";
 const e=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
-const s=vm.runInContext("({advSurface,advCalculate,advExperiments,advAdsorption,libMapData,topics,page,wsAnalyze})",e);
+const s=vm.runInContext("({advSurface,advCalculate,advExperiments,advAdsorption,libMapData,topics,page,wsAnalyze,advReactionComparison,reactionDetails})",e);
 const near=(a,b,tol=1e-8)=>assert.ok(Math.abs(a-b)<tol,a+" != "+b);
 const defaults=id=>Object.fromEntries(s.advExperiments[id].fields.map(([k,,v])=>[k,v]));
 test("FCC surfaces have correct planar density and parity",()=>{const a=.4;for(const [facet,c] of [["111",4/Math.sqrt(3)],["100",2],["110",Math.sqrt(2)]]){const r=s.advSurface(facet,a);near(r.density,c/a**2);assert.ok(r.atoms.length>20);assert.ok(r.atoms.every(x=>x.site.reduce((a,b)=>a+b,0)%2===0));assert.ok(r.atoms.some(x=>x.layer===2));}near(s.advSurface("111",a).layerGap,a/Math.sqrt(3));});
@@ -13,3 +13,5 @@ test("Reciprocal incoming links retained; invalid Cottrell slope withheld",()=>{
 test("New routes render and review includes specialist records",()=>{for(const r of ["surface-explorer","mechanism-library","advanced-lab","comparison","audit"]){const h=s.page(r,x=>"/"+x+"/");assert.ok(h.includes("<h1>"));assert.ok(!h.includes(">undefined<"));if(r==="audit")assert.ok(h.includes("13 material review records")&&h.includes("15 characterization review records"));}});
 
 test("Double step and CPE/Warburg limits",()=>{const p=defaults("doubleStep"),r=s.advCalculate("doubleStep",p);assert.ok(r.scatter&&r.points[0][1]<0&&r.points.at(-1)[1]>0);const v=s.advCalculate("cpeWarburg",{...defaults("cpeWarburg"),sigma:0,alpha:1});assert.equal(JSON.stringify(v.points),JSON.stringify(v.comparison));assert.ok(v.points.every(([x,y])=>x>0&&y>=0));assert.equal(v.frequency.length,v.points.length);});
+
+test("Comparison reproduces the existing balanced equation set",()=>{for(const [id,d] of Object.entries(s.reactionDetails)){const html=s.advReactionComparison(id);assert.equal((html.match(/role="math"/g)||[]).length,d.equations.length,id);}});
