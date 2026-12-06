@@ -28,6 +28,8 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Browser regression (root, project path, responsive, offline)
         run: python tests/browser.py
+      - name: PWA installation and offline regression
+        run: python tests/pwa.py
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

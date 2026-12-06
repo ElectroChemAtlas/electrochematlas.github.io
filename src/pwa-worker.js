@@ -25,6 +25,7 @@ self.addEventListener("fetch",event=>{
  // Search/anchor queries use the same static HTML. User input is never cached.
  if(req.mode==="navigate"){
   u.search="";u.hash="";
+  if(u.pathname.endsWith("/index.html"))u.pathname=u.pathname.slice(0,-10);
   if(!published.has(u.href)&&!u.pathname.endsWith("/"))u.pathname+="/";
  }
  if(!published.has(u.href)&&req.mode!=="navigate")return;
@@ -35,7 +36,7 @@ self.addEventListener("fetch",event=>{
   try{return await fetch(req);}catch(error){
    if(req.mode==="navigate"){
     const fallback=await cache.match(absolute("offline-unavailable.html"));
-    if(fallback)return fallback;
+    if(fallback){const html=(await fallback.text()).replace(/href="[^"]*">Return to Atlas home/,'href="'+self.registration.scope+'">Return to Atlas home');return new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8"}});}
    }
    return new Response("Offline: this resource is unavailable.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}});
   }

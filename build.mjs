@@ -10,7 +10,7 @@ import {buildIcons} from "./build-icons.mjs";
 const files = ["science", "models", "content", "field", "curriculum", "illustrations", "data", "render", "client"];
 const logo = read("assets/logo.svg", "utf8").trim();
 const favicon = "data:image/svg+xml," + encodeURIComponent(logo);
-const licenseBanner = "/*\n" + read("LICENSE", "utf8") + "\nEducational content: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Brand assets excluded. See LICENSING.md.\n*/\n";
+const licenseBanner = "/*\n" + read("LICENSE", "utf8") + "\nEducational content: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Brand assets and separately designated new PWA files excluded. See LICENSING.md and RIGHTS.md.\n*/\n";
 const scripts = files.map((f) => (f === "science" ? licenseBanner : "") + read("src/" + f + ".js", "utf8")),
   css = licenseBanner + read("src/style.css", "utf8");
 const env = vm.createContext({});
