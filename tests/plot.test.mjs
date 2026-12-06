@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";import vm from "node:vm";import {readFileSync as read} from "node:fs";
-const env=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
+const env=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
 const client=read("src/client.js","utf8");
 vm.runInContext(client.slice(client.indexOf("function plotDomain("),client.indexOf("function mountModel(")),env);
 const s=vm.runInContext("({plotDomain,plotTickLabels,graph,wsSim,wsExperiments,wsDefaults,wsLabDiagnostics,rrde,wsPlot})",env);
@@ -25,13 +25,15 @@ test("Default RRDE apparent n is a horizontal 3.52 line with physical ticks",()=
 });
 test("Real synthetic variation and out-of-domain values remain visible",()=>{
  const e=s.wsExperiments.find(e=>e.id==="rrde"),p={...s.wsDefaults(e),noise:2},r=s.wsSim(e.id,p);
- const html=s.wsLabDiagnostics(e,p,r).split('id="rrde-apparent-n"')[1];const y=coords(html)[0].map(p=>p[1]);assert.ok(Math.max(...y)-Math.min(...y)>1);
+ const html=s.wsLabDiagnostics(e,p,r).split('id="rrde-apparent-n"')[1];const y=coords(html)[0]?.map(p=>p[1])||[...html.matchAll(/class="plot-sample"[^>]*cy="([^"]+)"/g)].map(m=>Number(m[1]));assert.ok(Math.max(...y)-Math.min(...y)>1);
  const bad=s.graph({points:[[0,1],[1,5]],axes:["x","Apparent n"],yDomain:[2,4]});assert.ok(bad.includes('>1</text>')&&bad.includes('>5</text>'));
  const peroxide=s.wsPlot([[0,24],[1,24.000000000000004]],["Potential (V)","Apparent peroxide (%)"]);assert.deepEqual([...peroxide.matchAll(/class="plot-y-tick"[^>]*>([^<]+)<\/text>/g)].map(m=>m[1]),["0","25","50","75","100"]);
 });
 
 test("Manual ranges, clipping and log axes are display-only",()=>{
  const data={points:[[1,10],[2,100],[3,1000]],axes:["x","y"]},before=JSON.stringify(data);
- const h=s.graph(data,null,false,{logX:false,logY:true,xRange:[1,3],yRange:[1,3]});assert.ok(h.includes("log₁₀ of y"));assert.ok(h.includes("clipPath"));assert.equal(JSON.stringify(data),before);
+ const h=s.graph(data,null,false,{logX:false,logY:true,xRange:[1,3],yRange:[1,3]});assert.ok(h.includes("log₁₀ of numerical y"));assert.ok(h.includes("clipPath"));assert.equal(JSON.stringify(data),before);
  assert.throws(()=>s.graph({points:[[1,0],[2,2]],axes:["x","y"]},null,false,{logY:true}));
 });
+
+test("Rejected-sample scatter retains points without a connecting curve",()=>{const h=s.graph({points:[[1,2],[3,4]],axes:["x","y"],scatter:true});assert.equal((h.match(/class="plot-sample"/g)||[]).length,2);assert.equal(coords(h).length,0);});

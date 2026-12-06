@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                     assert (here/'dist'/local/'index.html').is_file() or (here/'dist'/local).is_file(),u
         for width in [360,390,768,1440]:
             p.set_viewport_size({'width':width,'height':900})
-            for route in ['','rights/','materials/','materials/pd/','characterization/','characterization/atr-seiras/','knowledge-map/','virtual-lab/','research/','audit/','learn/cpe-method/','learn/warburg-method/','learn/xrd/','learn/pd-case/','learn/oer/','learn/her/','learn/quinone-redox/','learn/urea-oxidation/','explore/finite-diffusion-block/','explore/','paths/','learn/potential/','explore/rrde/','explore/oer-che/','reference/','lab/','analyze/','reactions/']:
+            for route in ['','rights/','surface-explorer/','mechanism-library/','advanced-lab/','comparison/','materials/','materials/pd/','characterization/','characterization/atr-seiras/','knowledge-map/','virtual-lab/','research/','audit/','learn/cpe-method/','learn/warburg-method/','learn/xrd/','learn/pd-case/','learn/oer/','learn/her/','learn/quinone-redox/','learn/urea-oxidation/','explore/finite-diffusion-block/','explore/','paths/','learn/potential/','explore/rrde/','explore/oer-che/','reference/','lab/','analyze/','reactions/']:
                 p.goto(base+route)
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(route,width,p.evaluate('Array.from(document.querySelectorAll("main *")).filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,8).map(e=>[e.tagName,e.className?.baseVal||e.className,e.getBoundingClientRect().right])'))
             if width in (360,1440) and i==0:
@@ -77,6 +77,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('#theme').click();assert p.locator('html').get_attribute('data-theme') in ('light','dark')
         p.locator('input[name=q]').fill('RRDE');p.locator('.search button').click()
         assert p.locator('#results .row').count()>0
+        p.goto(base+'surface-explorer/');p.locator('#adv-facet').select_option('110');assert 'atoms/nm²' in p.locator('#adv-surface-summary').inner_text()
+        p.goto(base+'mechanism-library/');p.locator('#adv-ads').select_option('dissociative');assert 'Separated O atoms' in p.locator('#adv-ads-view').inner_text()
+        p.goto(base+'advanced-lab/')
+        for kind in ['surface','nucleation','deposition','eqcm','xps','ir','xrd','doubleStep','cpeWarburg']:
+            p.locator('#adv-experiment').select_option(kind);assert p.locator('#adv-output .plot').is_visible(),kind
+        p.goto(base+'comparison/');p.locator('#adv-kind').select_option('reaction');assert p.locator('#adv-comparison article').count()==2;assert p.locator('#adv-comparison [role=math]').count()==6;assert 'O₂ + 4H⁺ + 4e⁻ → 2H₂O' in p.locator('#adv-comparison').inner_text()
         p.goto(base+'materials/');assert p.locator('.material-grid .lib-card').count()==13
         p.goto(base+'materials/pd/');assert 'octahedral' in p.locator('main').inner_text()
         p.goto(base+'characterization/');assert p.locator('.lib-grid .lib-card').count()==15
@@ -124,7 +130,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert max(ys)-min(ys)<1e-6
         assert '3.520–3.520' in p.locator('#rrde-apparent-n').inner_text()
         p.locator('[name=noise]').fill('2');p.locator('#ws-run').click()
-        ys=[float(pair.split(',')[1]) for pair in nplot.locator('polyline').get_attribute('points').split()]
+        ys=[float(x) for x in nplot.locator('.plot-sample').evaluate_all('(xs)=>xs.map(x=>x.getAttribute("cy"))')] if nplot.locator('.plot-sample').count() else [float(pair.split(',')[1]) for pair in nplot.locator('polyline').get_attribute('points').split()]
         assert max(ys)-min(ys)>1
         p.locator('#ws-reset').click()
         p.locator('[name=frac]').fill('100');p.locator('#ws-run').click()

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 const env=vm.createContext({});
-for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","render"]) vm.runInContext(readFileSync("src/"+file+".js","utf8"),env);
+for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","advanced","render"]) vm.runInContext(readFileSync("src/"+file+".js","utf8"),env);
 const {reactionDetails,topics,models,page}=vm.runInContext("({reactionDetails,topics,models,page})",env);
 const digits="₀₁₂₃₄₅₆₇₈₉";
 function species(s){

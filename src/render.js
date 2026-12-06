@@ -28,7 +28,7 @@ const titleFor = (route) =>
       : route.startsWith("explore/")
         ? tool(route.slice(8))?.title
         : parts.find((x) => x.toLowerCase() === route) ||
-          { search: "Search", paths: "Learning paths", rights: "Rights and attribution", "virtual-lab":"Virtual laboratory", research:"Research analysis", audit:"Scientific review register",materials:"Materials atlas",characterization:"Characterization atlas", "knowledge-map":"Knowledge map" }[route];
+          { search: "Search", paths: "Learning paths", rights: "Rights and attribution", "virtual-lab":"Virtual laboratory", research:"Research analysis", audit:"Scientific review register",materials:"Materials atlas",characterization:"Characterization atlas", "knowledge-map":"Knowledge map","surface-explorer":"Crystallographic surface explorer","mechanism-library":"Molecular mechanism library","advanced-lab":"Advanced virtual experiments",comparison:"Scientific comparison" }[route];
 function page(route, url) {
   const a = (r, s, cls = "") =>
     '<a class="' + cls + '" href="' + url(r) + '">' + s + "</a>";
@@ -91,6 +91,8 @@ function page(route, url) {
     body=heading("MATERIALS",route==="materials"?"Materials and catalyst atlas":esc(libMaterials.find(m=>m[0]===route.slice(10))[2]),"Structure, working-state chemistry, stability and experimental evidence.")+libMaterialPage(route==="materials"?null:route.slice(10),url);
   else if (route==="characterization"||route.startsWith("characterization/"))
     body=heading("CHARACTERIZATION",route==="characterization"?"Spectroscopy and characterization atlas":esc(libMethods.find(m=>m[0]===route.slice(17))[1]),"Physical principles, measurement geometry, quantitative relations and interpretation.")+libMethodPage(route==="characterization"?null:route.slice(17),url);
+  else if(["surface-explorer","mechanism-library","advanced-lab","comparison"].includes(route))
+    body=heading("SCIENTIFIC ATLAS",titleFor(route),"Interactive teaching workspaces with explicit scientific assumptions.")+advPage(route,url);
   else if(route==="knowledge-map")
     body=heading("KNOWLEDGE MAP","Explore scientific connections","Follow editorial links between electrochemical concepts.")+libMapMarkup(url);
   else if (route === "reactions")
@@ -155,7 +157,7 @@ function page(route, url) {
     (refs.length?refs.map(i=>'<p><a href="'+sources[i][1]+'">'+sources[i][0]+'</a><br><span class="source-note">'+esc(sources[i][2])+'</span></p>').join(""):'<p>Topic-specific reference verification is pending. See the shared reference library; this lesson is not independently reviewed.</p>')+
     a("reference","Glossary and equation index →")+"</article>";
   } else if (route === "virtual-lab")
-    body=heading("VIRTUAL LAB","Virtual electrochemical laboratory","Run controlled synthetic experiments, introduce measurement artifacts and transfer the resulting traces to analysis.")+wsLabMarkup(url);
+    body=heading("VIRTUAL LAB","Virtual electrochemical laboratory","Run controlled synthetic experiments, introduce measurement artifacts and transfer the resulting traces to analysis.")+wsLabMarkup(url)+libSectionLinks(url,[["advanced-lab","Advanced virtual experiments","Surface redox, nucleation, mass and spectroscopy","Virtual"]]);
   else if (route === "research")
     body=heading("RESEARCH WORKSPACE","Advanced experimental data analysis","Analyze local numeric traces without uploading experimental data. Document all transformations.")+wsAnalysisMarkup();
   else if (route === "audit")
@@ -232,7 +234,7 @@ function page(route, url) {
         .join("");
   else if (route === "rights")
     body=heading("ABOUT","Rights, attribution and scientific responsibility","ElectroChem Atlas is an independent project maintained by Dr. Pouya Hosseini.")+
-      '<article><p>Official site: <a href="https://electrochematlas.github.io/">ElectroChem Atlas</a> · Project maintainer: <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a>.</p><h2>Copyright and brand</h2><p>© 2026 ElectroChem Atlas contributors and the respective rights holders. The project name, visual identity and designated reserved materials are excluded from blanket reuse permission. Do not impersonate the official Atlas or imply endorsement. Scientific facts, ideas and equations are not claimed as exclusive property.</p><h2>Existing licenses</h2><p>Previously published software remains available under MIT and previously published educational content under CC BY 4.0, subject to their original conditions. The scope of these licenses and the separately designated reserved PWA and research workspace materials is set out in the <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/RIGHTS.md">rights notice</a> and <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/LICENSING.md">licensing policy</a>. Historical grants and statutory exceptions are unaffected.</p><h2>Citation</h2><p>ElectroChem Atlas contributors (maintainer: Pouya Hosseini), <em>ElectroChem Atlas</em>, version 0.6.0, 2026, https://electrochematlas.github.io/. Cite original publications separately. See <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/CITATION.cff">citation metadata</a>.</p><h2>Privacy and educational use</h2><p>Interactive calculations and imported numerical traces are processed locally. Installation caches published static files, not user datasets. The hosting provider may process standard network requests. There is no account, tracking script or external calculation service in the Atlas. Models and articles are teaching materials pending independent scientific review; laboratory guides are not authorized SOPs. No institutional affiliation or endorsement is implied.</p></article>';
+      '<article><p>Official site: <a href="https://electrochematlas.github.io/">ElectroChem Atlas</a> · Project maintainer: <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a>.</p><h2>Copyright and brand</h2><p>© 2026 ElectroChem Atlas contributors and the respective rights holders. The project name, visual identity and designated reserved materials are excluded from blanket reuse permission. Do not impersonate the official Atlas or imply endorsement. Scientific facts, ideas and equations are not claimed as exclusive property.</p><h2>Existing licenses</h2><p>Previously published software remains available under MIT and previously published educational content under CC BY 4.0, subject to their original conditions. The scope of these licenses and the separately designated reserved PWA and research workspace materials is set out in the <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/RIGHTS.md">rights notice</a> and <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/LICENSING.md">licensing policy</a>. Historical grants and statutory exceptions are unaffected.</p><h2>Citation</h2><p>ElectroChem Atlas contributors (maintainer: Pouya Hosseini), <em>ElectroChem Atlas</em>, version 0.7.0, 2026, https://electrochematlas.github.io/. Cite original publications separately. See <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/CITATION.cff">citation metadata</a>.</p><h2>Privacy and educational use</h2><p>Interactive calculations and imported numerical traces are processed locally. Installation caches published static files, not user datasets. The hosting provider may process standard network requests. There is no account, tracking script or external calculation service in the Atlas. Models and articles are teaching materials pending independent scientific review; laboratory guides are not authorized SOPs. No institutional affiliation or endorsement is implied.</p></article>';
   else if (route === "search")
     body =
       heading(
@@ -337,7 +339,7 @@ function page(route, url) {
     nav("research","Research") +
     nav("reference","Reference") +
     '</nav><div class="sidemore">' +
-    kicker("SCIENTIFIC ATLAS") + a("materials","Materials & catalysts") + a("characterization","Characterization") + a("knowledge-map","Knowledge map") + kicker("STUDY GUIDE") +
+    kicker("SCIENTIFIC ATLAS") + a("materials","Materials & catalysts") + a("characterization","Characterization") + a("knowledge-map","Knowledge map") + a("surface-explorer","Surface explorer") + a("mechanism-library","Molecular mechanisms") + a("advanced-lab","Advanced experiments") + a("comparison","Scientific comparison") + kicker("STUDY GUIDE") +
     a("paths", "Learning paths →") +
     a("search", "Search the atlas") +
     a("rights","Rights & attribution") + a("audit","Scientific review register") +
@@ -346,6 +348,6 @@ function page(route, url) {
     (!url("").startsWith("#/")?'<a href="'+url("")+'offline.html">Offline edition ↓</a>':"") +
     '</div></aside><main id="main" tabindex="-1">' +
     body +
-    ('<footer><div>© 2026 ElectroChem Atlas contributors · Maintained by <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a> · '+a("rights","Rights & attribution")+' · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io">Repository</a></div><span>v0.6.0 · Scientific review pending</span></footer></main>')
+    ('<footer><div>© 2026 ElectroChem Atlas contributors · Maintained by <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a> · '+a("rights","Rights & attribution")+' · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io">Repository</a></div><span>v0.7.0 · Scientific review pending</span></footer></main>')
   );
 }

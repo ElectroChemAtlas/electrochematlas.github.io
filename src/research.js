@@ -96,7 +96,7 @@ function wsTable(headers,rows,limit=8){return '<div class="tablewrap"><table><th
 function wsPlot(points,axes,comparison=null,domains={}){
  // Conventional two-product RRDE estimates have meaningful fixed physical scales.
  const yDomain=domains.yDomain??(axes[1]==="Apparent n"?[2,4]:axes[1]==="Apparent peroxide (%)"?[0,100]:null);
- return graph({points:wsSample(points),axes,yDomain,xDomain:domains.xDomain??null},comparison?{points:wsSample(comparison)}:null);
+ return graph({points:wsSample(points),axes,yDomain,xDomain:domains.xDomain??null,scatter:domains.scatter??false},comparison?{points:wsSample(comparison)}:null);
 }
 function wsSample(p){const step=Math.max(1,Math.ceil(p.length/1500));return p.filter((_,i)=>i%step===0||i===p.length-1);}
 function wsCell(id,p){
@@ -174,7 +174,7 @@ function wsAnalyze(mode,rows,p){
   points=valid.map(r=>[r[0],r[6]]);axes=["Potential (V)","Apparent peroxide (%)"];
   headers=["E_V","raw_disk_mA","raw_ring_mA","corrected_disk_mA","corrected_ring_mA","n_if_valid","peroxide_pct_if_valid","valid_1"];
   summary=valid.length+"/"+out.length+" valid rows; apparent n range "+Math.min(...valid.map(r=>r[5])).toFixed(3)+"–"+Math.max(...valid.map(r=>r[5])).toFixed(3)+".";
-  if(valid.length!==out.length)warnings.push("Rejected rows use valid_1=0, with empty estimates in CSV and explicit placeholders in the numerical preview/report. The curve connects retained samples only.");
+  if(valid.length!==out.length)warnings.push("Rejected rows use valid_1=0, with empty estimates in CSV and explicit placeholders in the numerical preview/report. Only valid samples are plotted as individual points; no line crosses rejected data.");
  }else if(mode==="tafel"){
   const a=rows.filter(r=>r[0]>=p.lo&&r[0]<=p.hi);
   if(a.length<3||a.some(r=>r[1]===0)||new Set(a.map(r=>Math.sign(r[1]))).size!==1)throw Error("Choose at least three nonzero same-sign points.");
@@ -212,8 +212,9 @@ function wsAnalyze(mode,rows,p){
   const fit=wsFit(selected.map(([t,i])=>[1/Math.sqrt(t),i]));
   out=fit.rows;headers=["inv_sqrt_time","I_mA","fit_I_mA","residual_mA"];points=out.map(r=>r.slice(0,2));comparison=out.map(r=>[r[0],r[2]]);axes=["t⁻¹/² (s⁻¹/²)","Current (mA)"];
   const D=Math.PI*(fit.slope*1e-3/(p.n*F*p.area*p.C*1e-6))**2;
-  summary=fitSummary(fit)+" Conditional D "+D.toExponential(4)+" cm²/s; intercept "+fit.intercept.toPrecision(5)+" mA.";
-  if(Math.sign(fit.slope)!==Math.sign(selected[0][1]))warnings.push("Unexpected slope sign; do not interpret the inferred diffusivity.");
+  const consistent=fit.slope!==0&&Math.sign(fit.slope)===Math.sign(selected[0][1])&&Number.isFinite(D)&&D>0;
+  summary=fitSummary(fit)+(consistent?" Conditional D "+D.toExponential(4)+" cm²/s.":" Diffusivity inference withheld.")+" Intercept "+fit.intercept.toPrecision(5)+" mA.";
+  if(!consistent)warnings.push("Inconsistent signed Cottrell slope; no diffusivity inferred.");
  }else if(mode==="eis"){
   const fit=wsEisFit(rows);out=fit.rows;headers=["frequency_Hz","raw_real_ohm","raw_imag_ohm","fit_real_ohm","fit_imag_ohm","residual_real_ohm","residual_imag_ohm"];
   points=out.map(r=>[r[1],-r[2]]);comparison=out.map(r=>[r[3],-r[4]]);axes=["Re Z (Ω)","−Im Z (Ω)"];
@@ -280,12 +281,12 @@ function wsMountAnalysis(){
   result=wsAnalyze(select.value,wsParse(rawUsed,spec.headers.length,headerUsed),settings);
   const extra=select.value==="eis"?'<h3>Bode magnitude</h3>'+wsPlot(result.out.map(r=>[Math.log10(r[0]),Math.hypot(r[1],r[2])]),["log₁₀(f/Hz)","|Z| (Ω)"],result.out.map(r=>[Math.log10(r[0]),Math.hypot(r[3],r[4])]))+'<h3>Bode phase</h3>'+wsPlot(result.out.map(r=>[Math.log10(r[0]),Math.atan2(r[2],r[1])*180/Math.PI]),["log₁₀(f/Hz)","Phase (°)"],result.out.map(r=>[Math.log10(r[0]),Math.atan2(r[4],r[3])*180/Math.PI]))+'<h3>Real and imaginary residuals</h3>'+wsPlot(result.out.map(r=>[Math.log10(r[0]),r[5]]),["log₁₀(f/Hz)","Residual (Ω)"],result.out.map(r=>[Math.log10(r[0]),r[6]])):'';
   const reg=["tafel","kl","chrono"].includes(select.value)?'<h3>Fit residuals</h3>'+wsPlot(result.out.map(r=>[r[0],r[3]]),[result.axes[0],"Residual (dependent unit)"]):"";
-  el("analysis-output").innerHTML='<h2>Results</h2><p><strong>'+esc(result.summary)+'</strong></p>'+result.warnings.map(x=>'<p class="notice">'+esc(x)+'</p>').join("")+'<p class="model-scope">'+(result.comparison?"Solid green: measured/primary; dashed orange: fitted/comparison.":"Calculated from retained input rows.")+'</p>'+wsPlot(result.points,result.axes,result.comparison)+extra+reg+'<h3>Processed rows (preview)</h3>'+wsTable(result.headers,result.out);
+  el("analysis-output").innerHTML='<h2>Results</h2><p><strong>'+esc(result.summary)+'</strong></p>'+result.warnings.map(x=>'<p class="notice">'+esc(x)+'</p>').join("")+'<p class="model-scope">'+(result.comparison?"Solid green: measured/primary; dashed orange: fitted/comparison.":"Calculated from retained input rows.")+'</p>'+wsPlot(result.points,result.axes,result.comparison,{scatter:select.value==="rrde"})+extra+reg+'<h3>Processed rows (preview)</h3>'+wsTable(result.headers,result.out);
   for(const k of ["export","report","svg","png"])el(k).disabled=false;
  }catch(e){invalidate();el("analysis-output").textContent=e.message;}};
  el("export").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-results.csv",wsCSV(result.headers,result.out));};
- el("report").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-report.json",JSON.stringify({version:"0.5",mode:select.value,origin,settings,header:headerUsed,rawCSV:rawUsed,summary:result.summary,warnings:result.warnings,columns:result.headers,rows:result.out},null,2),"application/json");};
- const exportSVG=()=>{const svg=el("analysis-output").querySelector("svg").cloneNode(true);svg.setAttribute("xmlns","http://www.w3.org/2000/svg");svg.setAttribute("width","1200");svg.setAttribute("height","520");svg.setAttribute("style","background:white;color:#1c242c;font-family:Arial,sans-serif;font-size:12px");svg.querySelectorAll("text").forEach(t=>t.setAttribute("fill","#1c242c"));svg.querySelectorAll("[stroke]").forEach(t=>{if(t.getAttribute("stroke")==="var(--green)")t.setAttribute("stroke","#236b52");if(t.getAttribute("stroke")==="var(--accent)")t.setAttribute("stroke","#ba7834");});svg.querySelectorAll(".gridline").forEach(t=>{t.setAttribute("stroke","#d9dde1");t.setAttribute("fill","none");});const bg=document.createElementNS("http://www.w3.org/2000/svg","rect");bg.setAttribute("width","600");bg.setAttribute("height","260");bg.setAttribute("fill","white");svg.insertBefore(bg,svg.firstChild);return new XMLSerializer().serializeToString(svg);};
+ el("report").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-report.json",JSON.stringify({version:"0.7.0",mode:select.value,origin,settings,header:headerUsed,rawCSV:rawUsed,summary:result.summary,warnings:result.warnings,columns:result.headers,rows:result.out},null,2),"application/json");};
+ const exportSVG=()=>plotExportSVG(el("analysis-output").querySelector("svg"));
  el("svg").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-plot.svg",exportSVG(),"image/svg+xml");};
  el("png").onclick=()=>{if(!result)return;const filename="atlas-"+select.value+"-plot.png",u=URL.createObjectURL(new Blob([exportSVG()],{type:"image/svg+xml"})),img=new Image();img.onload=()=>{try{const canvas=document.createElement("canvas");canvas.width=1800;canvas.height=780;const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,1800,780);canvas.toBlob(blob=>{if(blob)wsDownload(filename,blob,"image/png");},"image/png");}finally{URL.revokeObjectURL(u);}};img.onerror=()=>{URL.revokeObjectURL(u);el("analysis-output").insertAdjacentHTML("beforeend","<p>PNG export unavailable; use SVG instead.</p>");};img.src=u;};
 }
@@ -328,7 +329,7 @@ function wsLabDiagnostics(exp,p,result){
   html='<h3>Ring channel</h3>'+wsPlot(result.rows.map(r=>[r[0],r[2]*1000]),["Potential vs RHE (V)","Ring current (µA)"],result.rows.map(r=>[r[0],r[4]*1000]));
   if(valid.length>1){
    const nPoints=valid.map(r=>[r[0],rrde(r[1],r[2],p.collection).n]);
-   html+='<section id="rrde-apparent-n"><h3>Apparent electron-transfer number</h3><p class="model-scope">Physical display range: 2–4 electrons per O₂. Retained values: '+Math.min(...nPoints.map(r=>r[1])).toFixed(3)+'–'+Math.max(...nPoints.map(r=>r[1])).toFixed(3)+'.</p>'+wsPlot(nPoints,["Potential vs RHE (V)","Apparent n"],null,{xDomain:[.15,1.05]})+'<p class="model-scope">Retained samples only; disk magnitude ≥ 0.01 mA and conventional 2e/4e two-product bounds. The curve connects retained samples; the missing high-potential region is not assigned an electron number. Detector recovery, interfering current and chemical loss can bias this inference. No numerical smoothing is applied.</p></section>';
+   html+='<section id="rrde-apparent-n"><h3>Apparent electron-transfer number</h3><p class="model-scope">Physical display range: 2–4 electrons per O₂. Retained values: '+Math.min(...nPoints.map(r=>r[1])).toFixed(3)+'–'+Math.max(...nPoints.map(r=>r[1])).toFixed(3)+'.</p>'+wsPlot(nPoints,["Potential vs RHE (V)","Apparent n"],null,{xDomain:[.15,1.05],scatter:result.rows.slice(result.rows.indexOf(valid[0]),result.rows.indexOf(valid.at(-1))+1).some(r=>!valid.includes(r))})+'<p class="model-scope">Retained samples only; disk magnitude ≥ 0.01 mA and conventional 2e/4e two-product bounds. When rejected samples occur within the retained range, individual points are displayed without connecting across gaps. Missing samples are not assigned an electron number. Detector recovery, interfering current and chemical loss can bias this inference. No numerical smoothing is applied.</p></section>';
   }else html+='<p class="notice">Apparent electron-transfer number not plotted: fewer than two samples meet the disk-current and two-product validity criteria.</p>';
  }
  if(exp.id==="chrono"){
@@ -345,5 +346,5 @@ function wsAuditMarkup(url){
  const articles=topics.map(t=>{const assigned=Object.hasOwn(topicRefs,t.id)?topicRefs[t.id]:null;
   return '<details class="panel"><summary>'+esc(t.title)+'</summary><p>'+a("learn/"+t.id,"Open article")+' · Independent scientific review pending.</p><p>'+(!assigned?"General or existing fallback references; inspect article.":!assigned.length?"Topic-specific verification pending.":"Assigned source records:")+'</p>'+(assigned?.length?'<ul>'+assigned.map(i=>'<li><a href="'+esc(sources[i][1])+'">'+esc(sources[i][0])+'</a><br><span class="model-scope">'+esc(sources[i][2])+'</span></li>').join("")+'</ul>':"")+'</details>';}).join("");
  const tools=models.map(m=>'<details class="panel"><summary>'+esc(m.title)+'</summary><p>'+a("explore/"+m.id,"Open model")+' · Default-value and finite-output regression coverage.</p><p>'+esc(m.scope)+'</p><p>Independent scientific review pending; domain-specific testing is still required.</p></details>').join("");
- return head+'<p><a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/AUDIT.md">Audit methodology and source scope</a> · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/SCIENTIFIC_REVIEW.md">Scientific review history</a></p><h2>'+topics.length+' article review records</h2>'+articles+'<h2>'+models.length+' model review records</h2>'+tools;
+ return head+'<p><a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/AUDIT.md">Audit methodology and source scope</a> · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/SCIENTIFIC_REVIEW.md">Scientific review history</a></p><h2>'+topics.length+' article review records</h2>'+articles+'<h2>'+models.length+' model review records</h2>'+tools+'<h2>'+libMaterials.length+' material review records</h2>'+libMaterials.map(m=>'<details class="panel"><summary>'+esc(m[2])+'</summary><p>'+a("materials/"+m[0],"Open profile")+'</p>'+libSources(m[10])+'</details>').join("")+'<h2>'+libMethods.length+' characterization review records</h2>'+libMethods.map(m=>'<details class="panel"><summary>'+esc(m[1])+'</summary><p>'+a("characterization/"+m[0],"Open profile")+'</p>'+libSources(m[10])+'</details>').join("");
 }
