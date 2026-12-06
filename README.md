@@ -4,9 +4,9 @@
 
 **[Open the live atlas](https://electrochematlas.github.io/)** · [Scientific review status](SCIENTIFIC_REVIEW.md) · [Roadmap](ROADMAP.md)
 
-A general interactive teaching encyclopedia for electrochemistry, from fundamental equations and physical intuition to experimental methods and research interpretation.
+An independent scientific education project maintained by [Dr. Pouya Hosseini](https://drpouyahosseini.github.io/). A general interactive teaching encyclopedia for electrochemistry, from fundamental equations and physical intuition to experimental methods and research interpretation.
 
-## Version 0.3 — expanded interactive curriculum
+## Version 0.4 — installable Atlas and quality maintenance
 
 79 teaching articles across 14 chapter headings, 80 quantitative tools, 20 general reaction modules (aqueous electrocatalysis, selected nonaqueous and mediator systems, and metal deposition), 15 learning paths, 50 teaching protocols and expanded diagnostics/glossary. Earlier route IDs are preserved. The fictional Pd exercise remains optional. Mechanisms and models are educational drafts, not independently reviewed.
 
@@ -20,7 +20,7 @@ Requires Node.js 22+ (CI Node 24), npm and optionally Python 3 for serving. No n
     npm run build
     npm run serve
 
-Open http://localhost:8000/. The build generates the static site in dist/ and the standalone HTML in the project root and dist/offline.html. Download the hosted offline edition or build it locally; generated files are not tracked. Current browsers with MathML support are recommended.
+Open http://localhost:8000/. The build generates the static site in dist/ and the standalone HTML in the project root and dist/offline.html. Download the hosted offline edition or build it locally; generated files are not tracked. Current browsers with MathML support are recommended. The hosted app is installable via its web app manifest. Chrome/Edge/Android: Install app; iPhone/iPad: Share → Add to Home Screen. After the first online download, the service worker caches the published library. App launch targets the homepage; platforms may resume an already running instance.
 
 ## Architecture
 
@@ -47,6 +47,6 @@ Browser regression:
 
 The browser suite checks route availability, links, several viewport widths, interactive controls, offline navigation and runtime errors. See the Actions tab for current hosted CI status.
 
-## Reuse
+## Rights and citation
 
-Original software: [MIT](LICENSE). Original educational materials: [CC BY 4.0](LICENSE-CONTENT.md). See [LICENSING.md](LICENSING.md) for attribution, third-party and brand exclusions. No institutional affiliation or endorsement is asserted.
+Legacy software and maintenance corrections: [MIT](LICENSE). Legacy original educational materials: [CC BY 4.0](LICENSE-CONTENT.md). The separately designated new PWA files and brand assets have a reserved-material notice with permission for normal official-app use. See [RIGHTS.md](RIGHTS.md), [LICENSING.md](LICENSING.md) and [CITATION.cff](CITATION.cff). Existing grants remain effective; no institutional endorsement is asserted.

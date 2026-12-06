@@ -10,3 +10,6 @@ Contributions must be compatible with the respective MIT (software) or CC BY 4.0
 
 ## Scientific presentation standards
 Use the shared article, figure, equation and simulator components. Each equation must define symbols, units and model limits; each schematic needs an accessible description and a caption distinguishing an idealization from evidence. Balance atoms, charge, electrons and surface sites in reaction steps. Register topic-specific source links only after verification, and keep independent review status explicit. Add numerical tests against independently calculated benchmarks and preserve existing route IDs. Include mobile and dark-mode checks. Keep specialized research cases separate from the general reaction modules.
+
+## Rights and provenance
+Before adding material, identify the actual rights holder, applicable license, any third-party source and any reserved scope. See RIGHTS.md. Do not remove historical copyright notices, imply institutional endorsement, or claim rights over scientific facts and ideas. Contributors should not submit material for which they lack the required rights.
