@@ -8,7 +8,7 @@ A general interactive teaching encyclopedia for electrochemistry, from fundament
 
 ## Version 0.2 — encyclopedia foundation
 
-62 teaching articles across 14 chapter headings, 29 quantitative tools, nine general reaction modules (including ORR, OER, HER, HOR, peroxide chemistry, CO₂RR, nitrate/nitrite, nitrogen reduction and alcohol oxidation), six learning paths, 17 methods and expanded diagnostics/glossary. Earlier route IDs are preserved. The fictional Pd exercise remains optional. Mechanisms and models are educational drafts, not independently reviewed.
+68 teaching articles across 14 chapter headings, 36 quantitative tools, nine general reaction modules (including ORR, OER, HER, HOR, peroxide chemistry, CO₂RR, nitrate/nitrite, nitrogen reduction and alcohol oxidation), six learning paths, 20 methods and expanded diagnostics/glossary. Earlier route IDs are preserved. The fictional Pd exercise remains optional. Mechanisms and models are educational drafts, not independently reviewed.
 
 ## Run locally
 
@@ -30,6 +30,7 @@ Open http://localhost:8000/. The build generates the static site in dist/ and th
 - src/field.js: shared protocols, reference records, glossary and prerequisites.
 - src/illustrations.js: original scientific SVG, chemical reaction typography, native MathML and symbol tables.
 - src/render.js and src/client.js: semantic static routes, article contents, in-page tools, acid/alkaline mechanism comparison, baseline curve capture, CSV export and search.
+- src/data.js: local bounded numeric CSV import, signed charge integration, iR correction, normalization, regression and residual export.
 - src/style.css: responsive and print styling.
 
 Numerical calculations use documented unit conventions. Positive current means oxidation. Figures distinguish conceptual schematics from calculated series. Native MathML is used instead of a rendering dependency to preserve offline support. Scientific review status is separate from software testing.

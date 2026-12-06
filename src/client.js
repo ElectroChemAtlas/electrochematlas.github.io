@@ -382,6 +382,7 @@ function init() {
       location.href = url("search") + "?q=" + encodeURIComponent(q);
     };
   });
+  if (route === "analyze") mountDataWorkbench();
   if (route === "search") {
     let input = document.querySelector("input[name=q]");
     input.value = query.get("q") || "";

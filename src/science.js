@@ -246,3 +246,11 @@ function ratioUncertainty(a,b,sa,sb) {
 function adsorptionRC(Rohm,Cmicro,t) {
   return Math.exp(-Math.max(0,t)/(positive(Rohm,"Resistance")*positive(Cmicro,"Capacitance")*1e-6));
 }
+
+function gcsCap(c,T,psi,compact){const eps=78.4*8.8541878128e-12,d=debye(c,T)*1e-9;const diffuse=eps/d*Math.cosh(F*psi/(2*R*T))*100;return 1/(1/diffuse+1/positive(compact,"Compact capacitance"));}
+function klCurrent(jk,jl){return 1/(1/positive(jk,"Kinetic current")+1/positive(jl,"Limiting current"));}
+function cpeImpedance(f,rs,r,q,a){const w=2*Math.PI*positive(f,"Frequency"),p=positive(q,"CPE coefficient")*w**a;if(!(a>0&&a<=1)||rs<0)throw Error("Invalid circuit parameter");const x=1/positive(r,"Resistance")+p*Math.cos(a*Math.PI/2),y=p*Math.sin(a*Math.PI/2),d=x*x+y*y;return [rs+x/d,-y/d];}
+function warburgImpedance(f,rs,sigma){const x=positive(sigma,"Warburg coefficient")/Math.sqrt(2*Math.PI*positive(f,"Frequency"));if(rs<0)throw Error("Invalid resistance");return [rs+x,-x];}
+function xpsBinding(hv,ke,phi){const b=hv-ke-phi;if(!(hv>0&&ke>=0&&phi>=0&&b>=0))throw Error("Check the energy reference and values");return b;}
+function braggSpacing(lambda,twoTheta,n){if(!(twoTheta>0&&twoTheta<180))throw Error("2θ must be between 0 and 180 degrees");return electrons(n)*positive(lambda,"Wavelength")/(2*Math.sin(twoTheta*Math.PI/360));}
+function sauerbrey(df,n,cf){return -positive(cf,"Mass sensitivity")*df/electrons(n);}

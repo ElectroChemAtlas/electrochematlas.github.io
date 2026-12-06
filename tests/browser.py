@@ -59,6 +59,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('[data-medium=alkaline]').click();assert not p.locator('.acid-step').first.is_visible()
         p.locator('#article-model-picker').select_option('gas-yield');assert 'Product amount' in p.locator('.readout').inner_text()
         p.locator('#compare').click();assert p.locator('#clear-baseline').is_visible();p.locator('#clear-baseline').click()
+        p.goto(base+'analyze/');p.locator('#data-run').click();assert '0.002 C' in p.locator('#data-output').inner_text()
+        p.locator('#data-raw').fill('x,y\n0,1\n1,3\n2,5');p.locator('#data-mode').select_option('fit');p.locator('#data-run').click();assert 'Slope: 2' in p.locator('#data-output').inner_text()
+        with p.expect_download() as save:p.locator('#data-export').click()
+        assert save.value.suggested_filename=='atlas-processed.csv'
+        p.locator('#data-raw').fill('x,y\n0,1\n1,=3');p.locator('#data-run').click();assert 'Invalid numeric pair' in p.locator('#data-output').inner_text()
         p.goto(base+'explore/rrde/');p.locator('#preset').select_option(index=1);assert '85.60%' in p.locator('.readout').inner_text()
         p.locator('[name=ring]').fill('-1');assert p.locator('[role=alert]').is_visible()
         p.locator('#reset').click();assert '66.67%' in p.locator('.readout').inner_text()

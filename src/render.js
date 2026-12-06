@@ -216,10 +216,10 @@ function page(route, url) {
     body =
       heading(
         "ANALYZE",
-        "Troubleshooting",
+        "Data analysis and troubleshooting",
         "Start with the observed symptom. Each diagnostic suggests a control and a direction of bias.",
       ) +
-      trouble
+      dataWorkbenchMarkup() + "<h2>Experimental diagnostics</h2>" + trouble
         .map(
           ([s, id, d], i) =>
             '<details class="panel" id="symptom-' +

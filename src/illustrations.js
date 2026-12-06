@@ -203,3 +203,22 @@ function generalFigure(id){
  }
  return "";
 }
+
+Object.assign(mathSpecs,{
+gcs:mr(mf(mn("1"),mi("C")),mo("="),mf(mn("1"),ms("C","H")),mo("+"),mf(mn("1"),ms("C","D")),mo(";"),ms("C","D"),mo("="),mf(mi("ε"),ms("λ","D")),mi("cosh"),mo("("),mf(mi("Fψ"),mi("2RT")),mo(")")),
+kl:mr(mf(mn("1"),mi("|j|")),mo("="),mf(mn("1"),ms("j","k")),mo("+"),mf(mn("1"),ms("j","L"))),
+cpe:mr(mi("Z"),mo("="),ms("R","s"),mo("+"),mf(mn("1"),mr(mf(mn("1"),ms("R","ct")),mo("+"),mi("Q"),mp(mr(mo("("),mi("iω"),mo(")")),mi("α"))))),
+warburg:mr(mi("Z"),mo("="),ms("R","s"),mo("+"),mf(mr(mi("σ"),mo("("),mn("1"),mo("−"),mi("i"),mo(")")),mq(mi("ω")))),
+bragg:mr(mi("nλ"),mo("="),mn("2"),mi("d"),mi("sin"),mi("θ")),
+eqcm:mr(mf(mi("Δm"),mi("A")),mo("="),mo("−"),ms("C","f"),mf(ms("Δf","n"),mi("n"))),
+"xps-energy":mr(ms("E","B"),mo("="),mi("hν"),mo("−"),ms("E","K"),mo("−"),ms("Φ","spec"))
+});
+Object.assign(symbolNotes,{
+gcs:"C, CH, CD | Total, compact, diffuse capacitance per area | µF/cm²; ε, λD | Permittivity and Debye length | F/m, m; ψ | Diffuse-layer potential | V; F, R, T | Faraday, gas constant, temperature | C/mol, J/(mol K), K",
+kl:"j, jk, jL | Observed, kinetic and limiting current magnitudes | mA/cm²",
+cpe:"Rs, Rct | Series and parallel resistance | Ω; Q | CPE coefficient | S s^α; α | Empirical exponent | dimensionless; ω | Angular frequency | rad/s",
+warburg:"Rs | Series resistance | Ω; σ | Warburg coefficient | Ω s⁻½; ω | Angular frequency | rad/s",
+bragg:"n | Diffraction order | integer; λ, d | Wavelength and plane spacing | Å; θ | Half of scattering angle | degrees in input",
+eqcm:"Δm/A | Areal mass change | ng/cm²; Cf | Calibrated sensitivity | ng/cm²/Hz; Δfn | Frequency shift at overtone n | Hz; n | Overtone order | integer",
+"xps-energy":"EB, EK | Binding and kinetic energy | eV; hν | Photon energy | eV; Φspec | Spectrometer work function in matching convention | eV"
+});
