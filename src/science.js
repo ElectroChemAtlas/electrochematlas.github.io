@@ -57,7 +57,7 @@ function peak(v, A, C, D, n, T) {
   );
 }
 function levich(rpm, n, D, nu, C) {
-  if (rpm < 0) throw Error("Negative rotation speed.");
+  if (!Number.isFinite(rpm)||rpm < 0) throw Error("Rotation speed must be finite and nonnegative.");
   return (
     0.62 *
     electrons(n) *
@@ -72,6 +72,7 @@ function levich(rpm, n, D, nu, C) {
 // Absolute numerical denominator guard in mA; not an instrument detection limit.
 const RRDE_NUMERICAL_FLOOR_MA = 1e-12;
 function rrde(disk, ring, N, floor = RRDE_NUMERICAL_FLOOR_MA) {
+  if (![disk,ring,N,floor].every(Number.isFinite)||floor<0) throw Error("Require finite RRDE currents, collection fraction and nonnegative numerical floor.");
   if (disk > 0 || ring < 0)
     throw Error(
       "Expected cathodic disk ≤ 0 and anodic ring ≥ 0 after background correction.",
@@ -80,11 +81,12 @@ function rrde(disk, ring, N, floor = RRDE_NUMERICAL_FLOOR_MA) {
     throw Error("Collection fraction must be above zero and at most one.");
   let D = -disk,
     r = ring / N;
+  if (!Number.isFinite(D+r)) throw Error("RRDE denominator overflow; check units and collection fraction.");
   if (D + r <= floor)
     throw Error(
       "Undefined near zero signal. Compare both channels with measured blank noise.",
     );
-  return { n: (4 * D) / (D + r), yield: (200 * r) / (D + r) };
+  return { n: 4 * (D / (D + r)), yield: 200 * (r / (D + r)) };
 }
 function rrInputs(p) {
   const scale = (u) => ({ A: 1000, mA: 1, µA: 0.001 })[u];
@@ -198,7 +200,7 @@ function langmuir(K, a) {
   positive(K,"Equilibrium constant");
   if (!Number.isFinite(a) || a < 0) throw Error("Activity must be nonnegative.");
   const x = K*a;
-  return x/(1+x);
+  return x===Infinity?1:x/(1+x);
 }
 function waterWindow(pH,T) {
   const shift = Math.LN10*R*positive(T,"Temperature")*pH/F;
@@ -233,7 +235,10 @@ function oerCHE(oh,o,ooh,U) {
 }
 function herCHE(h,U) { return [0,h+U,2*U]; }
 function batteryTime(cap,current) {return positive(cap,"Capacity")/positive(current,"Current");}
-function beer(epsilon,c,l) {return positive(epsilon,"Absorptivity")*positive(c,"Concentration")*positive(l,"Path length");}
+function beer(epsilon,c,l) {
+  if(!Number.isFinite(epsilon)||epsilon<0||!Number.isFinite(c)||c<0)throw Error("Absorptivity and concentration must be finite and nonnegative.");
+  return epsilon*c*positive(l,"Path length");
+}
 function atrDepth(wavelength,n1,n2,angle) {
   positive(wavelength,"Wavelength");positive(n1,"Prism index");positive(n2,"Sample index");
   const x=Math.sin(angle*Math.PI/180)**2-(n2/n1)**2;

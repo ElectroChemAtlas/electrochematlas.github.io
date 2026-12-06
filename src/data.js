@@ -16,11 +16,22 @@ function correctTrace(rows,scale,blank,area,ru,prior){
 function fitTrace(rows,lo,hi){
  let a=rows.filter(([x])=>x>=lo&&x<=hi);
  if(a.length<3)throw Error("Select at least three points for the regression.");
- let n=a.length,mx=a.reduce((s,[x])=>s+x,0)/n,my=a.reduce((s,[,y])=>s+y,0)/n,xx=0,xy=0,yy=0;
- for(const [x,y] of a){xx+=(x-mx)**2;xy+=(x-mx)*(y-my);yy+=(y-my)**2;}
- if(!(xx>0))throw Error("Independent variable must vary.");
- const slope=xy/xx,intercept=my-slope*mx,out=a.map(([x,y])=>[x,y,intercept+slope*x,y-(intercept+slope*x)]),sse=out.reduce((s,r)=>s+r[3]**2,0);
- return {slope,intercept,r2:yy>0?1-sse/yy:null,rows:out};
+ const n=a.length,[x0,y0]=a[0];
+ if(a.some(([x,y])=>!Number.isFinite(x)||!Number.isFinite(y)))throw Error("Regression requires finite input pairs.");
+ if(a.every(([x])=>x===x0))throw Error("Independent variable must vary.");
+ // Shift before averaging to avoid spurious variance in repeated decimals
+ // and cancellation when fitting a small signal on a large offset.
+ const dx=a.map(([x])=>x-x0),dy=a.map(([,y])=>y-y0);
+ const mx=dx.reduce((s,x)=>s+x,0)/n,my=dy.reduce((s,y)=>s+y,0)/n;
+ let xx=0,xy=0,yy=0;
+ for(let i=0;i<n;i++){const x=dx[i]-mx,y=dy[i]-my;xx+=x*x;xy+=x*y;yy+=y*y;}
+ if(!(xx>0)||![xx,xy,yy].every(Number.isFinite))throw Error("Regression variance is outside the numerical range; rescale input units.");
+ if(yy===0&&dy.some(y=>y!==0))throw Error("Dependent-variable variance is below the numerical range; rescale input units.");
+ const slope=xy/xx,intercept=(y0-slope*x0)+(my-slope*mx);
+ const out=a.map(([x,y],i)=>{const centered=my+slope*(dx[i]-mx);return[x,y,y0+centered,dy[i]-centered];});
+ const sse=out.reduce((s,r)=>s+r[3]**2,0),r2=yy>0?1-sse/yy:null;
+ if(![slope,intercept,sse,...(r2===null?[]:[r2])].every(Number.isFinite)||out.some(r=>r.some(v=>!Number.isFinite(v))))throw Error("Regression result outside the numerical range; rescale input units.");
+ return {slope,intercept,r2,rows:out,sxx:xx,sse};
 }
 function dataWorkbenchMarkup(){return '<section class="panel" id="data-workbench"><h2>Local data workbench</h2><p>Import a two-column numeric CSV or paste values. Files remain in this browser session; nothing is sent to a server. Select units explicitly. The initial data are synthetic.</p><div class="data-fields"><label>Analysis<select id="data-mode"><option value="integrate">Charge integration</option><option value="ir">iR correction and normalization</option><option value="fit">Linear regression and residuals</option></select></label><label>Current unit<select id="data-unit"><option>mA</option><option>A</option><option>µA</option></select></label><label>Constant current blank (input unit)<input id="data-blank" type="number" step="any" value="0"></label><label>Geometric area (cm²)<input id="data-area" type="number" step="any" value="1"></label><label>Ru (Ω)<input id="data-ru" type="number" step="any" value="0"></label><label>Already compensated (%)<input id="data-prior" type="number" step="any" value="0"></label><label>Fit x minimum (optional)<input id="data-lo" type="number" step="any"></label><label>Fit x maximum (optional)<input id="data-hi" type="number" step="any"></label></div><p id="data-guide">Columns: time (s), signed current (selected unit).</p><label><input id="data-header" type="checkbox" checked> First row is a header</label><label>CSV file<input id="data-file" type="file" accept=".csv,text/csv,text/plain"></label><label>Raw CSV (unchanged by processing)<textarea id="data-raw" rows="6" spellcheck="false">time_s,current_mA\n0,0\n1,1\n2,2</textarea></label><div class="sectionhead"><button id="data-run">Analyze data</button><button id="data-export" disabled>Export processed CSV</button></div><div id="data-output" aria-live="polite"></div><p><small>Use stable, calibrated signals and a physically justified fit interval. Constant blank subtraction is not a general baseline model. iR correction uses total measured signed current before blank subtraction. Regression is unweighted ordinary least squares, not a mechanistic fit.</small></p></section>';}
 function mountDataWorkbench(){

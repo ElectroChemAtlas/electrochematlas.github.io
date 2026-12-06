@@ -131,7 +131,7 @@ function wsParse(raw,n,header=true){
  if(lines.length<3||lines.length>10000)throw Error("Provide 3–10,000 numeric rows.");
  return lines.map((row,i)=>{const vals=row.split(",").map(x=>x.trim());if(vals.length!==n||vals.some(x=>!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$/.test(x)||!Number.isFinite(Number(x))||Math.abs(Number(x))>1e12))throw Error("Invalid numeric row "+(i+1)+"; expected "+n+" numeric columns.");return vals.map(Number);});
 }
-function wsFit(a){const out=fitTrace(a,-Infinity,Infinity),n=a.length,mx=a.reduce((s,r)=>s+r[0],0)/n,sxx=a.reduce((s,r)=>s+(r[0]-mx)**2,0),sse=out.rows.reduce((s,r)=>s+r[3]**2,0);return {...out,se:Math.sqrt(sse/(n-2)/sxx),rmse:Math.sqrt(sse/n)};}
+function wsFit(a){const out=fitTrace(a,-Infinity,Infinity),n=out.rows.length,se=Math.sqrt(out.sse/(n-2))/Math.sqrt(out.sxx),rmse=Math.sqrt(out.sse/n);if(!Number.isFinite(se)||!Number.isFinite(rmse))throw Error("Regression uncertainty outside numerical range; rescale input units.");return {...out,se,rmse};}
 function wsEisFit(rows){
  if(rows.length<6||rows.length>3000)throw Error("Use 6–3000 impedance rows.");
  if(rows.some(r=>r[0]<=0))throw Error("Frequencies must be positive.");
