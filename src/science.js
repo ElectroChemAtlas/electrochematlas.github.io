@@ -69,7 +69,9 @@ function levich(rpm, n, D, nu, C) {
     Math.sqrt((2 * Math.PI * rpm) / 60)
   );
 }
-function rrde(disk, ring, N, floor = 1e-12) {
+// Absolute numerical denominator guard in mA; not an instrument detection limit.
+const RRDE_NUMERICAL_FLOOR_MA = 1e-12;
+function rrde(disk, ring, N, floor = RRDE_NUMERICAL_FLOOR_MA) {
   if (disk > 0 || ring < 0)
     throw Error(
       "Expected cathodic disk ≤ 0 and anodic ring ≥ 0 after background correction.",

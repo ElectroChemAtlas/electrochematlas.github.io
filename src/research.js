@@ -90,7 +90,7 @@ function wsSim(id,p){
  if(rows.some(r=>r.some(x=>!Number.isFinite(x))))throw Error("Nonfinite prediction; check parameters.");
  return {rows,points,comparison,summary,transfer,mode,columns,axes:exp.axes};
 }
-function wsCSV(headers,rows){return headers.join(",")+"\n"+rows.map(r=>r.map((x,i)=>headers.at(-1)==="valid_1"&&r.at(-1)===0&&(i===5||i===6)?"":Number(x).toPrecision(12)).join(",")).join("\n");}
+function wsCSV(headers,rows){return headers.join(",")+"\n"+rows.map(r=>r.map((x,i)=>headers.at(-1)==="valid_1"&&r.at(-1)===0&&(i===5||i===6)?"":Object.is(x,-0)?"-0":String(x)).join(",")).join("\n");}
 function wsDownload(name,body,type="text/csv"){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([body],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function wsTable(headers,rows,limit=8){return '<div class="tablewrap"><table><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.slice(0,limit).map(r=>'<tr>'+r.map(x=>'<td>'+esc(Number(x).toPrecision(5))+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';}
 function wsPlot(points,axes,comparison=null,domains={}){
@@ -168,13 +168,13 @@ function wsAnalyze(mode,rows,p){
  const fitSummary=f=>"Slope "+f.slope.toPrecision(5)+"; slope standard error "+f.se.toPrecision(4)+"; R² "+(f.r2===null?"undefined":f.r2.toFixed(5))+"; n = "+f.rows.length+".";
  if(mode==="rrde"){
   if(!(p.N>0&&p.N<=1&&p.floor>0))throw Error("Require 0 < N ≤ 1 and positive current threshold.");
-  out=rows.map(([e,d,r])=>{let dc=d-p.diskblank,rc=r-p.ringblank;if(-dc<p.floor||rc<0||rc/p.N> -dc)return[e,d,r,dc,rc,0,0,0];let v=rrde(dc,rc,p.N);return[e,d,r,dc,rc,v.n,v.yield,1];});
-  const valid=out.filter(r=>r[7]===1);if(!valid.length)throw Error("No rows satisfy the signed-current threshold and 2e/4e two-product balance.");
-  // Flag rejected samples; the chart connects retained samples only.
+  out=rows.map(([e,d,r])=>{let dc=d-p.diskblank,rc=r-p.ringblank;if(-dc<p.floor||rc<0||rc/p.N> -dc||-dc+rc/p.N<=RRDE_NUMERICAL_FLOOR_MA)return[e,d,r,dc,rc,0,0,0];let v=rrde(dc,rc,p.N);return[e,d,r,dc,rc,v.n,v.yield,1];});
+  const valid=out.filter(r=>r[7]===1);if(!valid.length)throw Error("No rows satisfy the signed-current threshold, numerical denominator guard and 2e/4e two-product balance.");
+  // Flag rejected samples; analysis plots retained samples as scatter.
   points=valid.map(r=>[r[0],r[6]]);axes=["Potential (V)","Apparent peroxide (%)"];
   headers=["E_V","raw_disk_mA","raw_ring_mA","corrected_disk_mA","corrected_ring_mA","n_if_valid","peroxide_pct_if_valid","valid_1"];
   summary=valid.length+"/"+out.length+" valid rows; apparent n range "+Math.min(...valid.map(r=>r[5])).toFixed(3)+"–"+Math.max(...valid.map(r=>r[5])).toFixed(3)+".";
-  if(valid.length!==out.length)warnings.push("Rejected rows use valid_1=0, with empty estimates in CSV and explicit placeholders in the numerical preview/report. Only valid samples are plotted as individual points; no line crosses rejected data.");
+  if(valid.length!==out.length)warnings.push("Rejected rows (including denominators ≤ 10⁻¹² mA) use valid_1=0, with empty estimates in CSV and explicit placeholders in the numerical preview/report. Only valid samples are plotted as individual points; no line crosses rejected data.");
  }else if(mode==="tafel"){
   const a=rows.filter(r=>r[0]>=p.lo&&r[0]<=p.hi);
   if(a.length<3||a.some(r=>r[1]===0)||new Set(a.map(r=>Math.sign(r[1]))).size!==1)throw Error("Choose at least three nonzero same-sign points.");
