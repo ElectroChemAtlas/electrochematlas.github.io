@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import {readFileSync as read} from "node:fs";
 const e=vm.createContext({});
-for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
+for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
 const s=vm.runInContext("({models,topics,page,mathSpecs,typeset,symbolTable,protocols,paths,reactionCatalog})",e);
 test("Every model equation, symbol table and default result is present and finite",()=>{
  for(const m of s.models){assert.ok(s.mathSpecs[m.id],m.id);assert.ok(s.typeset(m).includes("<math"),m.id);assert.ok(s.symbolTable(m.id).includes("<table>"),m.id);const params=Object.fromEntries(m.fields.map(([k,,v])=>[k,Array.isArray(v)?v[0]:v]));const v=m.calc(params);assert.ok(Number.isFinite(v.value),m.id);assert.ok(v.points.length>1&&v.points.every(row=>row.every(Number.isFinite)),m.id);}

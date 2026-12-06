@@ -54,6 +54,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('#ws-send').click()
         p.locator('#ws-analyze').click()
         assert 'Rct' in p.locator('#ws-analysis-output').inner_text()
+        p.goto(base+'materials/pd/');assert 'octahedral' in p.locator('main').inner_text()
+        p.goto(base+'characterization/xps/');assert p.locator('math').count()==1
+        p.goto(base+'knowledge-map/');p.locator('#lib-map-select').select_option('rotation');assert p.locator('.lib-map-center h2').inner_text()
         p.goto(base+'learn/quinone-redox/')
         assert p.locator('.v03-network').is_visible()
         p.goto(base+'paths/');assert p.locator('.learning-path').count()==15

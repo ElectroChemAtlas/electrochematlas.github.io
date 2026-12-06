@@ -21,3 +21,6 @@
 
 ## Version 0.5 research workspace
 Six integrated virtual experiments and eight local analysis workflows; four interactive balanced-mechanism players. Add detailed topic-specific evidence and independent review, expanded virtual experiments, global nonlinear circuit comparison, statistical uncertainty models, richer CV peak detection, spectra fitting and physical-device testing in subsequent work.
+
+## Version 0.6 — first scientific library expansion
+13 material profiles, 15 characterization profiles, directed concept navigator, five guided diagnostic checklists and shared scientific plot controls. Future depth: facet-specific and phase-specific data, full material catalog, more primary-source evidence, complete graphical refinement of internal articles, physical-device review, advanced data comparison and independently reviewed science.

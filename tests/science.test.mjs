@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 const env = vm.createContext({});
-for (const file of ["science", "models", "content", "field", "home", "render"])
+for (const file of ["science", "models", "content", "field", "home", "library", "render"])
   vm.runInContext(readFileSync("src/" + file + ".js", "utf8"), env);
 const {
   F,
