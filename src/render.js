@@ -133,12 +133,12 @@ function page(route, url) {
       heading(
         "LEARN",
         "Learning paths",
-        "Read in sequence. Each step opens a complete lesson.",
+        "Fifteen structured pathways from introductory concepts to advanced experimental interpretation. Each step opens a lesson.",
       ) +
       paths
         .map(
           ([t, d, ids]) =>
-            "<section><h2>" +
+            "<section class=\"learning-path\"><h2>" +
             t +
             "</h2><p>" +
             d +
@@ -157,7 +157,9 @@ function page(route, url) {
         "Interactive workbench",
         "Change a parameter, inspect the predicted response, and export the numerical series.",
       ) +
-      rows(models.map((m) => [toolPath(m.id), m.title, m.question, "Model"]));
+      '<p class="meta">'+models.length+' scientific models · Use search or open a subject group.</p>'+
+      '<h2>Foundational and established models</h2>'+rows(models.filter(m=>!m.sweep).map(m=>[toolPath(m.id),m.title,m.question,"Model"]))+
+      '<h2>Extended model library</h2>'+Object.entries(topicToolsV03).map(([id,list])=>'<details class="panel"><summary>'+esc(article(id).title)+' · '+list.length+'</summary>'+rows(list.map(key=>{const m=tool(key);return [toolPath(key),m.title,m.question,"Model"];}))+'</details>').join("");
   else if (route.startsWith("explore/")) {
     let m = tool(route.slice(8));
     body =
@@ -166,22 +168,23 @@ function page(route, url) {
       m.scope +
       '</p><section id="model"></section><h2>Read alongside</h2>' +
       topics
-        .filter((t) => t.tool === m.id)
+        .filter((t) => t.tool === m.id || (topicToolsV03[t.id]||[]).includes(m.id) || (reactionDetails[t.id]?.tools||[]).includes(m.id))
         .map((t) => "<p>" + al(t.id) + "</p>")
         .join("");
   } else if (route.startsWith("learn/")) {
-    const t=article(route.slice(6)),d=reactionDetails[t.id],m=t.tool?tool(t.tool):null;
+    const t=article(route.slice(6)),d=reactionDetails[t.id],m=t.tool?tool(t.tool):topicToolsV03[t.id]?.length?tool(topicToolsV03[t.id][0]):null;
     const refs=Object.hasOwn(topicRefs,t.id)?topicRefs[t.id]:t.ch===3?[0,6]:t.id==="orr-chemistry"?[4,5,7]:["collection","pd-case","orr-balance","peroxide"].includes(t.id)?[1,3]:t.id==="rotation"?[1,2]:[6];
     const toc=[["principle","Physical principles"],...(d?[["stoichiometry","Balanced reactions"],["mechanism","Mechanism & pathways"],...d.sections.map(([h],i)=>["reaction-"+i,h])]:[]),...(m?[["equations","Equations & symbols"],["interactive","Interactive exploration"]]:[]),["experiment","Experimental design"],["limits","Interpretation & artifacts"],["knowledge","Knowledge check"],["references","References"]];
     const routeAnchor=key=>url(route)+(url(route).startsWith("#/")?"?open=":"#")+key;
-    const picker=d&&m?'<label class="model-picker">Choose a reaction model<select id="article-model-picker">'+[...new Set([m.id,...d.tools])].map(id=>'<option value="'+esc(id)+'">'+esc(tool(id).title)+'</option>').join("")+'</select></label>':"";
+    const additional=[...new Set([...(d?.tools||[]),...(topicToolsV03[t.id]||[])])];
+    const picker=additional.length&&m?'<label class="model-picker">Choose a scientific model<select id="article-model-picker">'+[...new Set([m.id,...additional])].map(id=>'<option value="'+esc(id)+'">'+esc(tool(id).title)+'</option>').join("")+'</select></label>':"";
     body=heading("CHAPTER "+String(t.ch).padStart(2,"0")+" / "+chapters[t.ch-1].toUpperCase(),t.title,t.summary)+
     '<div class="meta">Teaching article · Independent scientific review pending · 6 Dec 2026</div><article><details class="article-toc" open><summary>On this page</summary><nav aria-label="Article contents">'+toc.map(([id,label])=>'<a href="'+routeAnchor(id)+'">'+esc(label)+'</a>').join("")+'</nav></details><h2 id="principle">Physical principles</h2><p>'+t.body+'</p>'+
     (d?reactionSection(t.id):generalFigure(t.id))+
     (m?'<h2 id="equations">Equations and definitions</h2>'+typeset(m)+symbolTable(m.id)+'<p class="model-scope"><strong>Model assumptions.</strong> '+esc(m.scope)+'</p>':"")+
     '<section class="example">'+kicker("WORKED EXAMPLE")+'<p>'+t.example+'</p></section>'+
     (m?'<h2 id="interactive">Interactive exploration</h2><div class="embedded-model">'+picker+'<div id="active-model-description"><p>'+esc(m.question)+'</p></div><section id="model" data-article-model="'+m.id+'"></section><p id="active-model-link">'+a(toolPath(m.id),"Open full tool →")+'</p></div>':"")+
-    '<h2 id="experiment">Experimental design</h2><p>'+t.control+'</p><h2 id="limits">Limits of interpretation</h2><p>'+t.limit+'</p><h2 id="knowledge">Knowledge check</h2><details class="check"><summary>Knowledge check · '+t.question+'</summary><p>'+t.answer+'</p></details><h2>Continue reading</h2><ul>'+t.related.map(id=>"<li>"+al(id)+"</li>").join("")+'</ul><h2 id="references">Sources and further reading</h2>'+
+    '<h2 id="experiment">Experimental design</h2><p>'+t.control+'</p><h2 id="limits">Limits of interpretation</h2><p>'+t.limit+'</p><h2 id="knowledge">Knowledge check</h2><details class="check"><summary>Knowledge check · '+t.question+'</summary><p>'+t.answer+'</p></details><h2>Continue reading</h2><ul>'+t.related.map(id=>"<li>"+al(id)+"</li>").join("")+'</ul>'+(additional.length?'<h2>Related interactive models</h2><ul>'+additional.map(id=>'<li>'+tl(id)+'</li>').join('')+'</ul>':'')+'<h2 id="references">Sources and further reading</h2>'+
     (refs.length?refs.map(i=>'<p><a href="'+sources[i][1]+'">'+sources[i][0]+'</a><br><span class="source-note">'+esc(sources[i][2])+'</span></p>').join(""):'<p>Topic-specific reference verification is pending. See the shared reference library; this lesson is not independently reviewed.</p>')+
     a("reference","Glossary and equation index →")+"</article>";
   } else if (route === "lab")
@@ -192,7 +195,7 @@ function page(route, url) {
         "Use these teaching protocols to plan controls and decide what a measurement can establish.",
       ) +
       '<p class="notice">For bench work, use your institution’s approved SOP for acids, oxidizers, gases, electrical equipment and rotating hardware.</p>' +
-      protocols
+      '<p class="meta">'+protocols.length+' protocols · Teaching and interpretation guides, not approved laboratory SOPs.</p>' + protocols
         .map(
           ([t, id, g, s, q, c], i) =>
             '<details class="panel" id="protocol-' +

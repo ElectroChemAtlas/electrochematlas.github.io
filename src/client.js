@@ -297,6 +297,7 @@ function searchResults(q) {
       rest.join(" "),
       "protocol-" + i,
     ]),
+    ...paths.map(([s,d,seq])=>["paths",s,d,"Learning path",seq]),
     ...trouble.map(([s, id, d], i) => [
       "analyze",
       s,

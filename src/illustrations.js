@@ -235,11 +235,12 @@ generalFigure=function(id){
 
 // Scientific notation for the new model catalog. Explicit fraction markers
 // produce native MathML fractions; other notation remains readable Unicode.
+const xmlV03=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 for(const [id,title,question,equation,scope,fields,label,unit] of targetModelSpecs){
  const pieces=equation.split(/(\{\{[^}]+\}\})/g).filter(Boolean);
  mathSpecs[id]=mr(...pieces.map(piece=>{
    const match=piece.match(/^\{\{([^|]+)\|([^}]+)\}\}$/);
-   return match?mf(mt(esc(match[1].trim())),mt(esc(match[2].trim()))):mt(esc(piece));
+   return match?mf(mt(xmlV03(match[1].trim())),mt(xmlV03(match[2].trim()))):mt(xmlV03(piece));
  }));
  symbolNotes[id]=null;
 }
@@ -253,4 +254,20 @@ symbolTable=function(id){
    return [key,m?m[1]:name,m?m[2]:"dimensionless or as indicated"];
  }).concat([["Output",label,unit]]);
  return '<div class="tablewrap symbol-table"><table><thead><tr><th>Input / output</th><th>Quantity</th><th>Unit / convention</th></tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+};
+
+const oldReactionFigureV03=reactionFigure;
+reactionFigure=function(id){
+ const m=reactionModulesV03.find(r=>r.id===id);
+ if(!m)return oldReactionFigureV03(id);
+ const [root,...nodes]=m.network;
+ const w=640,h=300;
+ // A branch network, not an asserted elementary reaction trajectory.
+ let body='<rect x="183" y="12" width="274" height="70" rx="8" fill="var(--pale)" stroke="var(--green)" stroke-width="2"/>'+dlabel(320,39,root[0],17)+dlabel(320,60,root[1],13);
+ nodes.forEach(([a,b],i)=>{
+  const x=12+i*212,center=x+100;
+  body+=darr(320,83,center,130);
+  body+='<rect x="'+x+'" y="136" width="200" height="95" rx="8" fill="var(--surface)" stroke="currentColor" opacity=".8"/>'+dlabel(center,164,a,14)+dlabel(center,192,b,13);
+ });
+ return svgFigure("Reaction and interpretation network",body,"Original conceptual product/adsorbate network. Arrows group possible branches and observations, not universally established elementary steps. See balanced reactions and controls.","0 0 "+w+" 250");
 };

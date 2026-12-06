@@ -701,3 +701,1136 @@ topics.find(t=>t.id==="xps").tool="xps-energy";
 protocols.push(["Impedance model comparison","cpe-method","Test plausible nonideal circuits.","Record electrode area, electrolyte, DC bias and perturbation amplitude.","Repeat spectra, inspect frequency coverage, residual structure and parameter covariance before assigning a CPE.","Check linearity and stationarity; report nonuniqueness."],["Diffraction phase check","xrd","Evaluate structural assignments.","Use a suitable calibrated diffractometer and record wavelength and geometry.","Compare multiple reflections against structural references and check substrate and texture.","Report instrument resolution, uncertainty and phase overlap."],["EQCM mass/charge comparison","eqcm-method","Compare coupled charge and interfacial mass.","Calibrate sensitivity and record overtones, electrolyte and temperature.","Collect synchronized charge and frequency; test blank liquid response and overtone normalization.","Assess rigid-film validity and alternative ion/solvent contributions."]);
 trouble.push(["Depressed impedance arc","cpe-method","Compare multiple plausible circuits; an empirical exponent is not a unique structural assignment."],["Low-frequency 45° response","warburg-method","Vary transport and check stationarity before assigning semi-infinite diffusion."],["Unexpected mass-to-charge ratio","eqcm-method","Check liquid loading, solvent and counterion exchange, overtone normalization and side reactions."]);
 Object.assign(glossary,{"CPE":"Constant phase element; empirical admittance Q(iω)^α.","Warburg impedance":"Ideal diffusion impedance proportional to inverse square root of angular frequency.","Sauerbrey relation":"Rigid-film conversion of overtone-normalized frequency shift to areal mass.","Bragg angle":"Half of the scattering angle 2θ for the conventional diffraction geometry."});
+
+const v03ReferenceOffset=sources.length;
+sources.push(...[["IUPAC Gold Book · Nernst equation (5th ed.)","https://goldbook.iupac.org/terms/view/09068","Activity-based reduction-potential convention."],["Addressing selectivity challenges in seawater splitting: Catalyst design for oxygen and chlorine evolution reactions","https://doi.org/10.1002/bkcs.70003","Competition between chloride oxidation and oxygen evolution."],["Mechanism of electro-oxidation of carbon monoxide on stepped platinum electrodes in alkaline media","https://doi.org/10.1039/B914013A","Surface-dependent CO oxidation and OH-related kinetics."],["Recent advances in formic acid electro-oxidation: from the fundamental mechanism to electrocatalysts","https://doi.org/10.1039/D0NA00803F","Competing formic-acid pathways and catalyst-dependent poisoning."],["Copper-based catalysts for electrochemical carbon monoxide reduction","https://www.sciencedirect.com/science/article/pii/S2666386422003666","CO reduction product networks and copper-based materials."],["Electrochemical ammonia oxidation reaction: From mechanistic understanding to practical applications","https://doi.org/10.1002/inc2.12025","Nitrogen, nitrite and nitrate selectivity."],["Urea removal from aqueous solutions—a review","https://doi.org/10.1007/s10800-016-0993-6","Urea oxidation and alternative conversion pathways."],["Enhanced Electrocatalysis on Copper Nanostructures: Role of the Oxidation State in Sulfite Oxidation","https://doi.org/10.1021/acscatal.3c05897","Oxidation state and sulfite conversion on copper-derived surfaces."],["Quinones: understanding their electrochemistry, chemistry and degradation pathways to tap their full potential in aqueous redox flow batteries","https://doi.org/10.1039/D5TA03034J","Quinone redox, speciation and stability."],["Reaction mechanisms of the oxygen reduction and evolution reactions in aprotic solvents for Li–O₂ batteries","https://www.sciencedirect.com/science/article/pii/S2451910318301984","Superoxide and peroxide pathways in aprotic oxygen electrochemistry."],["Electrochemical Nucleation and Growth Mechanism of Metals","https://doi.org/10.1002/elan.202400115","Nucleation and growth in electrodeposition."],["Characteristics of the Iodide/Triiodide Redox Mediator in Dye-Sensitized Solar Cells","https://doi.org/10.1021/ar900138m","Iodide/triiodide mediator chemistry and device limitations."]]);
+const reactionModulesV03=[
+ {
+  "id": "chloride-oxidation",
+  "abbr": "CER",
+  "name": "Chloride oxidation",
+  "desc": "Anodic selectivity and chlorine chemistry",
+  "title": "Chlorine evolution and competing chloride oxidation",
+  "summary": "Distinguish chloride-derived charge from oxygen evolution and secondary aqueous chemistry.",
+  "body": "Chloride can undergo anodic oxidation to chlorine; dissolved chlorine can hydrolyze to hypochlorous acid, with acid–base speciation toward hypochlorite. Oxygen evolution and corrosion are competing sources of current. Industrial dimensionally stable anodes are designed for application-specific selectivity, not universally for oxygen production.",
+  "example": "Two electrons correspond to one Cl₂ equivalent in the formal chloride oxidation balance. A current fraction attributable to chloride oxidation must be measured independently of O₂ production.",
+  "control": "This lesson is for interpretation of existing data only. Chlorine and reactive chlorine species are hazardous; experimental work requires specialist facilities, risk assessment and an approved institutional SOP. Use validated product inventories and separately identified oxygen data.",
+  "limit": "Total current and potential do not identify free chlorine, dissolved oxidants, O₂ or corrosion. Chemical hydrolysis, speciation, crossover and sampling change recovered inventories.",
+  "question": "Does the observation of anodic current in chloride-containing electrolyte establish oxygen evolution?",
+  "answer": "No. Chloride oxidation, surface oxidation and corrosion may contribute.",
+  "tool": "parallel-selectivity",
+  "related": "oer faradaic electrolytes passivation",
+  "equations": [
+   [
+    "Formal chloride oxidation",
+    "2Cl⁻ → Cl₂ + 2e⁻"
+   ],
+   [
+    "Subsequent aqueous hydrolysis",
+    "Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻"
+   ],
+   [
+    "Competing oxygen evolution",
+    "2H₂O → O₂ + 4H⁺ + 4e⁻"
+   ]
+  ],
+  "sections": [
+   [
+    "Mechanistic distinction",
+    "Adsorbed halogen-containing species and oxygenated surface intermediates are candidates on different oxides. Competition depends on working surface and solution composition; an overall electron balance does not identify a surface elementary sequence."
+   ],
+   [
+    "Materials and interface",
+    "Mixed metal oxide anodes, including Ru- and Ir-containing families, have been studied for competing anodic reactions. Surface oxidation, electrolyte speciation and dissolved products affect measured selectivity."
+   ],
+   [
+    "Analysis and scientific evidence",
+    "Compare charge fractions, calibrated product recovery and corrosion information. Distinguish total active chlorine equivalents from molecular chlorine and distinguish chemical conversion after charge transfer."
+   ],
+   [
+    "Stability and safety",
+    "Corrosive or toxic oxidants and gas crossover are critical hazards. This is not a preparation or operating protocol; use approved specialist procedures only."
+   ]
+  ],
+  "tools": [
+   "parallel-selectivity",
+   "faradaic-efficiency",
+   "water-window"
+  ],
+  "network": [
+   [
+    "Chloride-containing interface",
+    "Anodic current"
+   ],
+   [
+    "Chloride oxidation",
+    "Cl₂-derived species"
+   ],
+   [
+    "Parallel OER",
+    "O₂"
+   ],
+   [
+    "Material oxidation",
+    "Corrosion / oxide charge"
+   ]
+  ],
+  "ref": 1
+ },
+ {
+  "id": "co-oxidation",
+  "abbr": "COOX",
+  "name": "Carbon monoxide oxidation",
+  "desc": "Adsorbate removal and surface poisoning",
+  "title": "Carbon monoxide electrooxidation and stripping",
+  "summary": "Connect adsorbed CO removal, oxygenated surface species and site recovery.",
+  "body": "CO can occupy metal surface sites and suppress other reactions. Its electrooxidation to CO₂ often involves interaction with oxygenated adsorbates or water-derived species. A formal Langmuir–Hinshelwood-like picture on Pt is useful, but the elementary rate control and site geometry depend on surface and electrolyte.",
+  "example": "Complete oxidation of one adsorbed CO molecule transfers two electrons in the formal balance. An integrated stripping charge of 193 µC corresponds to 1.00 nmol CO if all charge is attributable to that process.",
+  "control": "Interpret existing CO-stripping datasets using matched background, initial coverage, surface history and independent product or spectroscopic evidence. CO is toxic; real gas work requires specialist approved equipment and procedures.",
+  "limit": "CO stripping charge is a probe-dependent area metric. CO adsorption stoichiometry, incomplete coverage, baseline and surface oxidation affect the result. A peak potential alone does not determine an elementary barrier.",
+  "question": "Does disappearance of an infrared CO band necessarily mean electrooxidation to CO₂?",
+  "answer": "No; desorption, orientation and optical response can also change the band.",
+  "tool": "competitive-adsorption",
+  "related": "alcohol-oxidation area infrared adsorption",
+  "equations": [
+   [
+    "Overall acid oxidation",
+    "CO + H₂O → CO₂ + 2H⁺ + 2e⁻"
+   ],
+   [
+    "Formal alkaline oxidation",
+    "CO + 2OH⁻ → CO₂ + H₂O + 2e⁻"
+   ]
+  ],
+  "steps": [
+   [
+    "CO adsorption",
+    "CO + * ⇌ CO*",
+    "CO + * ⇌ CO*"
+   ],
+   [
+    "OH formation",
+    "H₂O + * ⇌ OH* + H⁺ + e⁻",
+    "OH⁻ + * ⇌ OH* + e⁻"
+   ],
+   [
+    "Illustrative surface reaction",
+    "CO* + OH* → CO₂ + 2* + H⁺ + e⁻",
+    "CO* + OH* + OH⁻ → CO₂ + 2* + H₂O + e⁻"
+   ]
+  ],
+  "sections": [
+   [
+    "Mechanistic alternatives",
+    "A coadsorbed CO/OH model requires neighboring accessible sites. Direct water-assisted pathways or other interfacial routes may contribute. On stepped Pt, terrace and defect populations can have different kinetics."
+   ],
+   [
+    "Materials and interfacial effects",
+    "Pt, Pd and oxophilic alloy components are studied in relation to CO binding and availability of oxygenated species. Anion adsorption, local pH and surface structure can shift stripping behavior."
+   ],
+   [
+    "Analysis and validation",
+    "Separate pre-existing adsorbate charge from ongoing oxidation of dissolved CO. Compare initial and repeat traces, independently justified baseline and product evidence; propagate coverage and area uncertainty."
+   ],
+   [
+    "Stability",
+    "Probe-induced oxidation or reconstruction can alter the surface between measurements. Report conditioning and verify that the chosen stripping region does not irreversibly change the electrode."
+   ]
+  ],
+  "tools": [
+   "competitive-adsorption",
+   "faradaic-efficiency",
+   "ecsa"
+  ],
+  "network": [
+   [
+    "CO* + accessible site",
+    "Adsorbate-covered surface"
+   ],
+   [
+    "OH* availability",
+    "Neighboring sites"
+   ],
+   [
+    "CO₂ formation",
+    "Site regeneration"
+   ],
+   [
+    "Competing adsorbates",
+    "Blocked or altered surface"
+   ]
+  ],
+  "ref": 2
+ },
+ {
+  "id": "formic-oxidation",
+  "abbr": "FAOR",
+  "name": "Formic acid oxidation",
+  "desc": "Direct conversion and CO poisoning",
+  "title": "Formic acid and formate electrooxidation",
+  "summary": "Compare candidate direct paths with indirect CO-forming pathways.",
+  "body": "Formic acid/formate conversion to CO₂ is formally a two-electron oxidation. On Pt-group surfaces, a route producing strongly adsorbed CO can compete with pathways that avoid persistent CO. The precise reactive role of adsorbed formate depends on surface and experimental evidence.",
+  "example": "At unit efficiency 2F coulombs oxidize one mole formic acid to CO₂. A 75% charge fraction at 8 mA yields 6 mA assigned to the target conversion.",
+  "control": "Compare matched product inventories, potential-dependent infrared bands and steady-state current with surface preparation and pH documented. Track carbonate and carbon balance.",
+  "limit": "An intense formate band can represent a spectator rather than a rate-carrying intermediate. CO-related poisoning can coexist with direct conversion, and the relative contributions need not be constant.",
+  "question": "Does lower CO coverage prove a larger intrinsic direct-path rate?",
+  "answer": "No. Area, adsorption, charge balance and independent turnover information are required.",
+  "tool": "parallel-selectivity",
+  "related": "co-oxidation alcohol-oxidation infrared electrocatalyst-metrics",
+  "equations": [
+   [
+    "Formic acid",
+    "HCOOH → CO₂ + 2H⁺ + 2e⁻"
+   ],
+   [
+    "Formate in alkaline representation",
+    "HCOO⁻ + OH⁻ → CO₂ + H₂O + 2e⁻"
+   ],
+   [
+    "Formal dehydration side path",
+    "HCOOH + * → CO* + H₂O"
+   ]
+  ],
+  "sections": [
+   [
+    "Mechanistic alternatives",
+    "A direct route avoids long-lived CO poisoning; an indirect route produces CO* before oxidation. Formate-like structures are observed or proposed on particular surfaces, but their kinetic role cannot be inferred from concentration or band intensity alone."
+   ],
+   [
+    "Catalyst families and interfacial effects",
+    "Pt and Pd are common models. Alloying, ensemble geometry, defects, anions, acid–base speciation and oxygenated adsorbates affect reaction rate and poisoning."
+   ],
+   [
+    "Experimental analysis",
+    "Report full current, CO₂ or carbonate recovery and mass/specific/geometric normalization. Compare potential holds and repeat scans, not just initial peak currents."
+   ],
+   [
+    "Working-state evidence",
+    "Time-resolved IR and independent product analysis can test whether CO and formate track inhibition or conversion. Surface stability and dissolution must be assessed separately from activity."
+   ]
+  ],
+  "tools": [
+   "parallel-selectivity",
+   "competitive-adsorption",
+   "faradaic-efficiency",
+   "intermediate-survival"
+  ],
+  "network": [
+   [
+    "HCOOH / HCOO⁻",
+    "Reactant pool"
+   ],
+   [
+    "Direct candidates",
+    "CO₂"
+   ],
+   [
+    "Indirect branch",
+    "CO* → CO₂"
+   ],
+   [
+    "Persistent coverage",
+    "Site blocking"
+   ]
+  ],
+  "ref": 3
+ },
+ {
+  "id": "co-reduction",
+  "abbr": "CORR",
+  "name": "Carbon monoxide reduction",
+  "desc": "Carbon coupling beyond CO₂ activation",
+  "title": "Electrochemical carbon monoxide reduction",
+  "summary": "Track CO conversion to C₁ and C₂ products separately from CO₂ activation.",
+  "body": "CO reduction investigates chemistry downstream of CO formation in CO₂ electroreduction. Copper-based interfaces can produce methane, ethylene and oxygenated carbon products. Surface *CO coverage, C–C coupling, proton donors, local pH and gas transport influence selectivity.",
+  "example": "The formal electron demand per ethylene molecule from two CO molecules is eight, rather than twelve from two CO₂ molecules. Using the wrong feed basis biases Faradaic efficiency.",
+  "control": "Analyze existing calibrated gas and liquid product data on a common charge and carbon basis. Toxic CO requires specialist closed systems and institutional approval for actual experiments.",
+  "limit": "CO feed conversion, charge selectivity and carbon utilization are distinct. Carbon contamination, gas leakage and crossover can obscure the carbon balance.",
+  "question": "Can CO and CO₂ reduction use the same electron number for ethylene production?",
+  "answer": "No. The carbon oxidation states of the feeds differ.",
+  "tool": "faradaic-efficiency",
+  "related": "co2rr faradaic cell-geometry electrocatalyst-metrics",
+  "equations": [
+   [
+    "Methane from CO",
+    "CO + 6H⁺ + 6e⁻ → CH₄ + H₂O"
+   ],
+   [
+    "Ethylene from CO",
+    "2CO + 8H⁺ + 8e⁻ → C₂H₄ + 2H₂O"
+   ],
+   [
+    "Ethanol from CO",
+    "2CO + 8H⁺ + 8e⁻ → C₂H₆O + H₂O"
+   ]
+  ],
+  "sections": [
+   [
+    "Mechanistic alternatives",
+    "Hydrogenation of adsorbed CO and coupling of carbon-containing surface species are possible branches. *CO dimer-like states and other coupling routes are model candidates; universal sequences should not be assumed."
+   ],
+   [
+    "Materials and interface",
+    "Copper surface structure, electrolyte composition, transport and reconstruction influence the carbon-product network. Distinguish gas-phase feed availability from actual surface coverage."
+   ],
+   [
+    "Experimental analysis",
+    "Use feed-specific balanced reactions to convert molar production into partial current. Report product recovery in gas and liquid compartments, total carbon recovery and blank contributions."
+   ],
+   [
+    "Stability and interpretation",
+    "GDE flooding, local pH drift, catalyst reorganization and loss of carbon products can alter apparent selectivity. This article is not a gas handling SOP."
+   ]
+  ],
+  "tools": [
+   "faradaic-efficiency",
+   "parallel-selectivity",
+   "film-diffusion"
+  ],
+  "network": [
+   [
+    "CO / CO*",
+    "Carbon source"
+   ],
+   [
+    "C₁ branch",
+    "CH₄"
+   ],
+   [
+    "C–C coupling",
+    "C₂H₄ / oxygenates"
+   ],
+   [
+    "Parallel cathodic current",
+    "H₂"
+   ]
+  ],
+  "ref": 4
+ },
+ {
+  "id": "ammonia-oxidation",
+  "abbr": "NH₃OR",
+  "name": "Ammonia oxidation",
+  "desc": "Nitrogen-product selectivity",
+  "title": "Ammonia electrooxidation",
+  "summary": "Compare nitrogen gas and oxidized nitrogen products.",
+  "body": "Ammonia oxidation can produce N₂, nitrite or nitrate under different catalytic conditions. Ammonia/ammonium speciation affects availability; adsorbed nitrogen-containing species and oxygenated intermediates can redirect chemistry or inhibit sites.",
+  "example": "Conversion to N₂ transfers three electrons per nitrogen atom, while conversion to nitrite or nitrate formally transfers six or eight. Nitrogen and charge balances therefore answer different questions.",
+  "control": "Compare existing nitrogen-product and charge data, including blanks and recovered gas and liquid inventory. Actual work with ammonia requires appropriate chemical risk assessment and approved SOPs.",
+  "limit": "Ammonia disappearance can include volatilization, crossover or adsorption. Nitrite, nitrate and N₂ quantification must include background and recovery uncertainty.",
+  "question": "Does ammonia removal establish selectivity to N₂?",
+  "answer": "No. The full nitrogen inventory is needed.",
+  "tool": "faradaic-efficiency",
+  "related": "no3rr nrr faradaic electrocatalyst-metrics",
+  "equations": [
+   [
+    "N₂ in alkaline convention",
+    "2NH₃ + 6OH⁻ → N₂ + 6H₂O + 6e⁻"
+   ],
+   [
+    "Nitrite in alkaline convention",
+    "NH₃ + 7OH⁻ → NO₂⁻ + 5H₂O + 6e⁻"
+   ],
+   [
+    "Nitrate in alkaline convention",
+    "NH₃ + 9OH⁻ → NO₃⁻ + 6H₂O + 8e⁻"
+   ]
+  ],
+  "sections": [
+   [
+    "Mechanistic alternatives",
+    "Dehydrogenated NHx species and possible N–N coupling are commonly considered for N₂ production. Oxygenated pathways to nitrite and nitrate may compete; the working surface determines feasible steps."
+   ],
+   [
+    "Materials and interface",
+    "Pt-group and transition-metal-based catalysts are investigated for different nitrogen products. OH adsorption, surface oxide state, ammonia activity and local pH can influence selectivity."
+   ],
+   [
+    "Analytical requirements",
+    "Quantify nitrogen in gas and liquid, distinguish ammonia from ammonium through specified analytical convention, and compare all products with electron-equivalent current."
+   ],
+   [
+    "Stability",
+    "Adsorbed nitrogen species, oxide changes and catalyst dissolution can alter activity with time. Control blank ammonia recovery and use independent material characterization."
+   ]
+  ],
+  "tools": [
+   "faradaic-efficiency",
+   "parallel-selectivity",
+   "buffer-ph"
+  ],
+  "network": [
+   [
+    "NH₃ / NH₄⁺",
+    "Nitrogen source"
+   ],
+   [
+    "N–N coupling candidates",
+    "N₂"
+   ],
+   [
+    "Oxygenated routes",
+    "NO₂⁻ / NO₃⁻"
+   ],
+   [
+    "Side processes",
+    "OER / inventory loss"
+   ]
+  ],
+  "ref": 5
+ },
+ {
+  "id": "urea-oxidation",
+  "abbr": "UOR",
+  "name": "Urea oxidation",
+  "desc": "Coupled carbon and nitrogen accounting",
+  "title": "Urea electrooxidation",
+  "summary": "Understand the formal six-electron conversion and competing products.",
+  "body": "Urea oxidation is studied as a possible anodic process in nitrogen-containing wastewater treatment and electrolysis. The commonly written complete conversion produces nitrogen gas and carbon dioxide equivalents, but alternative nitrogen-containing products and surface redox can contribute.",
+  "example": "Complete ideal conversion of 1 mmol urea to N₂ and CO₂ requires 6F×0.001 = 578.9 C. The charge alone does not establish that conversion pathway.",
+  "control": "For existing datasets, compare residual urea, carbon products, nitrogen products and charge over the same interval. Treat potential-dependent Ni-based surface redox separately from product current.",
+  "limit": "Carbonate formation, incomplete oxidation, nitrogen side products and catalyst charging complicate attribution. Total removal is not a substitute for product identification.",
+  "question": "Does a Ni oxidation peak prove urea oxidation?",
+  "answer": "No. The surface redox transition can occur without urea conversion.",
+  "tool": "faradaic-efficiency",
+  "related": "ammonia-oxidation oer faradaic surface-state",
+  "equations": [
+   [
+    "Formal complete alkaline conversion",
+    "CH₄N₂O + 6OH⁻ → N₂ + CO₂ + 5H₂O + 6e⁻"
+   ],
+   [
+    "Subsequent carbonate formation",
+    "CO₂ + 2OH⁻ → CO₃²⁻ + H₂O"
+   ]
+  ],
+  "sections": [
+   [
+    "Mechanistic alternatives",
+    "Ni-containing oxyhydroxide interfaces can couple redox-state changes and adsorbate conversion. Direct electrochemical turnover and chemically mediated routes have been discussed; a formal overall balance is not an elementary cycle."
+   ],
+   [
+    "Materials and interface",
+    "Ni-based materials, mixed oxides and other families are studied. Surface hydroxylation, reactant binding, local chemistry and competing OER determine the observed response."
+   ],
+   [
+    "Analysis",
+    "Track carbon and nitrogen atom inventories independently, including inorganic carbon speciation and partial products. Use product-derived electron balances rather than assigning the entire anodic current."
+   ],
+   [
+    "Stability and artifacts",
+    "Electrode charging, reconstruction, dissolved metal and oxygen evolution can masquerade as increased conversion. Compare blanks and stable working-state data."
+   ]
+  ],
+  "tools": [
+   "faradaic-efficiency",
+   "parallel-selectivity",
+   "electrolysis-energy"
+  ],
+  "network": [
+   [
+    "Urea",
+    "C and N inventory"
+   ],
+   [
+    "Formal complete path",
+    "N₂ + CO₂ / carbonate"
+   ],
+   [
+    "Incomplete conversion",
+    "Nitrogen / carbon species"
+   ],
+   [
+    "Surface redox",
+    "Charging / OER"
+   ]
+  ],
+  "ref": 6
+ },
+ {
+  "id": "sulfite-oxidation",
+  "abbr": "SO₃OR",
+  "name": "Sulfite oxidation",
+  "desc": "Sulfur oxidation and chemical background",
+  "title": "Sulfite and bisulfite electrooxidation",
+  "summary": "Separate electrochemical sulfate production from chemical oxidation and speciation.",
+  "body": "Sulfite and bisulfite are sulfur(IV) species whose relative abundance depends on pH. Oxidation to sulfate is formally a two-electron process per sulfur atom. Chemical oxygen-driven oxidation and radical pathways may contribute in particular systems.",
+  "example": "A formal 2e balance predicts 19.3 C for quantitative conversion of 100 µmol sulfite to sulfate. Chemical sulfate formation can make apparent electrochemical efficiency excessive.",
+  "control": "Compare matrix-matched sulfur speciation, oxygen history, open-circuit blanks and time-aligned charge. Use institutionally approved procedures for sulfur-containing chemicals.",
+  "limit": "Sulfite depletion alone does not establish electrooxidation, since solution reactions and sample handling can change speciation. Surface oxidation can add background current.",
+  "question": "Can sulfate formation occur without passed charge?",
+  "answer": "Yes. Chemical oxidation by dissolved oxygen or other oxidants can contribute.",
+  "tool": "faradaic-efficiency",
+  "related": "faradaic calibration electrolytes surface-state",
+  "equations": [
+   [
+    "Alkaline formal oxidation",
+    "SO₃²⁻ + 2OH⁻ → SO₄²⁻ + H₂O + 2e⁻"
+   ],
+   [
+    "Bisulfite acid representation",
+    "HSO₃⁻ + H₂O → SO₄²⁻ + 3H⁺ + 2e⁻"
+   ],
+   [
+    "Chemical oxygen oxidation",
+    "2SO₃²⁻ + O₂ → 2SO₄²⁻"
+   ]
+  ],
+  "sections": [
+   [
+    "Mechanistic alternatives",
+    "Surface-mediated electron transfer, oxygenated adsorbates and solution radical reactions may contribute depending on electrolyte and electrode. No single elementary path is assigned."
+   ],
+   [
+    "Materials and interface",
+    "Carbon, noble metals and copper-derived oxide surfaces have been investigated. Working oxidation state and adsorption of sulfur species affect kinetics."
+   ],
+   [
+    "Analysis",
+    "Report total sulfur balance, measured sulfite/bisulfite convention, sulfate recovery, blank chemical loss and charge. Compare potential-dependent currents only after matched background evaluation."
+   ],
+   [
+    "Stability",
+    "Track surface changes and chemical depletion between measurements. Matrix and oxygen controls are essential for reproducibility."
+   ]
+  ],
+  "tools": [
+   "faradaic-efficiency",
+   "buffer-ph",
+   "parallel-selectivity"
+  ],
+  "network": [
+   [
+    "S(IV) pool",
+    "Sulfite / bisulfite"
+   ],
+   [
+    "Electrooxidation",
+    "Sulfate"
+   ],
+   [
+    "Chemical oxidation",
+    "Sulfate without charge"
+   ],
+   [
+    "Surface reaction",
+    "Changed active state"
+   ]
+  ],
+  "ref": 7
+ },
+ {
+  "id": "quinone-redox",
+  "abbr": "Q/H₂Q",
+  "name": "Quinone redox",
+  "desc": "PCET and organic charge storage",
+  "title": "Quinone/hydroquinone electrochemistry",
+  "summary": "Connect protonation, electron transfer and reversible organic storage.",
+  "body": "Quinone/hydroquinone couples provide a model of proton-coupled electron transfer. Depending on solvent, pH and substituents, successive one-electron transfers, semiquinone states and protonation equilibria can give different voltammetric features. Redox-flow battery molecules also face chemical degradation and crossover.",
+  "example": "For the formal two-proton two-electron couple at fixed oxidized/reduced activity ratio, ideal equilibrium potential shifts −59.16 mV per pH unit vs SHE at 298.15 K.",
+  "control": "Compare pH-dependent equilibrium or voltammetric data on a consistent reference scale. Use spectra, reversibility and concentration-dependent controls to constrain protonation and redox states.",
+  "limit": "A single two-electron wave need not establish a concerted elementary 2e/2H event. Radical disproportionation, adsorption and follow-up chemistry can merge or distort waves.",
+  "question": "Does an ideal pH slope distinguish concerted from sequential PCET?",
+  "answer": "No. The slope constrains net equilibrium stoichiometry under stated assumptions.",
+  "tool": "concentration-cell",
+  "related": "pcet potential cv-method battery",
+  "equations": [
+   [
+    "Benzoquinone/hydroquinone in acid",
+    "C₆H₄O₂ + 2H⁺ + 2e⁻ ⇌ C₆H₆O₂"
+   ],
+   [
+    "Formal aprotic first electron",
+    "C₆H₄O₂ + e⁻ ⇌ C₆H₄O₂⁻"
+   ],
+   [
+    "Formal second electron",
+    "C₆H₄O₂⁻ + e⁻ ⇌ C₆H₄O₂²⁻"
+   ]
+  ],
+  "sections": [
+   [
+    "Mechanistic alternatives",
+    "A square scheme couples sequential electron transfer and protonation equilibria; semiquinone stability depends on medium. The displayed acid and aprotic equations are alternative representations, not a single universal path."
+   ],
+   [
+    "Molecular materials and interface",
+    "Substituents tune reduction energies, solubility and chemical stability. Carbon and other electrode surfaces can alter adsorption or kinetics; distinguish bulk redox from surface-confined responses."
+   ],
+   [
+    "Experimental analysis",
+    "Compare peak separation, scan-rate dependence, pH slopes, charge recovery and spectroscopic evidence. Use activity conventions or conditional formal potentials consistently."
+   ],
+   [
+    "Stability",
+    "Nucleophilic addition, radical reactions, disproportionation and crossover can degrade storage capacity. Verify chemical identity and mass balance, not just reversible current."
+   ]
+  ],
+  "tools": [
+   "nernst",
+   "surface-cv",
+   "intermediate-survival",
+   "battery-energy"
+  ],
+  "network": [
+   [
+    "Quinone",
+    "Oxidized state"
+   ],
+   [
+    "Single electron",
+    "Semiquinone candidate"
+   ],
+   [
+    "Further reduction / protonation",
+    "Hydroquinone"
+   ],
+   [
+    "Chemical follow-up",
+    "Loss / disproportionation"
+   ]
+  ],
+  "ref": 8
+ },
+ {
+  "id": "aprotic-oxygen",
+  "abbr": "Aprotic ORR/OER",
+  "name": "Aprotic oxygen redox",
+  "desc": "Superoxide and lithium peroxide",
+  "title": "Oxygen reduction and evolution in aprotic electrolytes",
+  "summary": "Distinguish one-electron superoxide and metal–oxygen storage pathways from aqueous ORR.",
+  "body": "In aprotic solvents, oxygen can accept one electron to form superoxide. In Li–O₂ systems, association with Li⁺ and further reduction or disproportionation can produce Li₂O₂. Solvent, cation coordination, solid deposition and side reactions govern reversibility.",
+  "example": "Quantitative Li₂O₂ production corresponds formally to two electrons per O₂. Superoxide-only formation corresponds to one electron per O₂, so oxygen consumption must be measured independently.",
+  "control": "Interpret existing oxygen-consumption, peroxide inventory and capacity data on consistent cell boundaries. Real nonaqueous cells and reactive oxygen intermediates require specialist facilities and approved procedures.",
+  "limit": "Discharge capacity does not identify Li₂O₂; electrolyte and carbon decomposition may contribute. Oxygen recovered on charging need not equal consumed oxygen.",
+  "question": "Can aqueous RRDE peroxide equations be transferred directly to an aprotic Li–O₂ system?",
+  "answer": "No. Products, detector response and solid/solution chemistry differ.",
+  "tool": "faradaic-efficiency",
+  "related": "orr-chemistry battery devices surface-state",
+  "equations": [
+   [
+    "One-electron oxygen reduction",
+    "O₂ + e⁻ ⇌ O₂⁻"
+   ],
+   [
+    "Ion association",
+    "Li⁺ + O₂⁻ ⇌ LiO₂"
+   ],
+   [
+    "Lithium peroxide electroformation",
+    "LiO₂ + Li⁺ + e⁻ → Li₂O₂"
+   ],
+   [
+    "Chemical disproportionation",
+    "2LiO₂ → Li₂O₂ + O₂"
+   ],
+   [
+    "Formal charging reaction",
+    "Li₂O₂ → 2Li⁺ + O₂ + 2e⁻"
+   ]
+  ],
+  "sections": [
+   [
+    "Mechanistic alternatives",
+    "Soluble and surface-associated superoxide and LiO₂-like intermediates can have different lifetimes; solid peroxide formation may occur via electrochemical and chemical steps. The net product does not establish a unique growth route."
+   ],
+   [
+    "Materials and interface",
+    "Porous carbon, alternative supports and catalysts influence available surface, deposition and parasitic chemistry. Solvation and salt coordination affect intermediate stability."
+   ],
+   [
+    "Analysis",
+    "Combine oxygen inventory, product analysis and charge, distinguish reversible and irreversible loss and report reference and cell voltage conventions."
+   ],
+   [
+    "Stability",
+    "Reactive oxygen species can degrade solvent, salt and support. Solid product morphology can block transport; cycling capacity and gas recovery should be evaluated separately."
+   ]
+  ],
+  "tools": [
+   "faradaic-efficiency",
+   "intermediate-survival",
+   "solid-diffusion-time",
+   "battery-energy"
+  ],
+  "network": [
+   [
+    "O₂",
+    "Aprotic oxygen pool"
+   ],
+   [
+    "One electron",
+    "O₂⁻ / LiO₂"
+   ],
+   [
+    "Further conversion",
+    "Li₂O₂"
+   ],
+   [
+    "Side chemistry",
+    "Electrolyte / support degradation"
+   ]
+  ],
+  "ref": 9
+ },
+ {
+  "id": "copper-deposition",
+  "abbr": "Cu deposition",
+  "name": "Copper electrodeposition",
+  "desc": "Metal growth and stripping",
+  "title": "Copper electrodeposition and anodic dissolution",
+  "summary": "Connect electron balance, deposition morphology and reversible stripping.",
+  "body": "Copper ions can be reduced to metallic Cu and oxidized back into solution. Complexation, substrate, interfacial energy and overpotential affect nucleation and growth. Cu(I) intermediates or chemical disproportionation may occur in specific electrolytes.",
+  "example": "A cathodic charge magnitude of 1 C deposits 0.329 mg Cu for the Cu²⁺/Cu balance at unit efficiency. Morphology is not fixed by that mass.",
+  "control": "Compare calibrated charge, independent mass or dissolved inventory, initial substrate and microscopy. Use approved electrolyte and waste procedures and separate deposition from background reduction.",
+  "limit": "Hydrogen evolution, Cu(I) speciation, trapped liquid and spontaneous corrosion can make stripping charge differ from deposited mass.",
+  "question": "Does equal deposition charge ensure equal accessible area?",
+  "answer": "No. Nucleation, morphology, transport and side reactions can differ.",
+  "tool": "faraday",
+  "related": "deposition nucleation nanoparticles eqcm-method",
+  "equations": [
+   [
+    "Net Cu²⁺ deposition",
+    "Cu²⁺ + 2e⁻ ⇌ Cu"
+   ],
+   [
+    "Possible Cu(I) reduction",
+    "Cu⁺ + e⁻ ⇌ Cu"
+   ],
+   [
+    "Formal Cu(I) disproportionation",
+    "2Cu⁺ ⇌ Cu²⁺ + Cu"
+   ]
+  ],
+  "sections": [
+   [
+    "Mechanistic alternatives",
+    "Adsorption, surface diffusion and nucleation precede growth in many systems. Sequential reduction through Cu(I) may be relevant depending on ligands and electrolyte; the net 2e reaction does not resolve the sequence."
+   ],
+   [
+    "Materials and interface",
+    "Substrate identity, crystal orientation, additives, complexing ligands and transport affect deposit morphology. Film conductivity and adhesion can alter accessibility."
+   ],
+   [
+    "Experimental analysis",
+    "Use charge/mass consistency, separate cathodic and anodic integrals and compare independent microscopy. Time-dependent transient models must be restricted to their assumed geometry and nucleation regime."
+   ],
+   [
+    "Stability",
+    "Copper can corrode, passivate, detach or redistribute. Ex situ morphology may differ from the working state; report history and quantify recovery."
+   ]
+  ],
+  "tools": [
+   "faraday",
+   "particle-area",
+   "eqcm",
+   "film-diffusion"
+  ],
+  "network": [
+   [
+    "Cu ions",
+    "Solution species"
+   ],
+   [
+    "Electron transfer",
+    "Nuclei"
+   ],
+   [
+    "Growth",
+    "Metal deposit"
+   ],
+   [
+    "Reverse / side path",
+    "Dissolution / corrosion"
+   ]
+  ],
+  "ref": 10
+ },
+ {
+  "id": "iodide-redox",
+  "abbr": "I⁻/I₃⁻",
+  "name": "Iodide/triiodide redox",
+  "desc": "Soluble redox mediation and speciation",
+  "title": "Iodide, iodine and triiodide electrochemistry",
+  "summary": "Distinguish mediator electron balance from coupled iodine speciation.",
+  "body": "The iodide/triiodide couple is a soluble redox mediator used in selected energy-conversion and analytical systems. Iodine association with iodide forms triiodide; other polyiodides and interfacial intermediates may occur depending on solvent and composition.",
+  "example": "The formal triiodide reduction requires two electrons per I₃⁻ and yields three iodide ions. Equilibrium voltage depends on the quotient a(I⁻)³/a(I₃⁻), not a simple 1:1 concentration ratio.",
+  "control": "Compare equilibrium potentials, calibrated spectra and current in an appropriately characterized matrix. Include species recovery and crossover; iodine handling requires approved procedures.",
+  "limit": "Overlapping iodine species, solvent-dependent activity, adsorption and corrosion can alter optical or electrochemical signals. A single absorption band is not necessarily a unique species inventory.",
+  "question": "Can triiodide reduction be treated as a one-electron I₃⁻ to I⁻ step?",
+  "answer": "No. Its overall conversion to three iodide ions requires two electrons.",
+  "tool": "nernst",
+  "related": "potential uvvis sensors devices",
+  "equations": [
+   [
+    "Formal triiodide reduction",
+    "I₃⁻ + 2e⁻ ⇌ 3I⁻"
+   ],
+   [
+    "Iodine reduction",
+    "I₂ + 2e⁻ ⇌ 2I⁻"
+   ],
+   [
+    "Association equilibrium",
+    "I₂ + I⁻ ⇌ I₃⁻"
+   ]
+  ],
+  "sections": [
+   [
+    "Mechanistic alternatives",
+    "Electron-transfer steps and chemical iodine association can be coupled; transient iodine radical species may participate in particular photochemical and electrochemical systems. Overall stoichiometry does not identify an elementary event."
+   ],
+   [
+    "Materials and interface",
+    "Pt, carbon and alternative counter-electrode families have been studied for mediator conversion. Adsorption, solvent and corrosion influence practical performance."
+   ],
+   [
+    "Experimental analysis",
+    "Report electrolyte and activity convention, calibrated species concentrations, current normalization and transport conditions. Use the actual formal mediator quotient rather than an arbitrary 1:1 approximation."
+   ],
+   [
+    "Stability",
+    "Polyiodide absorption, diffusion, crossover, corrosion and chemical inventory loss may affect devices. Compare optical and electrochemical evidence rather than interpreting current alone."
+   ]
+  ],
+  "tools": [
+   "nernst",
+   "beer-lambert",
+   "reversible-wave",
+   "intermediate-survival"
+  ],
+  "network": [
+   [
+    "I⁻ / iodine pool",
+    "Mediator inventory"
+   ],
+   [
+    "Electron-transfer balance",
+    "I₂ / I⁻"
+   ],
+   [
+    "Association",
+    "I₃⁻"
+   ],
+   [
+    "Side processes",
+    "Polyiodides / crossover"
+   ]
+  ],
+  "ref": 11
+ }
+];
+for(const m of reactionModulesV03){
+ topics.push(topic(m.id,9,m.title,m.summary,m.body,m.example,m.control,m.limit,m.question,m.answer,m.tool,m.related));
+ reactionCatalog.push([m.id,m.abbr,m.name,m.desc]);
+ reactionDetails[m.id]={equations:m.equations,steps:m.steps,sections:m.sections,tools:m.tools};
+ topicRefs[m.id]=[v03ReferenceOffset+m.ref, v03ReferenceOffset];
+}
+protocols.push(...[
+ [
+  "Electrolyte preparation and conductivity",
+  "electrolytes",
+  "Check electrolyte identity and ionic transport reproducibly.",
+  "Document water quality, reagent lot, nominal composition, temperature, conductivity calibration and approved preparation SOP.",
+  "Measure a matrix blank and conductivity at controlled temperature; compare independent preparations and record pH.",
+  "Investigate unexpected conductivity with contamination, temperature, ion association and dilution checks."
+ ],
+ [
+  "Activity and concentration-cell comparison",
+  "electrochemical-potential",
+  "Separate an activity gradient from liquid-junction effects.",
+  "Document both electrode equilibria, solution activities, reference convention and connection geometry.",
+  "Compare open-circuit potential for matched and contrasting activities; reverse cell orientation and check drift.",
+  "Check symmetry, junction contributions and nonideal activities; do not identify single-ion activity directly."
+ ],
+ [
+  "Reference electrode drift verification",
+  "reference-scale",
+  "Quantify potential-reference stability.",
+  "Use an independently calibrated reference in the same medium; record temperature and junction type.",
+  "Compare reference differences before and after a measurement series with negligible sensing current.",
+  "Report drift and uncertainty, not a nominal catalog offset alone."
+ ],
+ [
+  "Hydroxide saturation and phase evidence",
+  "water-stability",
+  "Test whether a predicted precipitation boundary matches material state.",
+  "Record measured pH, temperature, metal activity/speciation assumptions and appropriate solid reference patterns.",
+  "Compare existing phase and solution measurements on both sides of the modeled boundary; document equilibration history.",
+  "Distinguish precipitation, passivation, complexation and metastability; do not equate pH alone with phase identity."
+ ],
+ [
+  "Differential capacitance mapping",
+  "double-layer-charging",
+  "Measure potential-dependent charge storage.",
+  "Record electrode area, electrolyte, temperature, bias and selected nonreactive window.",
+  "Compare small-signal capacitance and blank scan-rate dependence; repeat at several biases and frequencies.",
+  "Check Faradaic contamination, dispersion and potential of zero charge; state the capacitance model."
+ ],
+ [
+  "Competitive adsorption and site blocking",
+  "adsorption",
+  "Test whether a coadsorbate changes accessible site occupancy.",
+  "Use characterized surface, reference activity measurement and a suitable surface-sensitive probe.",
+  "Compare target-only and competitor-containing datasets with matched potential and transport; evaluate reversibility.",
+  "Separate displacement from surface reconstruction, transport changes and optical intensity changes."
+ ],
+ [
+  "Surface-confined redox scan-rate series",
+  "cv-method",
+  "Distinguish ideal surface redox from solution diffusion.",
+  "Record area, scan rate, potential history, blank and supporting electrolyte.",
+  "Compare integrated charge and peak-current scaling with v and √v over a justified rate range.",
+  "Check background, resistance and reversibility; constant surface charge alone does not identify adsorbate structure."
+ ],
+ [
+  "Temperature-dependent electrode kinetics",
+  "exchange",
+  "Assess apparent activation behavior.",
+  "Measure temperature and reference calibration, control electrolyte, geometry and reactant availability.",
+  "Compare steady kinetic-region currents at documented temperatures, keeping the driving-force convention fixed.",
+  "Separate transport, equilibria and coverage changes; report fit uncertainty rather than assigning a unique barrier."
+ ],
+ [
+  "Reaction-order and activity series",
+  "rate-control",
+  "Determine a local apparent order.",
+  "Specify activities or concentration convention, potential scale and other fixed conditions.",
+  "Compare steady target partial currents across a controlled activity series and inspect log–log residuals.",
+  "Check surface state, transport and activity coefficients; do not equate order with an elementary stoichiometric coefficient."
+ ],
+ [
+  "Microdisk steady-state check",
+  "microelectrodes",
+  "Validate isolated microelectrode diffusion behavior.",
+  "Characterize radius, insulation, geometry and background response.",
+  "Compare steady limiting current with radius and concentration; check sweep-rate independence within the model domain.",
+  "Inspect leakage, recession, overlapping diffusion fields and convection."
+ ],
+ [
+  "Constant-current transition analysis",
+  "coulometry",
+  "Recognize the limits of Sand-type depletion analysis.",
+  "Document area, signed current, reference stability, initial solution and potential compliance.",
+  "Compare measured transition time at several current magnitudes against inverse-square scaling.",
+  "Check competing reactions, charging, convection and compliance before assigning depletion."
+ ],
+ [
+  "Koutecký–Levich rotation series",
+  "rotation",
+  "Assess separation of kinetic and transport current.",
+  "Record smooth disk geometry, rotation calibration, electrolyte properties, loading and reference.",
+  "Compare steady currents at fixed corrected potential across rotation rates; repeat the initial condition.",
+  "Report inverse-current fit interval and residuals; verify assumptions instead of inferring mechanism from linearity."
+ ],
+ [
+  "Potential-step RC and diffusion separation",
+  "chronoamperometry",
+  "Distinguish instrumental charging and transport response.",
+  "Record sampling bandwidth, potential step, measured resistance, blank and electrode area.",
+  "Compare blank and reactant transients, early RC response and later t⁻½ behavior in justified intervals.",
+  "Check time-zero accuracy, finite diffusion and convection; retain the raw transient."
+ ],
+ [
+  "Finite-length impedance diagnosis",
+  "warburg-method",
+  "Compare transmissive and blocking diffusion limits.",
+  "Use repeat small-signal spectra with documented frequency, bias, amplitude and temperature.",
+  "Compare low-frequency behavior and independent transport-length information with candidate finite diffusion models.",
+  "Reject nonstationary data and report model nonuniqueness; a single tail does not identify boundary conditions."
+ ],
+ [
+  "Bode and Nyquist consistency",
+  "impedance",
+  "Cross-check characteristic frequencies and signs.",
+  "Record raw complex impedance, frequency and sign convention; use calibrated instrument checks.",
+  "Compare magnitude, phase and Nyquist representations from the same raw data.",
+  "Inspect time constants, repeatability, residuals and instrument artifacts."
+ ],
+ [
+  "CO stripping data interpretation",
+  "co-oxidation",
+  "Evaluate CO removal and accessible charge using existing data.",
+  "Use documented surface, independently justified CO coverage, matched blank and product or optical evidence. CO work requires specialist SOPs.",
+  "Review original and background traces, integrate the stated potential interval and compare subsequent surface response.",
+  "Distinguish oxidative removal from desorption and changes in oxide charge; state probe-area convention."
+ ],
+ [
+  "Formic acid product and adsorbate correlation",
+  "formic-oxidation",
+  "Test the relation between poisoning and target carbon conversion.",
+  "Use existing synchronized current, calibrated carbon-product inventory and vibrational data with reference conditions.",
+  "Compare changes in CO/formate-like bands, partial current and carbon recovery across matched measurements.",
+  "A correlated band is not sufficient to identify a reactive intermediate; check alternative coverage and transport effects."
+ ],
+ [
+  "Carbon monoxide reduction data audit",
+  "co-reduction",
+  "Apply feed-specific electron and carbon balances.",
+  "Use existing calibrated CO feed/outlet and product measurements from approved specialist equipment.",
+  "Convert molar quantities with CO-based electron stoichiometries, check carbon closure and compare H₂ partial current.",
+  "Report gas/liquid recovery, crossover and uncertainty; do not reuse CO₂ feed electron counts."
+ ],
+ [
+  "Ammonia oxidation nitrogen inventory",
+  "ammonia-oxidation",
+  "Distinguish disappearance from nitrogen selectivity.",
+  "Use existing calibrated ammonia/ammonium, nitrite, nitrate and gas data with matrix blanks.",
+  "Reconcile nitrogen atoms and electron equivalents over the same charge interval.",
+  "Account for background, volatilization, crossover and unresolved nitrogen products."
+ ],
+ [
+  "Urea conversion balance",
+  "urea-oxidation",
+  "Evaluate both carbon and nitrogen recovery.",
+  "Use existing time-matched residual urea, carbon products, nitrogen products and charge.",
+  "Compare the formal complete-conversion electron count with measured product fractions and blank current.",
+  "Do not assign surface charging or urea disappearance entirely to complete conversion."
+ ],
+ [
+  "Sulfite chemical-loss control",
+  "sulfite-oxidation",
+  "Distinguish chemical sulfate formation from electrochemical conversion.",
+  "Document existing sulfur-species measurements, oxygen history, pH and assay calibration.",
+  "Compare open-circuit and electrochemical sulfur inventories and matched blanks.",
+  "Check sample oxidation during storage and matrix effects before assigning current efficiency."
+ ],
+ [
+  "Organic mediator pH-dependent voltammetry",
+  "quinone-redox",
+  "Separate equilibrium stoichiometry from microscopic PCET.",
+  "Record reference scale, pH, redox concentration, scan rate, temperature and matrix.",
+  "Compare voltammograms and equilibrium positions across pH; inspect reversibility and independent optical response.",
+  "Report conditional formal potentials and possible follow-up chemistry; pH slope is not proof of concerted transfer."
+ ],
+ [
+  "Aprotic oxygen cell inventory review",
+  "aprotic-oxygen",
+  "Compare oxygen uptake, recovered product and charge.",
+  "Use existing gas, product and capacity data from approved specialist cell procedures.",
+  "Reconcile oxygen and electron inventories for discharge and charge with independent product identification.",
+  "Check electrolyte/support degradation and unresolved gas recovery; capacity does not identify product."
+ ],
+ [
+  "Copper deposition charge–mass closure",
+  "copper-deposition",
+  "Relate deposited mass to Faraday-law expectation.",
+  "Document electrode area, electrolyte species, signed charge, independent mass and calibration.",
+  "Compare deposition and stripping inventories, blank response and morphology for matched records.",
+  "Identify incomplete recovery, corrosion, side reactions and Cu(I) contributions."
+ ],
+ [
+  "Iodine mediator optical/electrical consistency",
+  "iodide-redox",
+  "Compare mediator speciation and charge.",
+  "Use validated optical calibration, electrolyte composition, reference potential and matrix blanks.",
+  "Compare measured species inventories and reversible charge with balanced iodide/triiodide reactions.",
+  "Check polyiodide overlap, corrosion and crossover; do not infer species from one uncalibrated band."
+ ],
+ [
+  "XPS attenuation and angular dependence",
+  "xps",
+  "Test whether a simple uniform overlayer model is adequate.",
+  "Record emission-angle convention, photon energy, attenuation length assumptions and reference spectra.",
+  "Compare substrate intensity at multiple angles and independent surface morphology.",
+  "Check roughness, elastic scattering and changes in chemistry before assigning a unique thickness."
+ ],
+ [
+  "Diffraction broadening analysis",
+  "xrd",
+  "Estimate coherent domain length with appropriate broadening controls.",
+  "Use calibrated angle, wavelength, instrumental width and fitted line shapes.",
+  "Compare multiple reflections and separate instrument and strain contributions before using a size-only estimate.",
+  "Report shape factor and uncertainty; distinguish coherent domain from particle diameter."
+ ],
+ [
+  "Vibrational isotope and tuning check",
+  "infrared",
+  "Assess whether isotope shift and potential tuning support a band assignment.",
+  "Record reference spectra, isotope composition, optical geometry, potential scale and temperature.",
+  "Compare isotope-substituted spectra and reversible potential series; inspect baseline and independent product evidence.",
+  "A shift supports but does not prove a specific intermediate; check coupling and coverage effects."
+ ],
+ [
+  "Battery energy and coulombic accounting",
+  "battery",
+  "Compare charge efficiency with energy efficiency.",
+  "Record calibrated current, voltage, time, mass basis, cutoff and cycling history from approved tests.",
+  "Integrate charge and voltage-current product separately over charge and discharge intervals.",
+  "State active-material/cell mass convention and distinguish energy loss from capacity loss."
+ ],
+ [
+  "Mixed-potential corrosion assessment",
+  "passivation",
+  "Distinguish net open-circuit current from partial corrosion reactions.",
+  "Use existing calibrated potential/current, dissolved inventory and surface characterization under matched conditions.",
+  "Compare open-circuit potential with independent dissolution information and justified partial-current models.",
+  "Check passivation, localized corrosion and transport; zero net current is not zero corrosion."
+ ]
+]);
+paths.push(...[
+ [
+  "Thermodynamics and potential scales",
+  "Undergraduate → advanced: activities, equilibrium, references, pH and stability. Finish by explaining why a measured potential is not a standalone absolute number.",
+  "electron-balance electrochemical-potential electrolytes potential reference-scale water-stability gcs-interface"
+ ],
+ [
+  "Interfacial chemistry and surface charge",
+  "Master’s: move from double-layer screening through adsorption and working-state material changes. Compare coverage and capacitance models.",
+  "interface gcs-interface double-layer-charging adsorption area surface-state nanoparticles infrared"
+ ],
+ [
+  "Kinetics and mechanistic reasoning",
+  "Master’s → PhD: connect elementary kinetics, PCET, apparent orders, Tafel behavior and competing pathways.",
+  "exchange pcet rate-control tafel-method adsorption electrocatalyst-metrics orr-chemistry oer her"
+ ],
+ [
+  "Transport and hydrodynamic methods",
+  "Master’s: compare planar, radial and convective transport, then assess correction and collection assumptions.",
+  "diffusion migration microelectrodes chronoamperometry rotation kl-method collection orr-balance"
+ ],
+ [
+  "Impedance and transient diagnostics",
+  "Master’s → PhD: connect ideal charging and instrument limits to nonideal circuits and diffusion.",
+  "cell potentiostat ohmic double-layer-charging chronoamperometry impedance cpe-method warburg-method validation"
+ ],
+ [
+  "Carbon electrocatalysis",
+  "PhD: compare carbon-feed electron balances, adsorbate poisoning and product networks.",
+  "faradaic adsorption co2rr co-reduction co-oxidation formic-oxidation alcohol-oxidation infrared electrocatalyst-metrics"
+ ],
+ [
+  "Nitrogen and sulfur electrochemistry",
+  "PhD: distinguish net conversion, selectivity, contamination and chemical background.",
+  "faradaic calibration no3rr nrr ammonia-oxidation urea-oxidation sulfite-oxidation validation"
+ ],
+ [
+  "Energy storage and soluble mediators",
+  "Undergraduate → PhD: trace charge and energy from electrode reactions to material and device boundaries.",
+  "electron-balance potential capacity battery supercapacitors quinone-redox iodide-redox aprotic-oxygen devices"
+ ],
+ [
+  "Surface growth and corrosion",
+  "Master’s → PhD: relate charge and material inventory to deposition, nucleation, surface state and dissolution.",
+  "area nanoparticles deposition nucleation copper-deposition eqcm-method xrd mixed-potential passivation validation"
+ ]
+]);
+const topicToolsV03={"electrolytes":["ionic-strength","davies","nernst-einstein","transference"],"electrochemical-potential":["concentration-cell","junction-potential"],"water-stability":["hydroxide-boundary","buffer-ph"],"rotation":["henry","kl-rotation"],"interface":["diffuse-potential","compact-field"],"adsorption":["adsorption-kinetics","competitive-adsorption"],"double-layer-charging":["surface-capacitance"],"cv-method":["surface-cv","reversible-wave","pulse-ec"],"exchange":["marcus-molecular","arrhenius"],"rate-control":["reaction-order"],"mixed-potential":["mixed-tafel"],"electrocatalyst-metrics":["parallel-selectivity"],"peroxide":["intermediate-survival"],"diffusion":["diffusion-length","film-diffusion"],"migration":["migration-drift"],"coulometry":["sand-time"],"chronoamperometry":["step-superposition"],"warburg-method":["finite-diffusion-through","finite-diffusion-block"],"impedance":["bode-rc","rc-frequency"],"cell-geometry":["film-resistance"],"supercapacitors":["capacitor-energy"],"devices":["electrolysis-energy","voltage-efficiency"],"battery":["battery-energy","solid-diffusion-time"],"nanoparticles":["particle-area"],"xps":["xps-attenuation"],"xrd":["scherrer"],"infrared":["vibration-isotope","stark-tuning"]};
+for(const id of ["potential","reference-scale","electrochemical-potential","water-stability"])topicRefs[id]=[...new Set([...(topicRefs[id]||[]),v03ReferenceOffset,6])];
+Object.assign(glossary,{
+ "Ionic strength":"Half the sum of ionic concentrations weighted by squared charge numbers.",
+ "Activity coefficient":"Factor linking activity to a specified concentration or molality convention.",
+ "Transference number":"Fraction of current attributable to a specified ionic species under defined conditions.",
+ "Liquid junction potential":"Potential difference arising across a boundary between electrolyte solutions, including unequal ion transport.",
+ "Sand time":"Ideal transition time for planar constant-current depletion under semi-infinite diffusion.",
+ "Marcus reorganization energy":"Energy cost of nuclear rearrangement in a two-state electron-transfer model.",
+ "Chemical follow-up":"Reaction after an electron-transfer step, potentially modifying the reverse response.",
+ "Blocking diffusion boundary":"Far boundary with zero flux in a finite-length diffusion model.",
+ "Transmissive diffusion boundary":"Far boundary maintained at a specified concentration in a finite-length diffusion model.",
+ "CO stripping":"Electrochemical removal of preadsorbed carbon monoxide as a surface probe under stated conditions.",
+ "CORR":"Carbon monoxide electroreduction.",
+ "FAOR":"Formic acid/formate oxidation reaction.",
+ "UOR":"Urea oxidation reaction.",
+ "Semiquinone":"One-electron redox intermediate of a quinone system, with charge and protonation dependent on medium.",
+ "Superoxide":"One-electron reduction product of oxygen, O₂⁻ (radical anion)."
+});
