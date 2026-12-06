@@ -38,8 +38,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('.brand').click()
         expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
         assert p.locator('#install-atlas').count()==1
-        p.locator('[data-hero-preview=eis]').click();assert p.locator('#hero-preview-eis').is_visible()
-        p.locator('[data-hero-preview=interface]').click();assert p.locator('#hero-preview-interface').is_visible()
+        assert p.locator('.hero-topic-link').count()==4
+        p.locator('.hero-topic-link').first.click();assert p.url.endswith('/learn/potential/')
+        p.locator('.brand').click();expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
         p.goto(base+'explore/ionic-strength/')
         p.locator('[name=c2]').fill('10')
         assert '40' in p.locator('.readout strong').inner_text()

@@ -52,24 +52,22 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                 p.locator('html').evaluate("el=>el.dataset.theme='dark'")
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 p.screenshot(path=f'screenshots/home-dark-{width}.png',full_page=True)
-                for key in ['cv','eis','interface']:
-                    p.locator(f'[data-hero-preview={key}]').click()
-                    assert p.locator(f'#hero-preview-{key}').is_visible()
-                    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(key,width,'dark')
-                p.locator('[data-hero-preview=interface]').click()
+                assert p.locator('.hero-topic-link').count()==4
+                assert p.locator('.hero-topic-panel').is_visible()
                 p.locator('html').evaluate("el=>el.dataset.theme='light'")
             if width<700:
                 p.locator('#menu').click();assert p.locator('#side').is_visible()
         p.goto(base)
         assert p.locator('.home-entry').count()==4
         assert p.locator('.home-metric').count()==5
-        assert p.locator('#hero-preview-interface').is_visible()
-        p.locator('[data-hero-preview=cv]').click()
-        assert p.locator('#hero-preview-cv').is_visible() and p.locator('#hero-preview-interface').is_hidden()
-        p.locator('[data-hero-preview=cv]').press('ArrowRight')
-        assert p.locator('#hero-preview-eis').is_visible()
-        p.locator('[data-hero-preview=interface]').click()
-        assert p.locator('#hero-preview-interface').is_visible()
+        assert p.locator('.hero-topic-link').count()==4
+        assert p.locator('.hero-topic-panel').is_visible()
+        assert p.locator('[data-hero-preview]').count()==0
+        assert p.locator('.hero-kicker-line').count()==0
+        assert p.locator('nav[aria-label="Main navigation"] .navlink').all_text_contents()==['Home','Learn','Reactions','Explore','Lab','Virtual lab','Analyze','Research','Reference']
+        p.locator('.hero-topic-link').first.click()
+        assert p.url.endswith('/learn/potential/')
+        p.locator('.brand').click()
         p.locator('.home-entry').nth(2).click();expect(p.locator('h1')).to_have_text('Virtual electrochemical laboratory')
         p.locator('.brand').click()
         p.locator('.home-entry').nth(3).click();expect(p.locator('h1')).to_have_text('Advanced experimental data analysis')
@@ -104,6 +102,15 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             p.locator('#ws-experiment').select_option(experiment)
             assert p.locator('#ws-lab-output .plot').first.is_visible(),experiment
         p.locator('#ws-experiment').select_option('rrde')
+        nplot=p.locator('#rrde-apparent-n .plot')
+        assert nplot.locator('.plot-y-tick').all_text_contents()==['2','2.5','3','3.5','4']
+        ys=[float(pair.split(',')[1]) for pair in nplot.locator('polyline').get_attribute('points').split()]
+        assert max(ys)-min(ys)<1e-6
+        assert '3.520–3.520' in p.locator('#rrde-apparent-n').inner_text()
+        p.locator('[name=noise]').fill('2');p.locator('#ws-run').click()
+        ys=[float(pair.split(',')[1]) for pair in nplot.locator('polyline').get_attribute('points').split()]
+        assert max(ys)-min(ys)>1
+        p.locator('#ws-reset').click()
         p.locator('[name=frac]').fill('100');p.locator('#ws-run').click()
         assert 'Primary 2e branch 100%' in p.locator('#ws-lab-output').inner_text()
         p.locator('#ws-send').click();expect(p.locator('h1')).to_have_text('Advanced experimental data analysis')
@@ -133,7 +140,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.goto(base+'explore/eis/');p.locator('[name=view]').select_option('Bode phase')
         assert 'Phase' in p.locator('.plot').text_content()
     p.goto((here/'ElectroChem-Atlas.html').as_uri())
-    p.locator('[data-hero-preview=cv]').click();assert p.locator('#hero-preview-cv').is_visible()
+    assert p.locator('.hero-topic-link').count()==4
     p.get_by_role('link',name='Start the ORR sequence').click()
     expect(p.locator('h1')).to_have_text('Oxygen reduction pathways')
     p.go_back();expect(p.locator('h1')).to_have_text('ElectroChem Atlas')

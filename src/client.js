@@ -3,7 +3,26 @@ const root = document.querySelector("#app"),
   base = new URL(document.documentElement.dataset.base || "./", location.href);
 const url = (r) => (single ? "#/" + r : new URL(r ? r + "/" : "", base).href);
 const fmt = (x) => Number(x.toPrecision(5)).toString();
-function graph({ points, axes }, baseline=null, energy=false) {
+// Keep roundoff-scale fluctuations from defining an entire axis.
+function plotDomain(min,max,fixed=null){
+  if(fixed&&fixed.length===2&&Number.isFinite(fixed[0])&&Number.isFinite(fixed[1])&&fixed[0]<fixed[1]&&min>=fixed[0]&&max<=fixed[1])return fixed.slice();
+  const scale=Math.max(Math.abs(min),Math.abs(max));
+  if(min===max||max-min<=64*Number.EPSILON*scale){
+    const center=min+(max-min)/2;
+    const half=scale>0?Math.max(scale*.02,Number.MIN_VALUE):1;
+    return [center-half,center+half];
+  }
+  return [min,max];
+}
+function plotTickLabels(min,max){
+  const values=Array.from({length:5},(_,i)=>min+(max-min)*i/4);
+  for(let precision=3;precision<=16;precision++){
+    const labels=values.map(v=>String(Number(v.toPrecision(precision))));
+    if(new Set(labels).size===values.length)return labels;
+  }
+  return values.map(String);
+}
+function graph({ points, axes, yDomain=null, xDomain=null }, baseline=null, energy=false) {
   let width = 600,
     height = 260,
     pad = 67,
@@ -18,14 +37,8 @@ function graph({ points, axes }, baseline=null, energy=false) {
     ymin = Math.min(...ys),
     ymax = Math.max(...ys);
   if(energy){xmin-=.22;xmax+=.22;}
-  if (xmin === xmax) {
-    xmin -= 1;
-    xmax += 1;
-  }
-  if (ymin === ymax) {
-    ymin -= 1;
-    ymax += 1;
-  }
+  [xmin,xmax]=plotDomain(xmin,xmax,xDomain);
+  [ymin,ymax]=plotDomain(ymin,ymax,yDomain);
   if (axes[0] === "Re Z (Ω)") {
     const xspan = ((ymax - ymin) * (width - pad - right)) / (height - top - bt),
       yspan = ((xmax - xmin) * (height - top - bt)) / (width - pad - right);
@@ -40,6 +53,7 @@ function graph({ points, axes }, baseline=null, energy=false) {
   const px = (x) => pad + ((x - xmin) / (xmax - xmin)) * (width - pad - right),
     py = (y) =>
       height - bt - ((y - ymin) / (ymax - ymin)) * (height - bt - top);
+  const xLabels=plotTickLabels(xmin,xmax),yLabels=plotTickLabels(ymin,ymax);
   let ticks = "";
   for (let i = 0; i < 5; i++) {
     let x = xmin + ((xmax - xmin) * i) / 4,
@@ -51,18 +65,18 @@ function graph({ points, axes }, baseline=null, energy=false) {
       py(y) +
       "H" +
       (width - right) +
-      '"/><text x="' +
+      '"/><text class="plot-y-tick" x="' +
       (pad - 8) +
       '" y="' +
       (py(y) + 4) +
       '" text-anchor="end">' +
-      Number(y.toPrecision(3)) +
-      '</text><text x="' +
+      yLabels[i] +
+      '</text><text class="plot-x-tick" x="' +
       px(x) +
       '" y="' +
       (height - bt + 20) +
       '" text-anchor="middle">' +
-      Number(x.toPrecision(3)) +
+      xLabels[i] +
       "</text>";
   }
   return (
@@ -389,7 +403,6 @@ function init() {
       location.href = url("search") + "?q=" + encodeURIComponent(q);
     };
   });
-  if (route === "") mountAtlasHome();
   if (route === "analyze") mountDataWorkbench();
   if (route === "virtual-lab") wsMountLab(url);
   if (route === "research") wsMountAnalysis();
