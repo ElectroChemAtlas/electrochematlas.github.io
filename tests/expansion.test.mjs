@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+const env=vm.createContext({});
+for(const file of ["science","models","content","field","curriculum"]) vm.runInContext(readFileSync("src/"+file+".js","utf8"),env);
+const s=vm.runInContext("({F,langmuir,waterWindow,microdisk,diffusionFraction,capCurrent,productMoles,faradaicPercent,oerCHE,herCHE,batteryTime,beer,atrDepth,ratioUncertainty,adsorptionRC,topics,models,reactionCatalog,reactionDetails,paths,protocols,trouble,topicRefs,sources})",env);
+const near=(a,b,tol=1e-8)=>assert.ok(Math.abs(a-b)<tol,a+" != "+b);
+test("Langmuir bounds and half coverage",()=>{near(s.langmuir(10,.1),.5);near(s.langmuir(1,0),0);assert.throws(()=>s.langmuir(-1,1));});
+test("Water equilibrium slopes, gap",()=>{let [h,o]=s.waterWindow(7,298.15);near(h,-.414115,.0001);near(o-h,1.229);});
+test("Microdisk independent SI conversion",()=>{near(s.microdisk(1,1e-5,1,10),4*s.F*1e-9*1*1e-5*1e6);near(s.microdisk(2,1e-5,1,20),4*s.microdisk(1,1e-5,1,10));});
+test("Diffusion profile boundary and similarity",()=>{near(s.diffusionFraction(0,1e-5,1),0);near(s.diffusionFraction(20,1e-5,1),s.diffusionFraction(40,1e-5,4));assert.ok(s.diffusionFraction(1000,1e-5,1)>.999);});
+test("Charging current dimensions and RC",()=>{near(s.capCurrent(30,.05),.0015);near(s.adsorptionRC(100,100,.01),Math.exp(-1));});
+test("Faradaic product charge, efficiency and unbounded diagnostic",()=>{near(s.productMoles(2*s.F,2,1),1);near(s.faradaicPercent(2*s.F,2,1.2),120);assert.throws(()=>s.productMoles(1,2,1.1));});
+test("OER and HER CHE sums and signs",()=>{let a=s.oerCHE(1,2.6,4.2,0),b=s.oerCHE(1,2.6,4.2,.3);near(a[4],4.916);near(s.oerCHE(1,2.6,4.2,1.229)[4],0);for(let i=1;i<5;i++)near((b[i]-b[i-1])-(a[i]-a[i-1]),-.3);near(s.herCHE(.1,-.2)[2],-.4);});
+test("Battery and optical model checks",()=>{near(s.batteryTime(2,1),2);near(s.beer(1000,.0002,1),.2);near(s.atrDepth(6,2.4,1.33,55),6/(2*Math.PI*Math.sqrt((2.4*Math.sin(55*Math.PI/180))**2-1.33**2)));assert.throws(()=>s.atrDepth(6,2.4,1.33,20));});
+test("Ratio propagation",()=>near(s.ratioUncertainty(1,.5,.02,.02),Math.sqrt(.008)));
+test("Expanded catalog crosslinks and model defaults",()=>{let ids=new Set(s.topics.map(t=>t.id)),models=new Set(s.models.map(m=>m.id));assert.equal(ids.size,s.topics.length);assert.equal(models.size,s.models.length);for(const t of s.topics){assert.ok(t.ch>=1&&t.ch<=14);for(const id of t.related)assert.ok(ids.has(id),t.id+" "+id);if(t.tool)assert.ok(models.has(t.tool));}for(const m of s.models){let p=Object.fromEntries(m.fields.map(([k,,v])=>[k,Array.isArray(v)?v[0]:v]));let r=m.calc(p);assert.ok(Number.isFinite(r.value),m.id);assert.ok(r.points.every(row=>row.every(Number.isFinite)),m.id);}for(const [id] of s.reactionCatalog){assert.ok(ids.has(id));for(const m of s.reactionDetails[id].tools)assert.ok(models.has(m));}for(const [, ,seq] of s.paths)for(const id of seq.split(" "))assert.ok(ids.has(id));for(const [,id] of [...s.protocols,...s.trouble])assert.ok(ids.has(id));for(const refs of Object.values(s.topicRefs))for(const i of refs)assert.ok(s.sources[i]);});

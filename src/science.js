@@ -185,3 +185,64 @@ function peroxideFlux(total, primaryPct, secondaryPct, lossPct, areaCm2) {
     r4,
   };
 }
+
+
+// Additional teaching models. Unit conventions are explicit in public labels.
+function fraction01(x, name) {
+  if (!Number.isFinite(x) || x < 0 || x > 1) throw Error(name + " must be between 0 and 1.");
+  return x;
+}
+function langmuir(K, a) {
+  positive(K,"Equilibrium constant");
+  if (!Number.isFinite(a) || a < 0) throw Error("Activity must be nonnegative.");
+  const x = K*a;
+  return x/(1+x);
+}
+function waterWindow(pH,T) {
+  const shift = Math.LN10*R*positive(T,"Temperature")*pH/F;
+  // 1.229 V fixed at 298.15 K; temperature changes only the Nernst slope.
+  return [-shift,1.229-shift];
+}
+function microdisk(n,D,C,rMicron) {
+  return 4*electrons(n)*F*positive(D,"Diffusivity")*positive(C,"Concentration")*1e-6*positive(rMicron,"Radius")*1e-4*1e6;
+}
+function erfApprox(x) {
+  // Abramowitz-Stegun 7.1.26; absolute error < 1.5e-7.
+  const a=Math.abs(x),t=1/(1+0.3275911*a);
+  return Math.sign(x)*(1-(((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t)*Math.exp(-a*a));
+}
+function diffusionFraction(xMicron,D,t) {
+  if (!Number.isFinite(xMicron)||xMicron<0) throw Error("Distance must be nonnegative.");
+  return erfApprox(xMicron*1e-4/(2*Math.sqrt(positive(D,"Diffusivity")*positive(t,"Time"))));
+}
+function capCurrent(Cmicro,v) {
+  return positive(Cmicro,"Capacitance")*v/1000; // µF/cm² * V/s -> mA/cm²
+}
+function productMoles(q,n,eff) {
+  if (!Number.isFinite(q) || q<0) throw Error("Use nonnegative charge magnitude.");
+  return q*fraction01(eff,"Efficiency")/(electrons(n)*F);
+}
+function faradaicPercent(q,n,moles) {
+  if (!Number.isFinite(moles)||moles<0) throw Error("Product amount must be nonnegative.");
+  return 100*electrons(n)*F*moles/positive(q,"Charge magnitude");
+}
+function oerCHE(oh,o,ooh,U) {
+  return [0,oh-U,o-2*U,ooh-3*U,4*1.229-4*U];
+}
+function herCHE(h,U) { return [0,h+U,2*U]; }
+function batteryTime(cap,current) {return positive(cap,"Capacity")/positive(current,"Current");}
+function beer(epsilon,c,l) {return positive(epsilon,"Absorptivity")*positive(c,"Concentration")*positive(l,"Path length");}
+function atrDepth(wavelength,n1,n2,angle) {
+  positive(wavelength,"Wavelength");positive(n1,"Prism index");positive(n2,"Sample index");
+  const x=Math.sin(angle*Math.PI/180)**2-(n2/n1)**2;
+  if (!(n1>n2 && angle>0 && angle<90 && x>0)) throw Error("Total internal reflection requires n₁ > n₂ and angle above the critical angle.");
+  return wavelength/(2*Math.PI*n1*Math.sqrt(x));
+}
+function ratioUncertainty(a,b,sa,sb) {
+  positive(a,"Numerator");positive(b,"Denominator");
+  if (!(sa>=0&&sb>=0)) throw Error("Uncertainties must be nonnegative.");
+  return (a/b)*Math.hypot(sa/a,sb/b);
+}
+function adsorptionRC(Rohm,Cmicro,t) {
+  return Math.exp(-Math.max(0,t)/(positive(Rohm,"Resistance")*positive(Cmicro,"Capacitance")*1e-6));
+}
