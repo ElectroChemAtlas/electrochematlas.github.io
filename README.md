@@ -6,9 +6,9 @@
 
 An independent scientific education project maintained by [Dr. Pouya Hosseini](https://drpouyahosseini.github.io/). A general interactive teaching encyclopedia for electrochemistry, from fundamental equations and physical intuition to experimental methods and research interpretation.
 
-## Version 0.5 — research workspace and virtual laboratory
+## Version 0.7.1 — scientific stabilization candidate
 
-79 teaching articles across 14 chapter headings, 80 quantitative tools, 20 general reaction modules (aqueous electrocatalysis, selected nonaqueous and mediator systems, and metal deposition), 15 learning paths, 50 teaching protocols and expanded diagnostics/glossary. Earlier route IDs are preserved. The fictional Pd exercise remains optional. Mechanisms and models are educational drafts, not independently reviewed.
+79 teaching articles across 14 chapter headings, 80 quantitative tools, 20 general reaction modules (aqueous electrocatalysis, selected nonaqueous and mediator systems, and metal deposition), 15 learning paths, 50 teaching protocols and expanded diagnostics/glossary. Earlier route IDs are preserved. The fictional Pd exercise remains optional. Mechanisms and models are educational drafts, not independently reviewed. The catalog also includes 13 material profiles, 15 characterization profiles, 15 virtual experiments across the two laboratory workspaces, and eight advanced analysis modes. See [the audit](AUDIT.md) and [release notes](RELEASE_NOTES.md) for the candidate scope and pending release gates.
 
 ## Run locally
 
@@ -44,6 +44,7 @@ Browser regression:
     python -m pip install playwright
     python -m playwright install chromium
     python tests/browser.py
+    python tests/pwa.py
 
 The browser suite checks route availability, links, several viewport widths, interactive controls, offline navigation and runtime errors. See the Actions tab for current hosted CI status.
 

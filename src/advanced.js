@@ -122,8 +122,8 @@ function advComparisonCard(kind,id,url){
  const entry=advComparisonEntries(kind).find(m=>m.id===id);if(!entry)throw Error("Unknown comparison entry.");
  const section=(title,body)=>'<h3>'+esc(title)+'</h3><p>'+esc(body)+'</p>';
  let body,route;
- if(kind==="material"){const m=libMaterials.find(x=>x[0]===id);body=section("Material class / reference structure",m[3]+" · "+m[4])+section("Surface state",m[5])+section("Stability",m[6])+section("Reaction relevance",m[7])+section("Experimental controls",m[8])+libSources(m[10]);route="materials/"+id;}
- else if(kind==="method"){const m=libMethods.find(x=>x[0]===id);body=section("Measurement class",m[2])+section("Physical principle",m[4])+'<h3>Quantitative relation</h3><div class="math-scroll"><math display="block">'+libMath()[id]+'</math></div>'+section("Scope and assumptions",m[6])+section("Experimental controls",m[7])+section("Interpretation and artifacts",m[8])+libSources(m[10]);route="characterization/"+id;}
+ if(kind==="material"){const m=libMaterials.find(x=>x[0]===id);body=section("Material class / reference structure",m[3]+" · "+m[4])+section("Surface state",m[5])+section("Stability",m[6])+section("Reaction relevance",m[7])+section("Experimental controls",m[8])+libSources(m[10],3);route="materials/"+id;}
+ else if(kind==="method"){const m=libMethods.find(x=>x[0]===id);body=section("Measurement class",m[2])+section("Physical principle",m[4])+'<h3>Quantitative relation</h3><div class="math-scroll"><math display="block">'+libMath()[id]+'</math></div>'+section("Scope and assumptions",m[6])+section("Experimental controls",m[7])+section("Interpretation and artifacts",m[8])+libSources(m[10],3);route="characterization/"+id;}
  else {const m=reactionCatalog.find(x=>x[0]===id),t=article(id);body='<p>'+esc(m[1])+' · '+esc(m[3])+'</p>'+advReactionComparison(id)+section("Experimental controls",t.control)+section("Limits of interpretation",t.limit);route="learn/"+id;}
  return '<article class="panel" data-comparison-id="'+esc(id)+'"><h2>'+esc(entry.title)+'</h2>'+body+libLink(url,route,"Read full profile →")+'</article>';
 }

@@ -7,8 +7,7 @@ authors:
     given-names: Pouya
     website: https://drpouyahosseini.github.io/
     affiliation: Independent project maintainer
-version: 0.7.0
-date-released: 2026-12-06
+version: 0.7.1
 url: https://electrochematlas.github.io/
 repository-code: https://github.com/ElectroChemAtlas/electrochematlas.github.io
 abstract: "Interactive electrochemistry teaching atlas; attribution to project contributors and the respective rights holders is preserved. See RIGHTS.md and LICENSING.md for license scope."

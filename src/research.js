@@ -285,7 +285,7 @@ function wsMountAnalysis(){
   for(const k of ["export","report","svg","png"])el(k).disabled=false;
  }catch(e){invalidate();el("analysis-output").textContent=e.message;}};
  el("export").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-results.csv",wsCSV(result.headers,result.out));};
- el("report").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-report.json",JSON.stringify({version:"0.7.0",mode:select.value,origin,settings,header:headerUsed,rawCSV:rawUsed,summary:result.summary,warnings:result.warnings,columns:result.headers,rows:result.out},null,2),"application/json");};
+ el("report").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-report.json",JSON.stringify({version:ATLAS_VERSION,mode:select.value,origin,settings,header:headerUsed,rawCSV:rawUsed,summary:result.summary,warnings:result.warnings,columns:result.headers,rows:result.out},null,2),"application/json");};
  const exportSVG=()=>plotExportSVG(el("analysis-output").querySelector("svg"));
  el("svg").onclick=()=>{if(result)wsDownload("atlas-"+select.value+"-plot.svg",exportSVG(),"image/svg+xml");};
  el("png").onclick=()=>{if(!result)return;const filename="atlas-"+select.value+"-plot.png",u=URL.createObjectURL(new Blob([exportSVG()],{type:"image/svg+xml"})),img=new Image();img.onload=()=>{try{const canvas=document.createElement("canvas");canvas.width=1800;canvas.height=780;const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,1800,780);canvas.toBlob(blob=>{if(blob)wsDownload(filename,blob,"image/png");},"image/png");}finally{URL.revokeObjectURL(u);}};img.onerror=()=>{URL.revokeObjectURL(u);el("analysis-output").insertAdjacentHTML("beforeend","<p>PNG export unavailable; use SVG instead.</p>");};img.src=u;};

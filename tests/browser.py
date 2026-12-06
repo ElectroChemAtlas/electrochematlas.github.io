@@ -3,11 +3,12 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-import tempfile, os
+import tempfile, os, json
 from playwright.sync_api import sync_playwright,expect
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
 here=Path.cwd()
+release=json.loads((here/'package.json').read_text())['version']
 with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     project=Path(tmp)/'electrochem-atlas'
     project.symlink_to(here/'dist',target_is_directory=True)
@@ -32,6 +33,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert p.locator('.brand').get_attribute('aria-label')=='ElectroChem Atlas home'
             assert p.locator('link[rel=manifest]').count()==1
             assert 'drpouyahosseini.github.io' in p.locator('footer').inner_html()
+            assert 'v'+release+' · Scientific review pending' in p.locator('footer').inner_text()
             assert p.locator('.brand .mark').text_content() == 'Ec'
             assert p.locator('link[rel=icon]').get_attribute('href').startswith('data:image/svg+xml,')
             if (route.startswith('explore/') and route != 'explore/') or p.locator('[data-article-model]').count(): assert p.locator('.readout strong').inner_text()
@@ -90,7 +92,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             for entry in ids:
                 p.locator('#adv-left').select_option(entry)
                 card=p.locator('#adv-comparison article').first
-                assert card.get_attribute('data-comparison-id')==entry and card.locator('h2').inner_text()
+                assert card.get_attribute('data-comparison-id')==entry and card.locator(':scope > h2').inner_text()
             p.locator('#adv-right').select_option(ids[-1])
             assert 'same entry' in p.locator('#adv-compare-status').inner_text()
         p.locator('#adv-kind').select_option('method')
@@ -99,9 +101,15 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         for width in [360,390,768,1440]:
             p.set_viewport_size({'width':width,'height':900})
             assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),('comparison',width)
+            if i==0 and width in (360,1440):
+                p.screenshot(path=f'screenshots/comparison-{width}.png',full_page=True)
         p.goto(base+'learn/rotation/')
         p.get_by_role('link',name='Explore this concept in the knowledge map').click()
         assert p.locator('#lib-map-select').input_value()=='rotation'
+        if i==0:
+            for width in (360,1440):
+                p.set_viewport_size({'width':width,'height':900})
+                p.screenshot(path=f'screenshots/knowledge-map-{width}.png',full_page=True)
         p.goto(base+'knowledge-map/?focus=not-a-lesson')
         assert p.locator('#lib-map-select').input_value()=='interface'
         p.goto(base+'materials/');assert p.locator('.material-grid .lib-card').count()==13
@@ -191,6 +199,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert p.locator('#ws-analysis-output .plot').first.is_visible(),mode
         with p.expect_download() as save:p.locator('#ws-report').click()
         assert save.value.suggested_filename=='atlas-rrde-report.json'
+        report=json.loads(Path(save.value.path()).read_text(encoding='utf-8'))
+        assert report['version']==release
         with p.expect_download() as save:p.locator('#ws-svg').click()
         assert save.value.suggested_filename=='atlas-rrde-plot.svg'
         with p.expect_download() as save:p.locator('#ws-png').click()
