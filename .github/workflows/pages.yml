@@ -1,0 +1,39 @@
+name: Build and publish atlas
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Extract reviewed source bundle
+        run: unzip -q ElectroChem-Atlas-Source.zip
+      - run: npm ci
+        working-directory: electrochem-atlas
+      - run: npm run check
+        working-directory: electrochem-atlas
+      - run: npm test
+        working-directory: electrochem-atlas
+      - run: npm run build
+        working-directory: electrochem-atlas
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: electrochem-atlas/dist
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - name: Deploy
+        uses: actions/deploy-pages@v4
