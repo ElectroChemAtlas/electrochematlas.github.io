@@ -45,6 +45,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert save.value.suggested_filename=='ionic-strength.csv'
         p.goto(base+'search/?q=RRDE')
         assert p.locator('#results .row').count()>0
+        p.goto(base+'virtual-lab/')
+        p.locator('#ws-experiment').select_option('eis')
+        assert p.locator('#ws-lab-output .plot').is_visible()
+        p.locator('#ws-send').click()
+        p.locator('#ws-analyze').click()
+        assert 'Rct' in p.locator('#ws-analysis-output').inner_text()
         p.goto(base+'learn/quinone-redox/')
         assert p.locator('.v03-network').is_visible()
         p.goto(base+'paths/');assert p.locator('.learning-path').count()==15
