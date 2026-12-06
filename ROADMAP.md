@@ -30,3 +30,5 @@ Priority A implementation: RRDE, signed regression, numerical and export integri
 
 ## Next after v0.7.1: version 0.8
 Ideal, benchmarked FCC/BCC/HCP lattice and surface exploration, adsorption-site geometry, and balanced molecular reaction illustrations. Preserve ideal-vs-working-state distinctions. Expand material profiles with appropriate sources; do not generate material-specific Pourbaix predictions without validated thermodynamic datasets.
+
+- v0.8 B1 initial scope: extend the existing ideal surface viewer with low-index BCC and ideal HCP basal geometry; keep non-basal HCP, independent density benchmarks, unit-cell rendering, adsorption sites and export as subsequent validated increments.
