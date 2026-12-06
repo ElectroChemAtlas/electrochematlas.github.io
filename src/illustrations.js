@@ -222,3 +222,13 @@ bragg:"n | Diffraction order | integer; λ, d | Wavelength and plane spacing | �
 eqcm:"Δm/A | Areal mass change | ng/cm²; Cf | Calibrated sensitivity | ng/cm²/Hz; Δfn | Frequency shift at overtone n | Hz; n | Overtone order | integer",
 "xps-energy":"EB, EK | Binding and kinetic energy | eV; hν | Photon energy | eV; Φspec | Spectrometer work function in matching convention | eV"
 });
+
+const generalFigureOriginal=generalFigure;
+generalFigure=function(id){
+ if(id==="gcs-interface")return generalFigureOriginal("interface");
+ if(id==="kl-method")return generalFigureOriginal("rotation");
+ if(id==="cpe-method"||id==="warburg-method")return generalFigureOriginal("impedance");
+ if(id==="xrd"){const s='<g stroke="currentColor" opacity=".55" stroke-width="2"><path d="M75 132H565M75 190H565M75 248H565"/></g><g stroke="var(--green)" stroke-width="3" fill="none"><path d="M110 32L320 132L530 32M110 90L320 190L530 90"/></g>'+dlabel(190,122,"θ",18)+dlabel(440,122,"θ",18)+dlabel(590,164,"d",16)+dlabel(320,270,"Parallel lattice planes",14)+dlabel(120,20,"Incident",14)+dlabel(525,20,"Diffracted",14);return svgFigure("Bragg diffraction geometry",s,"Ideal reflection geometry; θ is measured from the lattice plane, and the scattering angle is 2θ. Constructive interference occurs when the path difference is an integer wavelength.");}
+ if(id==="eqcm-method"){const s='<rect x="95" y="106" width="450" height="96" rx="8" fill="var(--pale)" stroke="currentColor"/><path d="M95 106H545M95 202H545" stroke="var(--green)" stroke-width="10"/><path d="M95 92H545" stroke="#d18b4e" stroke-width="18"/>'+dlabel(320,153,"Quartz resonator",19)+dlabel(320,69,"Rigid coupled film",17)+dlabel(320,229,"Electrodes",14)+darr(205,170,435,170)+darr(435,185,205,185);return svgFigure("Quartz shear-mode mass sensing",s,"Conceptual rigid-film loading on a thickness-shear resonator. Liquid and viscoelastic changes may violate the Sauerbrey approximation.");}
+ return generalFigureOriginal(id);
+};
