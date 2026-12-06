@@ -950,7 +950,8 @@ footer a{overflow-wrap:anywhere}
 .home-trust{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:16px 0;color:var(--muted)}
 .home-trust>.atlas-icon{color:var(--green);width:29px;height:29px}
 .home-trust>div{flex:1;min-width:0}.home-trust strong{font-size:14px;color:var(--ink)}.home-trust p{font-size:12px;margin:3px 0}
-.atlas-home a,.atlas-home button{transition:border-color .15s,background-color .15s,box-shadow .15s}
+/* Theme-dependent foregrounds and backgrounds must change together for readable contrast. */
+.atlas-home a,.atlas-home button{transition:border-color .15s,box-shadow .15s}
 @media(min-width:1450px){main:has(.atlas-home){max-width:1390px;padding-inline:clamp(40px,5vw,86px)}}
 @media(max-width:1150px){.hero-copy h1{font-size:clamp(35px,4.4vw,53px)}.home-metric{padding-inline:7px;gap:6px}.home-metric>.atlas-icon{width:17px;height:17px}.home-model-grid{grid-template-columns:1fr}.home-model-card{align-items:center}.home-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.atlas-hero{grid-template-columns:1fr}.hero-copy h1{font-size:clamp(39px,6.6vw,57px)}.hero-copy .search{max-width:100%}.home-metrics{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}.home-metric:nth-child(4){border-left:0}.home-install{grid-template-columns:auto minmax(0,1fr)}.home-install .install-actions{grid-column:2}}

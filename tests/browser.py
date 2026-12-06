@@ -53,7 +53,15 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                 p.screenshot(path=f'screenshots/home-{width}.png',full_page=True)
                 p.locator('html').evaluate("el=>el.dataset.theme='dark'")
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
-                p.screenshot(path=f'screenshots/home-dark-{width}.png',full_page=True)
+                low_contrast=p.evaluate("""()=>{
+                  const lum=color=>{const rgb=color.match(/[0-9.]+/g).slice(0,3).map(v=>{const x=Number(v)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;});return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];};
+                  return [...document.querySelectorAll('.hero-topic-link,.home-entry,.home-model-card,.reaction-card,.hero-secondary')].flatMap(card=>{
+                    const bg=lum(getComputedStyle(card).backgroundColor);
+                    return [card,...card.querySelectorAll('strong,p,small,.hero-topic-text>span')].map(el=>{const fg=lum(getComputedStyle(el).color);return {text:el.textContent.trim().slice(0,80),ratio:(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)};}).filter(x=>x.ratio<4.5);
+                  });
+                }""")
+                assert not low_contrast,('homepage dark theme contrast immediately after switch',width,low_contrast)
+                p.screenshot(path=f'screenshots/home-dark-{width}.png',full_page=True,animations='disabled')
                 assert p.locator('.hero-topic-link').count()==4
                 assert p.locator('.hero-topic-panel').is_visible()
                 p.locator('html').evaluate("el=>el.dataset.theme='light'")

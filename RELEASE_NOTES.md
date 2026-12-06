@@ -18,3 +18,6 @@ Historical licensing grants and attribution are preserved. No institutional endo
 
 ### Release candidate follow-up
 The release-preparation candidate also exposed a focused knowledge-map initialization defect in Chromium. The caller now passes parsed URLSearchParams rather than the raw fragment; hosted and standalone focused-navigation regressions are included. Final browser/PWA status must be checked on the corrected head.
+
+### Final visual review follow-up
+The passing navigation candidate's screenshot archive revealed a transient contrast problem when switching the homepage to dark mode. Background colors now switch immediately with foreground text; browser regression checks card contrast immediately after switching. The reviewed final characterization diagrams, comparison layout and knowledge-map layout require no further blocking changes. Final CI and screenshot review must be repeated on the updated revision before publication.
