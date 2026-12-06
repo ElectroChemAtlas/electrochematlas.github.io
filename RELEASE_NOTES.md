@@ -15,3 +15,6 @@ Status: candidate only; not merged, tagged, published or deployed. Baseline: v0.
 Previous A4 candidate passed push and pull-request workflows. A5 failed on an ambiguous browser heading locator; the candidate corrects that defect. Check exact-head npm ci, check, test, build, Chromium browser and PWA results; inspect new screenshots at mobile and desktop widths; verify no content regression, then obtain maintainer approval before merging to main. Verify GitHub Pages deployment and public site version before calling v0.7.1 released. Safari, Firefox, physical-device behavior and independent scientific review remain unverified. Targeted reference checks are not a full claim-by-claim scientific review. See AUDIT.md and SCIENTIFIC_REVIEW.md.
 
 Historical licensing grants and attribution are preserved. No institutional endorsement is implied. Teaching models and protocols are not independently validated research software or approved laboratory SOPs.
+
+### Release candidate follow-up
+The release-preparation candidate also exposed a focused knowledge-map initialization defect in Chromium. The caller now passes parsed URLSearchParams rather than the raw fragment; hosted and standalone focused-navigation regressions are included. Final browser/PWA status must be checked on the corrected head.

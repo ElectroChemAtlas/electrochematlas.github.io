@@ -37,3 +37,8 @@ test("All model and article source assignments resolve to registered HTTPS recor
 test("Every directed editorial edge is navigable in reverse without inventing an edge",()=>{
  for(const t of s.topics){const q=s.libMapData(t.id),h=s.libArticleNavigation(t.id,r=>"/"+r+"/");assert.ok(h.includes("/knowledge-map/?focus="+t.id));for(const incoming of q.incoming.filter(k=>!q.out.includes(k)))assert.ok(h.includes('href="/learn/'+incoming+'/"'),t.id+" <- "+incoming);}
 });
+
+test("Knowledge-map initialization uses parsed URL query and supports both link formats",()=>{
+ const client=read("src/client.js","utf8");assert.match(client,/if \(route === "knowledge-map"\) libMapMount\(url,query\);/);
+ for(const t of s.topics){const h=s.libArticleNavigation(t.id,r=>"#/"+r);assert.ok(h.includes('href="#/knowledge-map?focus='+t.id+'"'),t.id);}
+});

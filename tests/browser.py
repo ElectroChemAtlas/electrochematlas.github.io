@@ -105,7 +105,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                 p.screenshot(path=f'screenshots/comparison-{width}.png',full_page=True)
         p.goto(base+'learn/rotation/')
         p.get_by_role('link',name='Explore this concept in the knowledge map').click()
-        assert p.locator('#lib-map-select').input_value()=='rotation'
+        expect(p.locator('#lib-map-select')).to_have_value('rotation')
+        assert p.locator('.lib-map-center a').evaluate('a=>new URL(a.href).pathname').endswith('/learn/rotation/')
         if i==0:
             for width in (360,1440):
                 p.set_viewport_size({'width':width,'height':900})
@@ -224,6 +225,17 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     p.get_by_role('link',name='Start the ORR sequence').click()
     expect(p.locator('h1')).to_have_text('Oxygen reduction pathways')
     p.go_back();expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
+    standalone=(here/'ElectroChem-Atlas.html').as_uri()
+    p.goto(standalone+'#/learn/rotation')
+    p.get_by_role('link',name='Explore this concept in the knowledge map').click()
+    expect(p.locator('#lib-map-select')).to_have_value('rotation')
+    assert p.url.endswith('#/knowledge-map?focus=rotation')
+    p.locator('.lib-map-center a').click()
+    assert p.url.endswith('#/learn/rotation')
+    p.go_back()
+    expect(p.locator('#lib-map-select')).to_have_value('rotation')
+    p.goto(standalone+'#/knowledge-map?focus=not-a-lesson')
+    expect(p.locator('#lib-map-select')).to_have_value('interface')
     assert not errors,errors
     assert not externals,externals
     browser.close()
