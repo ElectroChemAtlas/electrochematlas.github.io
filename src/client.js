@@ -138,7 +138,7 @@ function mountModel(m) {
     tafel: "j0",
     screening: "c",
   };
-  const field = m.fields.find(([key]) => key === sliderKeys[m.id]);
+  const field = m.fields.find(([key]) => key === (m.sweep || sliderKeys[m.id]));
   let slider;
   if (field) {
     const [key, label, value, min, max] = field;
@@ -297,6 +297,7 @@ function searchResults(q) {
       rest.join(" "),
       "protocol-" + i,
     ]),
+    ...paths.map(([s,d,seq])=>["paths",s,d,"Learning path",seq]),
     ...trouble.map(([s, id, d], i) => [
       "analyze",
       s,

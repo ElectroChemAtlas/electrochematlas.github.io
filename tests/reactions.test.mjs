@@ -8,8 +8,8 @@ const {reactionDetails,topics,models,page}=vm.runInContext("({reactionDetails,to
 const digits="₀₁₂₃₄₅₆₇₈₉";
 function species(s){
   const m=s.match(/^(\d+)?(.*)$/);let count=Number(m[1]||1),formula=m[2],charge=0,atoms={};
-  if(formula.endsWith("⁺")){charge=1;formula=formula.slice(0,-1);}
-  if(formula.endsWith("⁻")){charge=-1;formula=formula.slice(0,-1);}
+  const ion=formula.match(/([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([⁺⁻])$/);
+  if(ion){let n=ion[1]?Number([...ion[1]].map(c=>"⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)).join("")):1;charge=n*(ion[2]==="⁺"?1:-1);formula=formula.slice(0,-ion[0].length);}
   if(formula==="e")return {charge:charge*count};
   let sites=(formula.match(/\*/g)||[]).length;
   formula=formula.replace(/\*/g,"").replace(/[₀-₉]/g,x=>String(digits.indexOf(x)));

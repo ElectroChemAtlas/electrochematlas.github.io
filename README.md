@@ -6,9 +6,9 @@
 
 A general interactive teaching encyclopedia for electrochemistry, from fundamental equations and physical intuition to experimental methods and research interpretation.
 
-## Version 0.2 — encyclopedia foundation
+## Version 0.3 — expanded interactive curriculum
 
-68 teaching articles across 14 chapter headings, 36 quantitative tools, nine general reaction modules (including ORR, OER, HER, HOR, peroxide chemistry, CO₂RR, nitrate/nitrite, nitrogen reduction and alcohol oxidation), six learning paths, 20 methods and expanded diagnostics/glossary. Earlier route IDs are preserved. The fictional Pd exercise remains optional. Mechanisms and models are educational drafts, not independently reviewed.
+79 teaching articles across 14 chapter headings, 80 quantitative tools, 20 general reaction modules (aqueous electrocatalysis, selected nonaqueous and mediator systems, and metal deposition), 15 learning paths, 50 teaching protocols and expanded diagnostics/glossary. Earlier route IDs are preserved. The fictional Pd exercise remains optional. Mechanisms and models are educational drafts, not independently reviewed.
 
 ## Run locally
 
