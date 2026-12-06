@@ -22,3 +22,6 @@ For permission questions, contact the project maintainer through the [personal w
 
 ## Version 0.5 research workspace
 The newly introduced implementation and original instructional material in `src/research.js` are separately designated reserved material, to the extent copyright or other applicable rights are held. The same permission for ordinary access, execution, caching and educational study described above applies. Users may freely export, retain and use their own experimental input, their derived numerical results and synthetic numerical output from the workspace. No ownership claim is made over user data, scientific facts, equations or independent implementations. Changes to previously licensed files, prior source and prior educational material retain their prior license terms. This is a scope designation, not an assurance of enforceable exclusive rights or retroactive restriction.
+
+## Version 0.5.1 homepage visual identity
+The newly created original homepage visual composition and diagrams in `src/home.js` are separately designated reserved materials to the extent rights are held, under the same normal-use permission and statutory/platform exceptions described above. Underlying scientific facts, equations, numerical data and previously licensed material are unaffected. Maintenance changes to legacy files retain their existing license.
