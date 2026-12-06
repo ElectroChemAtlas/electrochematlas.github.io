@@ -10,7 +10,7 @@ const article = (id) => topics.find((t) => t.id === id),
   tool = (id) => models.find((t) => t.id === id);
 const artPath = (id) => "learn/" + id,
   toolPath = (id) => "explore/" + id;
-const parts = ["Learn", "Explore", "Lab", "Analyze", "Reference"];
+const parts = ["Learn", "Explore", "Lab", "Analyze", "Reference", "Reactions"];
 const icons = {
   Home: "⌂",
   Learn: "▤",
@@ -18,6 +18,7 @@ const icons = {
   Lab: "⚗",
   Analyze: "⌁",
   Reference: "≡",
+  Reactions: "⇌",
 };
 const titleFor = (route) =>
   route === ""
@@ -63,7 +64,7 @@ function page(route, url) {
         String(i + 1).padStart(2, "0") +
         "</span>" +
         c +
-        "</summary>" +
+        " <small>"+topics.filter(t=>t.ch===i+1).length+"</small></summary>" +
         topics
           .filter((t) => t.ch === i + 1)
           .map((t) => "<p>" + al(t.id) + "</p>")
@@ -82,20 +83,17 @@ function page(route, url) {
         "Learn the principles, explore the equations, and interpret the experiment.",
       ) +
       search +
-      '<section class="feature"><div>' +
-      kicker("FEATURED LEARNING SEQUENCE") +
-      "<h2>Oxygen reduction</h2><p>Follow oxygen from the rotating disk to the ring, then investigate an unexpected peroxide signal.</p>" +
-      a("learn/orr-chemistry", "Start the ORR sequence →", "solid") +
-      "</div><figure>" +
-      diagram +
-      "<figcaption>Rotating disk · flow schematic</figcaption></figure></section>" +
+      '<div class="overview-stats"><span><strong>'+topics.length+'</strong> lessons</span><span><strong>'+models.length+'</strong> interactive tools</span><span><strong>'+chapters.length+'</strong> chapters</span></div>' +
+      '<section class="feature atlas-intro"><div>'+kicker("LEARNING THROUGH PHYSICAL MODELS")+'<h2>From the interface to the experiment</h2><p>Explore thermodynamics, kinetics, transport, reaction mechanisms, spectroscopy and data interpretation in one connected reference.</p>'+a("paths","Choose a learning path →","solid")+'</div><div class="home-shortcuts">'+a("learn/potential","Equilibrium & thermodynamics")+a("learn/interface","Electrode–electrolyte interfaces")+a("learn/cv-method","Voltammetry & measurement")+a("reactions","Electrocatalytic reaction library")+'</div></section>' +
+      '<div class="sectionhead"><h2>Reaction encyclopedia</h2>'+a("reactions","All reactions →")+'</div><div class="reaction-grid">'+reactionCatalog.slice(0,6).map(([id,abbr,label,desc])=>a(artPath(id),'<small>'+esc(abbr)+'</small><strong>'+esc(label)+'</strong><span>'+esc(desc)+'</span>',"reaction-card")).join("")+'</div>' +
+      '<p class="home-orr">'+a("learn/orr-chemistry","Start the ORR sequence →")+' · '+a("learn/oer","Explore OER →")+' · '+a("learn/her","Explore HER →")+'</p>' +
       '<div class="sectionhead"><h2>Interactive workbench</h2>' +
       a("explore", "All " + models.length + " tools →") +
       '</div><div class="toolgrid">' +
       [
         ["nernst", "E", "Equilibrium"],
-        ["rrde", "◎", "Selectivity"],
-        ["eis", "∿", "Spectroscopy"],
+        ["cv", "∿", "Voltammetry"],
+        ["eis", "Ω", "Impedance"],
       ]
         .map(([id, s, k]) =>
           a(
@@ -128,6 +126,8 @@ function page(route, url) {
       '<div class="chapgrid lower">' +
       chaptersUI +
       "</div>";
+  else if (route === "reactions")
+    body=heading("REACTIONS","Electrocatalytic reactions","Compare balanced chemistry, mechanisms, catalyst families, interfacial effects, experimental methods and interpretation.") + '<div class="reaction-grid all-reactions">' + reactionCatalog.map(([id,abbr,label,desc])=>a(artPath(id),'<small>'+esc(abbr)+'</small><strong>'+esc(label)+'</strong><span>'+esc(desc)+'</span>',"reaction-card")).join("")+'</div><h2>Common principles</h2>'+rows([["learn/electrocatalyst-metrics","Activity, selectivity and durability","Normalization, product balance and stability","Article"],["learn/pcet","Proton-coupled electron transfer","Formal and microscopic mechanisms","Article"],["learn/adsorption","Surface coverage","Binding and occupancy","Article"]]);
   else if (route === "paths")
     body =
       heading(
@@ -162,9 +162,7 @@ function page(route, url) {
     let m = tool(route.slice(8));
     body =
       heading("EXPLORE / INTERACTIVE MODEL", m.title, m.question) +
-      '<div class="equation">' +
-      m.eq +
-      "</div><p>" +
+      typeset(m) + symbolTable(m.id) + "<p>" +
       m.scope +
       '</p><section id="model"></section><h2>Read alongside</h2>' +
       topics
@@ -172,62 +170,20 @@ function page(route, url) {
         .map((t) => "<p>" + al(t.id) + "</p>")
         .join("");
   } else if (route.startsWith("learn/")) {
-    let t = article(route.slice(6));
-    let refIds =
-      t.ch === 3
-        ? [0]
-        : t.id === "orr-chemistry"
-          ? [4, 5, 7]
-          : ["collection", "pd-case", "orr-balance", "peroxide"].includes(t.id)
-            ? [1, 3]
-            : t.id === "rotation"
-              ? [1, 2]
-              : [6];
-    body =
-      heading(
-        "CHAPTER " +
-          String(t.ch).padStart(2, "0") +
-          " / " +
-          chapters[t.ch - 1].toUpperCase(),
-        t.title,
-        t.summary,
-      ) +
-      '<div class="meta">Teaching article · Scientific review pending · 6 Dec 2026</div><article><h2 id="principle">Physical picture</h2><p>' +
-      t.body +
-      '</p><section class="example">' +
-      kicker("WORKED EXAMPLE") +
-      "<p>" +
-      t.example +
-      "</p></section>" +
-      (t.tool
-        ? a(toolPath(t.tool), "Explore " + tool(t.tool).title + " →", "solid")
-        : "") +
-      '<h2 id="experiment">Experimental design</h2><p>' +
-      t.control +
-      '</p><h2 id="limits">Limits of interpretation</h2><p>' +
-      t.limit +
-      '</p><details class="check"><summary>Knowledge check · ' +
-      t.question +
-      "</summary><p>" +
-      t.answer +
-      "</p></details><h2>Continue reading</h2><ul>" +
-      t.related.map((id) => "<li>" + al(id) + "</li>").join("") +
-      "</ul>" +
-      (refIds.length
-        ? "<h2>Sources</h2>" +
-          refIds
-            .map(
-              (i) =>
-                '<p><a href="' +
-                sources[i][1] +
-                '">' +
-                sources[i][0] +
-                "</a></p>",
-            )
-            .join("")
-        : "") +
-      a("reference", "Glossary and equation index →") +
-      "</article>";
+    const t=article(route.slice(6)),d=reactionDetails[t.id],m=t.tool?tool(t.tool):null;
+    const refs=Object.hasOwn(topicRefs,t.id)?topicRefs[t.id]:t.ch===3?[0,6]:t.id==="orr-chemistry"?[4,5,7]:["collection","pd-case","orr-balance","peroxide"].includes(t.id)?[1,3]:t.id==="rotation"?[1,2]:[6];
+    const toc=[["principle","Physical principles"],...(d?[["stoichiometry","Balanced reactions"],["mechanism","Mechanism & pathways"],...d.sections.map(([h],i)=>["reaction-"+i,h])]:[]),...(m?[["equations","Equations & symbols"],["interactive","Interactive exploration"]]:[]),["experiment","Experimental design"],["limits","Interpretation & artifacts"],["knowledge","Knowledge check"],["references","References"]];
+    const routeAnchor=key=>url(route)+(url(route).startsWith("#/")?"?open=":"#")+key;
+    const picker=d&&m?'<label class="model-picker">Choose a reaction model<select id="article-model-picker">'+[...new Set([m.id,...d.tools])].map(id=>'<option value="'+esc(id)+'">'+esc(tool(id).title)+'</option>').join("")+'</select></label>':"";
+    body=heading("CHAPTER "+String(t.ch).padStart(2,"0")+" / "+chapters[t.ch-1].toUpperCase(),t.title,t.summary)+
+    '<div class="meta">Teaching article · Independent scientific review pending · 6 Dec 2026</div><article><details class="article-toc" open><summary>On this page</summary><nav aria-label="Article contents">'+toc.map(([id,label])=>'<a href="'+routeAnchor(id)+'">'+esc(label)+'</a>').join("")+'</nav></details><h2 id="principle">Physical principles</h2><p>'+t.body+'</p>'+
+    (d?reactionSection(t.id):generalFigure(t.id))+
+    (m?'<h2 id="equations">Equations and definitions</h2>'+typeset(m)+symbolTable(m.id)+'<p class="model-scope"><strong>Model assumptions.</strong> '+esc(m.scope)+'</p>':"")+
+    '<section class="example">'+kicker("WORKED EXAMPLE")+'<p>'+t.example+'</p></section>'+
+    (m?'<h2 id="interactive">Interactive exploration</h2><div class="embedded-model">'+picker+'<div id="active-model-description"><p>'+esc(m.question)+'</p></div><section id="model" data-article-model="'+m.id+'"></section><p id="active-model-link">'+a(toolPath(m.id),"Open full tool →")+'</p></div>':"")+
+    '<h2 id="experiment">Experimental design</h2><p>'+t.control+'</p><h2 id="limits">Limits of interpretation</h2><p>'+t.limit+'</p><h2 id="knowledge">Knowledge check</h2><details class="check"><summary>Knowledge check · '+t.question+'</summary><p>'+t.answer+'</p></details><h2>Continue reading</h2><ul>'+t.related.map(id=>"<li>"+al(id)+"</li>").join("")+'</ul><h2 id="references">Sources and further reading</h2>'+
+    (refs.length?refs.map(i=>'<p><a href="'+sources[i][1]+'">'+sources[i][0]+'</a><br><span class="source-note">'+esc(sources[i][2])+'</span></p>').join(""):'<p>Topic-specific reference verification is pending. See the shared reference library; this lesson is not independently reviewed.</p>')+
+    a("reference","Glossary and equation index →")+"</article>";
   } else if (route === "lab")
     body =
       heading(
@@ -289,7 +245,7 @@ function page(route, url) {
         .map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>")
         .join("") +
       "</dl><h2>Constants and conventions</h2><p>F = 96,485.33212 C/mol. R = 8.314462618 J/(mol K). Positive current denotes oxidation. 1 mM = 10⁻⁶ mol/cm³ = 1 mol/m³. Every potential needs a named reference.</p><h2>Reference scales</h2><p>SHE has a defined standard potential of 0 V. RHE follows the hydrogen equilibrium at the electrolyte pH. Ag/AgCl, SCE and Hg/HgO require their filling electrolyte and a temperature-specific offset. Use the measured offset in the converter.</p><table><caption>Nominal offsets vs SHE at 25 °C · CEOCOR Table 1</caption><thead><tr><th>Reference / filling solution</th><th>Offset (V)</th></tr></thead><tbody><tr><td>Ag/AgCl · 3 M KCl</td><td>+0.210</td></tr><tr><td>Ag/AgCl · saturated KCl</td><td>+0.197</td></tr><tr><td>SCE · saturated KCl</td><td>≈ +0.240</td></tr></tbody></table><h2>Equation index</h2>" +
-      models.map((m) => "<p>" + tl(m.id) + "<br>" + m.eq + "</p>").join("") +
+      models.map((m) => '<details class="panel equation-entry"><summary>'+tl(m.id)+'</summary>'+typeset(m)+symbolTable(m.id)+'</details>').join("") +
       "<h2>Source library</h2>" +
       sources
         .map(
@@ -397,6 +353,7 @@ function page(route, url) {
     kicker("STUDY GUIDE") +
     a("paths", "Learning paths →") +
     a("search", "Search the atlas") +
+    (!url("").startsWith("#/")?'<a href="'+url("")+'offline.html">Offline edition ↓</a>':"") +
     '</div></aside><main id="main" tabindex="-1">' +
     body +
     ("<footer><div>ElectroChem Atlas · <a href=\"https://github.com/ElectroChemAtlas/electrochematlas.github.io\">Source</a> · <a href=\"https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/LICENSE\">MIT</a> (code) · <a href=\"https://creativecommons.org/licenses/by/4.0/\" rel=\"license\">CC BY 4.0</a> (content)</div><span>Scientific review pending</span></footer></main>")

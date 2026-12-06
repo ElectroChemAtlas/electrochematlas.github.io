@@ -5,7 +5,7 @@ import {
 } from "node:fs";
 import { join, relative } from "node:path";
 import vm from "node:vm";
-const files = ["science", "models", "content", "field", "render", "client"];
+const files = ["science", "models", "content", "field", "curriculum", "illustrations", "render", "client"];
 const logo = read("assets/logo.svg", "utf8").trim();
 const favicon = "data:image/svg+xml," + encodeURIComponent(logo);
 const licenseBanner = "/*\n" + read("LICENSE", "utf8") + "\nEducational content: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Brand assets excluded. See LICENSING.md.\n*/\n";
@@ -85,6 +85,7 @@ write(
     "<script>" + scripts.join("\n") + "</script>",
   ),
 );
+write("dist/offline.html",read("ElectroChem-Atlas.html"));
 console.log(
   routes.length +
     " static routes, " +

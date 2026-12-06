@@ -7,3 +7,6 @@ For a new model, implement deterministic equations in src/science.js, document e
 Run the commands in README and the browser suite before merging. Check word wrapping, keyboard focus, a phone-sized viewport, print layout, dark mode and link validity. Keep all experimental data fictional or openly licensed, with provenance. Do not assign contributors or reviewers without their agreement.
 
 Contributions must be compatible with the respective MIT (software) or CC BY 4.0 (educational content) license. Identify third-party materials, their permissions and attribution; do not contribute material you lack authority to license. See LICENSING.md.
+
+## Scientific presentation standards
+Use the shared article, figure, equation and simulator components. Each equation must define symbols, units and model limits; each schematic needs an accessible description and a caption distinguishing an idealization from evidence. Balance atoms, charge, electrons and surface sites in reaction steps. Register topic-specific source links only after verification, and keep independent review status explicit. Add numerical tests against independently calculated benchmarks and preserve existing route IDs. Include mobile and dark-mode checks. Keep specialized research cases separate from the general reaction modules.
