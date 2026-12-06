@@ -1846,3 +1846,15 @@ sources.push(
 for(const [id,extra] of Object.entries({"cv-method":[0,2,4],rotation:[1,4],"kl-method":[1,4],collection:[1,4],"orr-balance":[1,4],impedance:[3,4],"cpe-method":[3],"warburg-method":[3],chronoamperometry:[0,4],potentiostat:[0,4]})){
  topicRefs[id]=[...new Set([...(topicRefs[id]||[]),...extra.map(i=>auditRefV05+i)])];
 }
+
+const auditExtraV05=sources.length;
+sources.push(
+ ["Tafel Slope Plot as a Tool to Analyze Electrocatalytic Reactions (2024)","https://doi.org/10.1021/acsenergylett.4c00266","Conditions for kinetically meaningful Tafel slopes and potential-dependent diagnostics."],
+ ["IUPAC Gold Book · Cottrell equation","https://goldbook.iupac.org/terms/view/09069","Planar semi-infinite transport-limited potential-step current."],
+ ["From Formation to Failure: The Role of Hydrogen Peroxide in Proton Exchange Membrane Technologies","https://doi.org/10.1021/acscatal.5c08411","Standard-state oxygen/peroxide potentials and peroxide reactions; distinguish surface and aqueous species."],
+ ["Electrocatalysis: From Planar Surfaces to Nanostructured Interfaces","https://doi.org/10.1021/acs.chemrev.4c00133","Electrocatalysis at planar and nanoparticle interfaces and ORR context."],
+ ["IUPAC Gold Book · thickness of electrical double layer","https://goldbook.iupac.org/terms/view/T06343","Ionic-strength screening convention."]
+);
+for(const [id,indices] of Object.entries({"tafel-method":[0],"rate-control":[0],exchange:[0],chronoamperometry:[1],diffusion:[1],"orr-chemistry":[2,3],peroxide:[2],hpor:[2],interface:[4],"gcs-interface":[4],"double-layer-charging":[4]})){
+ topicRefs[id]=[...new Set([...(topicRefs[id]||[]),...indices.map(i=>auditExtraV05+i)])];
+}

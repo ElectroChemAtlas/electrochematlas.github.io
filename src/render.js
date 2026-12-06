@@ -28,7 +28,7 @@ const titleFor = (route) =>
       : route.startsWith("explore/")
         ? tool(route.slice(8))?.title
         : parts.find((x) => x.toLowerCase() === route) ||
-          { search: "Search", paths: "Learning paths", rights: "Rights and attribution", "virtual-lab":"Virtual laboratory", research:"Research analysis" }[route];
+          { search: "Search", paths: "Learning paths", rights: "Rights and attribution", "virtual-lab":"Virtual laboratory", research:"Research analysis", audit:"Scientific review register" }[route];
 function page(route, url) {
   const a = (r, s, cls = "") =>
     '<a class="' + cls + '" href="' + url(r) + '">' + s + "</a>";
@@ -190,7 +190,13 @@ function page(route, url) {
     '<h2 id="experiment">Experimental design</h2><p>'+t.control+'</p><h2 id="limits">Limits of interpretation</h2><p>'+t.limit+'</p><h2 id="knowledge">Knowledge check</h2><details class="check"><summary>Knowledge check · '+t.question+'</summary><p>'+t.answer+'</p></details><h2>Continue reading</h2><ul>'+t.related.map(id=>"<li>"+al(id)+"</li>").join("")+'</ul>'+(additional.length?'<h2>Related interactive models</h2><ul>'+additional.map(id=>'<li>'+tl(id)+'</li>').join('')+'</ul>':'')+'<h2 id="references">Sources and further reading</h2>'+
     (refs.length?refs.map(i=>'<p><a href="'+sources[i][1]+'">'+sources[i][0]+'</a><br><span class="source-note">'+esc(sources[i][2])+'</span></p>').join(""):'<p>Topic-specific reference verification is pending. See the shared reference library; this lesson is not independently reviewed.</p>')+
     a("reference","Glossary and equation index →")+"</article>";
-  } else if (route === "lab")
+  } else if (route === "virtual-lab")
+    body=heading("VIRTUAL LAB","Virtual electrochemical laboratory","Run controlled synthetic experiments, introduce measurement artifacts and transfer the resulting traces to analysis.")+wsLabMarkup(url);
+  else if (route === "research")
+    body=heading("RESEARCH WORKSPACE","Advanced experimental data analysis","Analyze local numeric traces without uploading experimental data. Document all transformations.")+wsAnalysisMarkup();
+  else if (route === "audit")
+    body=heading("SCIENTIFIC REVIEW","Scientific review register","Inspect assigned sources, model assumptions and independent review status for every current article and numerical tool.")+wsAuditMarkup(url);
+  else if (route === "lab")
     body =
       heading(
         "LAB",
@@ -364,7 +370,7 @@ function page(route, url) {
     a("paths", "Learning paths →") +
     a("virtual-lab","Virtual laboratory →") + a("research","Research analysis →") +
     a("search", "Search the atlas") +
-    a("rights","Rights & attribution") +
+    a("rights","Rights & attribution") + a("audit","Scientific review register") +
     (!url("").startsWith("#/")?'<a href="'+url("")+'#install">Install Atlas ↓</a>':"") +
     '<details class="side-chapters"><summary>Chapter index</summary>'+chapters.map((name,i)=>'<a href="'+url("learn")+(url("learn").startsWith("#/")?"?open=":"#")+"chapter-"+(i+1)+'">'+esc(String(i+1).padStart(2,"0")+" · "+name)+'</a>').join("")+'</details>' +
     (!url("").startsWith("#/")?'<a href="'+url("")+'offline.html">Offline edition ↓</a>':"") +

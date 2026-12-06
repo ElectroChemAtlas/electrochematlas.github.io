@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                     assert (here/'dist'/local/'index.html').is_file() or (here/'dist'/local).is_file(),u
         for width in [360,390,768,1440]:
             p.set_viewport_size({'width':width,'height':900})
-            for route in ['','rights/','virtual-lab/','research/','learn/cpe-method/','learn/warburg-method/','learn/xrd/','learn/pd-case/','learn/oer/','learn/her/','learn/quinone-redox/','learn/urea-oxidation/','explore/finite-diffusion-block/','explore/','paths/','learn/potential/','explore/rrde/','explore/oer-che/','reference/','lab/','analyze/','reactions/']:
+            for route in ['','rights/','virtual-lab/','research/','audit/','learn/cpe-method/','learn/warburg-method/','learn/xrd/','learn/pd-case/','learn/oer/','learn/her/','learn/quinone-redox/','learn/urea-oxidation/','explore/finite-diffusion-block/','explore/','paths/','learn/potential/','explore/rrde/','explore/oer-che/','reference/','lab/','analyze/','reactions/']:
                 p.goto(base+route)
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(route,width)
             if width in (360,1440) and i==0:
@@ -80,7 +80,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.goto(base+'virtual-lab/');assert 'Synthetic response' in p.locator('#ws-lab-output').inner_text()
         for experiment in ['rde','rrde','eis','chrono','ir','cv']:
             p.locator('#ws-experiment').select_option(experiment)
-            assert p.locator('#ws-lab-output .plot').is_visible(),experiment
+            assert p.locator('#ws-lab-output .plot').first.is_visible(),experiment
         p.locator('#ws-experiment').select_option('rrde')
         p.locator('[name=frac]').fill('100');p.locator('#ws-run').click()
         assert 'Primary 2e branch 100%' in p.locator('#ws-lab-output').inner_text()
@@ -94,7 +94,10 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert save.value.suggested_filename=='atlas-rrde-report.json'
         with p.expect_download() as save:p.locator('#ws-svg').click()
         assert save.value.suggested_filename=='atlas-rrde-plot.svg'
+        with p.expect_download() as save:p.locator('#ws-png').click()
+        assert save.value.suggested_filename=='atlas-rrde-plot.png'
         p.locator('#ws-raw').fill('x,y,z\n0,1,=3');p.locator('#ws-analyze').click();assert p.locator('#ws-export').is_disabled()
+        p.goto(base+'audit/');assert '79 article review records' in p.locator('main').inner_text();assert '80 model review records' in p.locator('main').inner_text()
         p.goto(base+'learn/orr-chemistry/');assert 'Step 1 of 6' in p.locator('#mp-output').inner_text()
         p.locator('#mp-next').click();p.locator('#mp-medium').select_option('alkaline')
         assert 'OOH* + OH⁻' in p.locator('#mp-output').inner_text()

@@ -27,6 +27,7 @@ const routes = [
   "rights",
   "virtual-lab",
   "research",
+  "audit",
   ...topics.map((t) => "learn/" + t.id),
   ...models.map((m) => "explore/" + m.id),
 ];

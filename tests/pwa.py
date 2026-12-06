@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert p.locator('#results .row').count()>0
         p.goto(base+'virtual-lab/')
         p.locator('#ws-experiment').select_option('eis')
-        assert p.locator('#ws-lab-output .plot').is_visible()
+        assert p.locator('#ws-lab-output .plot').first.is_visible()
         p.locator('#ws-send').click()
         p.locator('#ws-analyze').click()
         assert 'Rct' in p.locator('#ws-analysis-output').inner_text()
