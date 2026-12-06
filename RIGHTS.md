@@ -25,3 +25,6 @@ The newly introduced implementation and original instructional material in `src/
 
 ## Version 0.5.1 homepage visual identity
 The newly created original homepage visual composition and diagrams in `src/home.js` are separately designated reserved materials to the extent rights are held, under the same normal-use permission and statutory/platform exceptions described above. Underlying scientific facts, equations, numerical data and previously licensed material are unaffected. Maintenance changes to legacy files retain their existing license.
+
+## Version 0.6 scientific library
+New original expression and interface in `src/library.js` are separately designated reserved material to the extent rights are held, under normal-use permission and statutory/platform exceptions already stated. Scientific facts, equations, user data and prior grants remain unaffected.

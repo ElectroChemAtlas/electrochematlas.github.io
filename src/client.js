@@ -290,6 +290,8 @@ function mountModel(m) {
 }
 function searchResults(q) {
   const records = [
+    ...libMaterials.map(m=>["materials/"+m[0],m[2],m[5],"Material",m.join(" ")]),
+    ...libMethods.map(m=>["characterization/"+m[0],m[1],m[4],"Characterization",m.join(" ")]),
     ...wsExperiments.map(e=>["virtual-lab",e.title,e.scope,"Virtual experiment",e.id]),
     ...Object.entries(wsModes).map(([id,e])=>["research",e.title,e.desc,"Research analysis",id]),
     ...topics.map((t) => [
@@ -403,7 +405,8 @@ function init() {
       location.href = url("search") + "?q=" + encodeURIComponent(q);
     };
   });
-  if (route === "analyze") mountDataWorkbench();
+  if (route === "analyze"){mountDataWorkbench();libDiagnosticMount(url);}
+  if (route === "knowledge-map") libMapMount(url);
   if (route === "virtual-lab") wsMountLab(url);
   if (route === "research") wsMountAnalysis();
   wsMountMechanism();
