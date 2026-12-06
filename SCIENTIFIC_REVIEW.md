@@ -45,3 +45,5 @@ Corrected reciprocal concept links, inconsistent signed Cottrell inference, reje
 
 ## Version 0.7 development
 Ideal FCC sites generated using even-parity half-cell coordinates, seven explicitly synthetic experiments (surface redox, nucleation, deposition, EQCM, XPS attenuation, IR orientation, Bragg shift), and qualitative comparisons. Independent review, comprehensive bibliography and instrument figure audit remain open. No claim of validated catalyst-specific predictions.
+
+Added ideal double-potential-step diffusion with singular times omitted, CPE/Warburg circuit response with frequency export and separate comparison coordinates, and structured equation displays. Source checks: IUPAC Cottrell, 2023 impedance tutorial (10.1021/acsmeasuresciau.2c00070), EQCM (10.1039/D2IM00038E) and SEIRAS (10.1038/s43586-023-00253-8). Model scopes distinguish mathematical results from experiments.

@@ -68,4 +68,6 @@ Replaces the homepage preview with direct subject links and orders main navigati
 Shared scientific plots now offer manual ranges, zoom, logarithmic transforms for positive data, comparison visibility, nearest displayed sample cursors, expanded viewing and SVG/PNG export. These are display transformations only; existing numerical exports are unchanged. Nyquist aspect ratio is maintained. Downsampled workspace plots show cursors on the displayed samples, not necessarily every raw sample.
 
 ### Version 0.7 development
-Audit corrections, ideal FCC surface explorer, interactive oxygen adsorption geometry, seven additional synthetic teaching experiments and qualitative materials/reaction comparison. Independent scientific review pending. These extensions do not constitute a complete mechanistic or materials database.
+Audit corrections, ideal FCC surface explorer, interactive oxygen adsorption geometry, nine additional synthetic teaching experiments and qualitative materials/reaction comparison. Independent scientific review pending. These extensions do not constitute a complete mechanistic or materials database.
+
+Advanced experiment exports contain both x and y values for comparison traces; impedance CSV also includes frequency. The reaction comparison reuses the established balanced equations and scientific context.

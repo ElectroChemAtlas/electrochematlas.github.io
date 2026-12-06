@@ -80,9 +80,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.goto(base+'surface-explorer/');p.locator('#adv-facet').select_option('110');assert 'atoms/nm²' in p.locator('#adv-surface-summary').inner_text()
         p.goto(base+'mechanism-library/');p.locator('#adv-ads').select_option('dissociative');assert 'Separated O atoms' in p.locator('#adv-ads-view').inner_text()
         p.goto(base+'advanced-lab/')
-        for kind in ['surface','nucleation','deposition','eqcm','xps','ir','xrd']:
+        for kind in ['surface','nucleation','deposition','eqcm','xps','ir','xrd','doubleStep','cpeWarburg']:
             p.locator('#adv-experiment').select_option(kind);assert p.locator('#adv-output .plot').is_visible(),kind
-        p.goto(base+'comparison/');p.locator('#adv-kind').select_option('reaction');assert p.locator('#adv-comparison article').count()==2
+        p.goto(base+'comparison/');p.locator('#adv-kind').select_option('reaction');assert p.locator('#adv-comparison article').count()==2;assert p.locator('#adv-comparison math').count()>0
         p.goto(base+'materials/');assert p.locator('.material-grid .lib-card').count()==13
         p.goto(base+'materials/pd/');assert 'octahedral' in p.locator('main').inner_text()
         p.goto(base+'characterization/');assert p.locator('.lib-grid .lib-card').count()==15

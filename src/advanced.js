@@ -6,6 +6,12 @@ const advRefs=[
 ["NIST: Effective attenuation lengths for different quantitative applications of X-ray photoelectron spectroscopy","https://www.nist.gov/publications/effective-attenuation-lengths-different-quantitative-applications-x-ray-photoelectron"],
 ["IUPAC terminology of electrochemical methods of analysis (2019)","https://doi.org/10.1515/pac-2018-0109"]
 ];
+advRefs.push(
+ ["Understanding the charging of supercapacitors by electrochemical quartz crystal microbalance","https://doi.org/10.1039/D2IM00038E"],
+ ["Surface-enhanced infrared absorption spectroscopy","https://www.nature.com/articles/s43586-023-00253-8"],
+ ["IUPAC Cottrell equation","https://goldbook.iupac.org/terms/view/09069"],
+ ["Lazanas and Prodromidis (2023), Electrochemical Impedance Spectroscopy—A Tutorial","https://doi.org/10.1021/acsmeasuresciau.2c00070"]
+);
 function advRef(ids){return '<h3>Scientific basis and further reading</h3><ul>'+ids.map(i=>'<li><a href="'+esc(advRefs[i][1])+'">'+esc(advRefs[i][0])+'</a></li>').join("")+'</ul><p class="model-scope">Source-linked teaching model; independent scientific review pending.</p>';}
 const advDot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),advNorm=a=>{const n=Math.hypot(...a);return a.map(x=>x/n);},advCross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 // FCC sites in conventional half-lattice coordinates have even parity.
@@ -36,10 +42,13 @@ const advExperiments={
  ir:{title:"Ideal vibrational orientation sensitivity",fields:[["theta","Dipole angle from surface normal (°)",30,0,90],["coverage","Relative population",.7,0,1],["center","Band position (cm⁻¹)",2000,1500,2500],["width","Gaussian FWHM (cm⁻¹)",30,5,100]],axes:["Wavenumber (cm⁻¹)","Relative absorbance"],scope:"Ideal normal-field projection of a single transition dipole: intensity proportional to population × cos²θ. Fixed enhancement, Gaussian band, no optical transfer function. Not calibrated ATR-SEIRAS or orientation determination.",refs:[4]},
  xrd:{title:"Bragg shift under lattice strain",fields:[["d","Unstrained spacing (nm)",.226,.1,.4],["strain","Uniform normal strain (%)",1,-3,3],["lambda","Wavelength (nm)",.15406,.05,.2],["width","Gaussian FWHM (° 2θ)",.3,.05,1]],axes:["Scattering angle 2θ (°)","Relative intensity"],scope:"First-order Bragg relation and illustrative Gaussian peaks of equal amplitude and width. Strain changes spacing, not domain size or peak shape. No instrument broadening model.",refs:[4]}
 };
+advExperiments.eqcm.refs=[4,5];advExperiments.ir.refs=[6];
+advExperiments.doubleStep={title:"Double-potential-step chronoamperometry",fields:[["area","Area (cm²)",.196,.01,2],["C","Initial Ox concentration (mM)",1,.1,10],["D","Common diffusivity (cm²/s)",1e-5,1e-7,1e-4],["n","Electron count",1,1,3],["tau","First-step duration (s)",1,.1,10]],axes:["Time (s)","Current (mA)"],scope:"Planar semi-infinite diffusion, initially Ox only, equal diffusivities and diffusion-limited reduction followed by complete boundary reoxidation. No kinetic lag, charging or follow-up chemistry. Singular endpoints omitted; plotted points do not connect across reversal.",refs:[7]};
+advExperiments.cpeWarburg={title:"CPE and semi-infinite diffusion impedance",fields:[["Rs","Series resistance (Ω)",10,0,100],["Rct","Charge-transfer resistance (Ω)",100,1,1000],["Q","CPE coefficient (µS·s^α)",100,1,1000],["alpha","CPE exponent α",.85,.5,1],["sigma","Warburg coefficient (Ω·s⁻¹/²)",30,0,200]],axes:["Re Z (Ω)","−Im Z (Ω)"],scope:"Rs + [CPE ∥ (Rct + Zw)], with Zw = σ(1−i)/√ω and Y_CPE = Q(iω)^α. Reference omits diffusion, retaining the same CPE. Frequency range 0.01–100,000 Hz. No model selection or kinetic assignment from shape alone.",refs:[8]};
 function advCalculate(id,p){
  const spec=advExperiments[id];if(!spec)throw Error("Unknown experiment.");
  for(const [k,,v,lo,hi] of spec.fields)if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi||(k==="n"&&!Number.isInteger(p[k])))throw Error("Invalid "+k);
- const lin=(a,b,n=201)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));let points,comparison=null,summary="";
+ const lin=(a,b,n=201)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));let points,comparison=null,summary="",scatter=false,frequency=null;
  if(id==="surface"){
   const peak=p.n**2*F**2*p.area*p.gamma*1e-9*p.v/(4*R*298.15)*1000;
   const mag=e=>peak/Math.cosh(p.n*F*e/(2*R*298.15))**2;
@@ -51,6 +60,14 @@ function advCalculate(id,p){
   const m=t=>p.i*1e-3*t*p.M/(p.n*F)*(id==="deposition"?p.eff/100:1)*1e6;
   points=lin(0,p.time).map(t=>[t,id==="deposition"?m(t):-m(t)*1000/(p.A*p.Cq)]);
   summary="Final mass "+m(p.time).toPrecision(5)+" µg"+(id==="eqcm"?"; final frequency shift "+points.at(-1)[1].toPrecision(5)+" Hz.":".");
+ }else if(id==="doubleStep"){
+  const t=p.tau,k=cottrell(1,p.area,p.C,p.D,p.n);
+  points=lin(.005*t,t,201).map(x=>[x,-k/Math.sqrt(x)]).concat(lin(.005*t,t,201).map(x=>[t+x,k*(1/Math.sqrt(x)-1/Math.sqrt(t+x))]));scatter=true;
+  summary="Reduction followed by anodic recovery of generated Red. First sampled current "+points[0][1].toPrecision(5)+" mA; reversal at "+t+" s.";
+ }else if(id==="cpeWarburg"){
+  frequency=lin(-2,5,201).map(x=>10**x);
+  const z=(f,sigma)=>{const w=2*Math.PI*f,d=sigma/Math.sqrt(w),r=p.Rct+d,den=r*r+d*d,Q=p.Q*1e-6*w**p.alpha,yr=r/den+Q*Math.cos(Math.PI*p.alpha/2),yi=d/den+Q*Math.sin(Math.PI*p.alpha/2),y2=yr*yr+yi*yi;return[p.Rs+yr/y2,yi/y2];};
+  points=frequency.map(f=>z(f,p.sigma));comparison=frequency.map(f=>z(f,0));summary="Comparison: identical Rs, Rct and CPE with σ=0. Both traces use the same frequency grid. Nyquist axes preserve equal spatial scaling.";
  }else if(id==="xps"){
   points=lin(0,75).map(angle=>[angle,Math.exp(-p.d/(p.L*Math.cos(angle*Math.PI/180)))]);summary="Normal-emission substrate ratio "+points[0][1].toPrecision(5)+".";
  }else if(id==="ir"){
@@ -62,7 +79,7 @@ function advCalculate(id,p){
   points=lin(Math.max(0,Math.min(a,b)-2),Math.min(180,Math.max(a,b)+2),401).map(x=>[x,g(x,b)]);comparison=points.map(([x])=>[x,g(x,a)]);summary="Unstrained 2θ "+a.toFixed(4)+"°; strained "+b.toFixed(4)+"°; shift "+(b-a).toFixed(4)+"°.";
  }
  if(points.some(r=>r.some(x=>!Number.isFinite(x))))throw Error("Nonfinite result.");
- return {points,comparison,summary,axes:spec.axes};
+ return {points,comparison,summary,axes:spec.axes,scatter,frequency};
 }
 function advAdsorption(kind){
  const oxygen=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="17" fill="#cf514c"/><text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" fill="#fff" font-size="12">O</text>';
@@ -88,10 +105,30 @@ function advMount(route,url){
  }else if(route==="mechanism-library"){
   const draw=()=>{const k=el("ads").value;el("ads-view").innerHTML=advAdsorption(k)+'<p class="model-scope">'+(k==="end-on"?"Intact O–O; one oxygen shown bonded to the surface.":k==="side-on"?"Intact O–O; both oxygen atoms shown interacting with adjacent sites.":"Separated O atoms; no O–O bond. These drawings do not specify dissociation energetics.")+'</p>';};el("ads").onchange=draw;draw();
  }else if(route==="advanced-lab"){
-  let result=null,params=null;const run=()=>{try{const id=el("experiment").value,s=advExperiments[id];params=Object.fromEntries(s.fields.map(([k])=>[k,el("fields").querySelector('[name="'+k+'"]').value.trim()===""?NaN:Number(el("fields").querySelector('[name="'+k+'"]').value)]));result=advCalculate(id,params);el("output").innerHTML='<p><strong>'+esc(result.summary)+'</strong></p>'+wsPlot(result.points,result.axes,result.comparison)+(result.comparison?'<p class="model-scope">Solid: primary model; dashed: comparison model.</p>':"");el("export").disabled=false;}catch(e){el("output").textContent=e.message;el("export").disabled=true;result=null;}};
-  const setup=()=>{const s=advExperiments[el("experiment").value];el("fields").innerHTML=s.fields.map(([k,label,v,lo,hi])=>'<label>'+esc(label)+'<input type="number" name="'+k+'" value="'+v+'" min="'+lo+'" max="'+hi+'" step="any"></label>').join("");el("scope").textContent=s.scope;el("refs").innerHTML=advRef(s.refs);el("fields").oninput=()=>{result=null;el("export").disabled=true;el("output").textContent="Parameters changed; run again.";};run();};el("experiment").onchange=setup;el("run").onclick=run;el("export").onclick=()=>{if(!result)return;const keys=Object.keys(params),rows=result.points.map((r,i)=>[...r,...(result.comparison?[result.comparison[i][1]]:[]),...keys.map(k=>params[k])]);wsDownload("atlas-synthetic-"+el("experiment").value+".csv",wsCSV([result.axes[0],result.axes[1],...(result.comparison?["comparison"]:[]),...keys.map(k=>"parameter_"+k)],rows));};setup();
+  let result=null,params=null;const run=()=>{try{const id=el("experiment").value,s=advExperiments[id];params=Object.fromEntries(s.fields.map(([k])=>[k,el("fields").querySelector('[name="'+k+'"]').value.trim()===""?NaN:Number(el("fields").querySelector('[name="'+k+'"]').value)]));result=advCalculate(id,params);el("output").innerHTML='<p><strong>'+esc(result.summary)+'</strong></p>'+wsPlot(result.points,result.axes,result.comparison,{scatter:result.scatter})+(result.comparison?'<p class="model-scope">Solid: primary model; dashed: comparison model.</p>':"");el("export").disabled=false;}catch(e){el("output").textContent=e.message;el("export").disabled=true;result=null;}};
+  const setup=()=>{const s=advExperiments[el("experiment").value];el("fields").innerHTML=s.fields.map(([k,label,v,lo,hi])=>'<label>'+esc(label)+'<input type="number" name="'+k+'" value="'+v+'" min="'+lo+'" max="'+hi+'" step="any"></label>').join("");el("scope").textContent=s.scope;el("refs").innerHTML=advEquation(el("experiment").value)+advRef(s.refs);el("fields").oninput=()=>{result=null;el("export").disabled=true;el("output").textContent="Parameters changed; run again.";};run();};el("experiment").onchange=setup;el("run").onclick=run;el("export").onclick=()=>{if(!result)return;const keys=Object.keys(params),rows=result.points.map((r,i)=>[...(result.frequency?[result.frequency[i]]:[]),...r,...(result.comparison?result.comparison[i]:[]),...keys.map(k=>params[k])]);wsDownload("atlas-synthetic-"+el("experiment").value+".csv",wsCSV([...(result.frequency?["frequency_Hz"]:[]),...result.axes,...(result.comparison?result.axes.map(x=>"comparison_"+x):[]),...keys.map(k=>"parameter_"+k)],rows));};setup();
  }else{
   const setup=()=>{const isMat=el("kind").value==="material",list=isMat?libMaterials:reactionCatalog;for(const k of ["left","right"])el(k).innerHTML=list.map(m=>'<option value="'+esc(m[0])+'">'+esc(m[2])+'</option>').join("");el("right").selectedIndex=1;draw();};
-  const draw=()=>{const isMat=el("kind").value==="material",list=isMat?libMaterials:reactionCatalog;el("comparison").innerHTML=["left","right"].map(k=>{const m=list.find(x=>x[0]===el(k).value);return '<article class="panel"><h2>'+esc(m[2])+'</h2>'+(isMat?'<h3>Surface state</h3><p>'+esc(m[5])+'</p><h3>Stability</h3><p>'+esc(m[6])+'</p><h3>Reaction relevance</h3><p>'+esc(m[7])+'</p><h3>Experimental controls</h3><p>'+esc(m[8])+'</p>':'<p>'+esc(m[1])+' · '+esc(m[3])+'</p>')+libLink(url,(isMat?"materials/":"learn/")+m[0],"Read full profile →")+'</article>';}).join("");};el("kind").onchange=setup;el("left").onchange=el("right").onchange=draw;setup();
+  const draw=()=>{const isMat=el("kind").value==="material",list=isMat?libMaterials:reactionCatalog;el("comparison").innerHTML=["left","right"].map(k=>{const m=list.find(x=>x[0]===el(k).value);return '<article class="panel"><h2>'+esc(m[2])+'</h2>'+(isMat?'<h3>Surface state</h3><p>'+esc(m[5])+'</p><h3>Stability</h3><p>'+esc(m[6])+'</p><h3>Reaction relevance</h3><p>'+esc(m[7])+'</p><h3>Experimental controls</h3><p>'+esc(m[8])+'</p>':'<p>'+esc(m[1])+' · '+esc(m[3])+'</p>'+advReactionComparison(m[0]))+libLink(url,(isMat?"materials/":"learn/")+m[0],"Read full profile →")+'</article>';}).join("");};el("kind").onchange=setup;el("left").onchange=el("right").onchange=draw;setup();
  }
+}
+
+function advReactionComparison(id){
+ const d=reactionDetails[id];if(!d)return "";
+ return '<h3>Balanced overall reactions</h3>'+d.equations.map(([label,eq])=>'<p class="meta">'+esc(label)+'</p>'+chemEq(eq)).join("")+'<h3>Mechanistic and experimental context</h3>'+d.sections.map(([head,body])=>'<details><summary>'+esc(head)+'</summary><p>'+esc(body)+'</p></details>').join("");
+}
+function advEquation(id){
+ const x={
+ surface:'<mrow><msub><mi>I</mi><mi>p</mi></msub><mo>=</mo><mfrac><mrow><msup><mi>n</mi><mn>2</mn></msup><msup><mi>F</mi><mn>2</mn></msup><mi>A</mi><mi>Γ</mi><mi>v</mi></mrow><mrow><mn>4</mn><mi>R</mi><mi>T</mi></mrow></mfrac></mrow>',
+ deposition:'<mrow><mi>m</mi><mo>=</mo><mfrac><mrow><mi>η</mi><mo>|</mo><mi>I</mi><mo>|</mo><mi>t</mi><mi>M</mi></mrow><mrow><mi>n</mi><mi>F</mi></mrow></mfrac></mrow>',
+ eqcm:'<mrow><mi>Δf</mi><mo>=</mo><mo>−</mo><mfrac><mi>Δm</mi><mrow><mi>A</mi><msub><mi>C</mi><mi>q</mi></msub></mrow></mfrac></mrow>',
+ xps:'<mrow><mfrac><mi>I</mi><msub><mi>I</mi><mn>0</mn></msub></mfrac><mo>=</mo><mi>exp</mi><mo>(</mo><mo>−</mo><mfrac><mi>d</mi><mrow><mi>Λ</mi><mi>cos</mi><mi>θ</mi></mrow></mfrac><mo>)</mo></mrow>',
+ ir:'<mrow><mi>A</mi><mo>∝</mo><mi>θ</mi><msup><mi>cos</mi><mn>2</mn></msup><mi>β</mi></mrow>',
+ xrd:'<mrow><mn>2</mn><mi>d</mi><mi>sin</mi><mi>θ</mi><mo>=</mo><mi>λ</mi></mrow>',
+ nucleation:'<mrow><msup><mrow><mo>(</mo><mfrac><mi>I</mi><msub><mi>I</mi><mi>m</mi></msub></mfrac><mo>)</mo></mrow><mn>2</mn></msup><mo>=</mo><mfrac><mi>A</mi><mi>u</mi></mfrac><msup><mrow><mo>[</mo><mn>1</mn><mo>−</mo><mi>exp</mi><mo>(</mo><mo>−</mo><mi>B</mi><msup><mi>u</mi><mi>p</mi></msup><mo>)</mo><mo>]</mo></mrow><mn>2</mn></msup></mrow>',
+ doubleStep:'<mrow><mi>I</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mi>K</mi><mo>[</mo><mfrac><mn>1</mn><msqrt><mrow><mi>t</mi><mo>−</mo><mi>τ</mi></mrow></msqrt></mfrac><mo>−</mo><mfrac><mn>1</mn><msqrt><mi>t</mi></msqrt></mfrac><mo>]</mo></mrow>',
+ cpeWarburg:'<mrow><mi>Z</mi><mo>=</mo><msub><mi>R</mi><mi>s</mi></msub><mo>+</mo><mfrac><mn>1</mn><mrow><mi>Q</mi><msup><mrow><mo>(</mo><mi>iω</mi><mo>)</mo></mrow><mi>α</mi></msup><mo>+</mo><mfrac><mn>1</mn><mrow><msub><mi>R</mi><mi>ct</mi></msub><mo>+</mo><msub><mi>Z</mi><mi>W</mi></msub></mrow></mfrac></mrow></mfrac></mrow>'
+ }[id];
+ const notes={surface:"Γ is total surface coverage in mol/cm²; convert nmol to mol. Iₚ is a magnitude.",deposition:"η is current efficiency as a fraction; I in A, M in g/mol, t in s.",eqcm:"Δm/A and Cq must use the same mass units.",xps:"Λ is the effective attenuation length; angle θ measured from surface normal.",ir:"θ is relative population and β is transition-dipole angle from surface normal.",xrd:"θ is Bragg angle, half 2θ; d and λ have matching length units.",nucleation:"u=t/tₘ. Instantaneous (A,B,p)=(1.9542,1.2564,1); progressive (1.2254,2.3367,2).",doubleStep:"Shown for t>τ; K=nFAC√(D/π), with consistent units. For 0<t≤τ, I=−K/√t.",cpeWarburg:"Zw=σ(1−i)/√ω, ω=2πf. Q has units S·s^α; only α=1 is an ideal capacitance."}[id];
+ return '<h3>Model equation</h3><div class="tablewrap"><math display="block">'+x+'</math></div><p class="model-scope">'+esc(notes)+'</p>';
 }
