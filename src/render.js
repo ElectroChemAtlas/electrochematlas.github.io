@@ -25,7 +25,7 @@ const titleFor = (route) =>
     ? "Overview"
     : route.startsWith("materials/") ? libMaterials.find(m=>m[0]===route.slice(10))?.[2] : route.startsWith("characterization/") ? libMethods.find(m=>m[0]===route.slice(17))?.[1] : route.startsWith("learn/")
       ? article(route.slice(6))?.title
-      : route.startsWith("explore/")
+      : route === "explore/ir-tafel" ? "Influence of iR Compensation on Tafel Analysis" : route.startsWith("explore/")
         ? tool(route.slice(8))?.title
         : parts.find((x) => x.toLowerCase() === route) ||
           { search: "Search", paths: "Learning paths", rights: "Rights and attribution", "virtual-lab":"Virtual laboratory", research:"Research analysis", audit:"Scientific review register",materials:"Materials atlas",characterization:"Characterization atlas", "knowledge-map":"Knowledge map","surface-explorer":"Crystallographic surface explorer","mechanism-library":"Molecular mechanism library","advanced-lab":"Advanced virtual experiments",comparison:"Scientific comparison" }[route];
@@ -126,9 +126,11 @@ function page(route, url) {
         "Interactive workbench",
         "Change a parameter, inspect the predicted response, and export the numerical series.",
       ) +
-      libSectionLinks(url,[["explore/nernst","Thermodynamics","Activities and equilibrium potentials","Reference"],["explore/cv","Voltammetry","Reversible solution CV","Explore"],["explore/eis","Impedance","Complex frequency response","Research"]])+'<p class="meta">'+models.length+' scientific models · Use search or open a subject group.</p>'+
+      libSectionLinks(url,[["explore/nernst","Thermodynamics","Activities and equilibrium potentials","Reference"],["explore/cv","Voltammetry","Reversible solution CV","Explore"],["explore/eis","Impedance","Complex frequency response","Research"]])+'<p class="meta">'+models.length+' standard scientific models · Use search or open a subject group.</p>'+libSectionLinks(url,[["explore/ir-tafel","Influence of iR Compensation on Tafel Analysis","Intrinsic, local and fitted slopes · residual resistance · measurement artifacts","Specialist simulator"]])+
       '<h2>Foundational and established models</h2>'+atlasModelGroups.map(([label,ids])=>{const list=models.filter(m=>!m.sweep&&ids.split(" ").includes(m.id));return list.length?atlasIndex(label,rows(list.map(m=>[toolPath(m.id),m.title,m.question,"Model"])),list.length):"";}).join("")+(()=>{const list=models.filter(m=>!m.sweep&&!atlasModelGroups.some(g=>g[1].split(" ").includes(m.id)));return list.length?atlasIndex("Other established models",rows(list.map(m=>[toolPath(m.id),m.title,m.question,"Model"])),list.length):"";})()+
       '<h2>Extended model library</h2>'+atlasIndex("Browse advanced models by scientific topic",atlasIndexSearch("extended-model-index","Search model titles or scientific topics…")+'<div id="extended-model-index">'+Object.entries(topicToolsV03).map(([id,list])=>atlasIndex(article(id).title,rows(list.map(key=>{const m=tool(key);return [toolPath(key),m.title,m.question,"Model"];})),list.length)).join("")+'</div>',Object.keys(topicToolsV03).length);
+  else if (route === "explore/ir-tafel")
+    body=heading("EXPLORE / ELECTROCHEMICAL KINETICS · MEASUREMENT ARTIFACTS","Influence of iR Compensation on Tafel Analysis","Explore how residual resistance, total current and fitting range change apparent Tafel slopes while intrinsic kinetics stay constant.")+irTafelMarkup(url);
   else if (route.startsWith("explore/")) {
     let m = tool(route.slice(8));
     body =
@@ -286,6 +288,10 @@ function page(route, url) {
         '<section class="example">',
         ringDiagram + '<section class="example">',
       );
+  }
+  if(["learn/tafel-method","learn/ohmic","learn/cell","learn/exchange","learn/impedance","learn/oer","learn/orr-chemistry","learn/her","explore/tafel","explore/ir","explore/kinetics","explore/eis","research","analyze"].includes(route)){
+    const link=libSectionLinks(url,[["explore/ir-tafel","Influence of iR Compensation on Tafel Analysis","Interactive residual resistance, fitting interval and local-slope simulator","Kinetics"]]);
+    if(route.startsWith("learn/"))body=body.replace('<h2 id="experiment">',link+'<h2 id="experiment">');else body+=link;
   }
   const activeSection=r=>r===""?route==="":route.split("/")[0]===r;
   const nav=(r,t,icon)=>'<a class="navlink'+(activeSection(r)?' active':'')+'" href="'+url(r)+'"'+(route===r?' aria-current="page"':'')+'><span class="ico">'+atlasIcon(icon)+'</span><span>'+esc(t)+'</span></a>';

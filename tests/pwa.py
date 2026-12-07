@@ -48,6 +48,10 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert '40' in p.locator('.readout strong').inner_text()
         with p.expect_download() as save:p.locator('#csv').click()
         assert save.value.suggested_filename=='ionic-strength.csv'
+        p.goto(base+'explore/ir-tafel/')
+        expect(p.locator('#it-main svg')).to_be_visible()
+        p.locator('#it-f').fill('100')
+        expect(p.locator('#it-insight')).to_contain_text('fitted slope is 35 mV/dec')
         p.goto(base+'search/?q=RRDE')
         assert p.locator('#results .row').count()>0
         p.goto(base+'lab/#protocol-0')

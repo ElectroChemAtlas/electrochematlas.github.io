@@ -155,7 +155,7 @@ function itMount(query=new URLSearchParams()){
  function renderTolerance(){
   try{const j=$('tol-source').value==='fit'?p.hi:probe(),limit=number('tol');if(limit<0||limit>1e6)throw Error('Tolerance must be between 0 and 1,000,000 mV/dec.');const q=irTafel.tolerance(p,j,limit);$('tolerance').innerHTML=[metric('Evaluation current density',fmt(j),'mA/cm²'),metric('Maximum residual resistance',fmt(q.rmax),'Ω'),metric('Minimum compensation',fmt(q.fmin),'%'),metric('Maximum allowable j',q.jmax===null?'No finite ohmic bound':fmt(q.jmax),q.jmax===null?'':'mA/cm²')].join('');}catch(e){$('tolerance').textContent=e.message;}
  }
- function renderAll(){renderMetrics();compare();renderMain();renderLocal();renderDrop();renderSensitivity();renderHeat();renderTolerance();}
+ function renderAll(){renderMetrics();compare();renderMain();renderLocal();renderDrop();renderSensitivity();renderHeat();renderTolerance();cell();}
  function plotPosition(id,e){
   const g=chartInfo[id];if(!g||!g.svg.isConnected)return null;const m=g.svg.getScreenCTM();if(!m)return null;const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()),{width,height,pad,right,top,bt}=g.L,[a,b,c,d]=g.domain;
   if(q.x<pad-2||q.x>width-right+2||q.y<top-4||q.y>height-bt+4)return null;return Math.max(a,Math.min(b,a+(q.x-pad)/(width-pad-right)*(b-a)));

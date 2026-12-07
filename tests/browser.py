@@ -41,7 +41,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert 'v'+release+' · Scientific review pending' in p.locator('footer').inner_text()
             assert p.locator('.brand .mark').text_content() == 'Ec'
             assert p.locator('link[rel=icon]').get_attribute('href').startswith('data:image/svg+xml,')
-            if (route.startswith('explore/') and route != 'explore/') or p.locator('[data-article-model]').count(): assert p.locator('.readout strong').inner_text()
+            if (route.startswith('explore/') and route not in ('explore/','explore/ir-tafel/')) or p.locator('[data-article-model]').count(): assert p.locator('.readout strong').inner_text()
+            if route=='explore/ir-tafel/':expect(p.locator('#it-main svg')).to_be_visible()
             for u in p.locator('a[href]').evaluate_all('(as)=>as.map(a=>a.href)'):
                 if u.startswith(base):
                     from urllib.parse import urlsplit,unquote
