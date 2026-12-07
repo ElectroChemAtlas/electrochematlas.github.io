@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";import vm from "node:vm";import {readFileSync as read} from "node:fs";
-const e=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","research-data","research-analysis","research-methods","research-workspace","research-tasks","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
+const e=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","research-data","research-analysis","research-methods","research-workspace","research-tasks","ir-tafel","ir-tafel-ui","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
 const s=vm.runInContext("({advSurface,advCalculate,advExperiments,advAdsorption,libMapData,topics,page,wsAnalyze,advReactionComparison,advComparisonEntries,advComparisonCard,reactionDetails,libMethods,libMaterials,reactionCatalog})",e);
 const near=(a,b,tol=1e-8)=>assert.ok(Math.abs(a-b)<tol,a+" != "+b);
 const defaults=id=>Object.fromEntries(s.advExperiments[id].fields.map(([k,,v])=>[k,v]));
