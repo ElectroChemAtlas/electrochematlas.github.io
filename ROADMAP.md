@@ -38,3 +38,6 @@ First increment: four reaction families, nine continuous formal pathways with ac
 
 ## Phase C — integrated virtual laboratory
 C1/C2 candidate: diffusion–kinetics CV and finite-rate immobilized redox, with reversible reference, numerical refinement and analytical benchmark tests, synthetic transfer to CV analysis and complete CSV. Pending exact-head CI and screenshot inspection; C3 corrosion/SECCM, C4 spectroscopy, C5 X-ray methods, C6 synchronized multiprobe channels, and C7 integrated experiment workflows follow after validated release boundaries.
+
+## Phase C3–C7 consolidated candidate
+First integrated scope of all remaining C milestones: 11 new selectable experiments, five guided cases, 19 integrated and 28 total virtual experiments. C3 corrosion/SECCM, C4 four spectroscopy modules, C5 four X-ray modules, C6 five synchronized measurement channels plus charge/product bookkeeping, C7 guided experiments and research transfer. Exact-head CI, mobile/desktop inspection and independent scientific review remain outstanding. Future depth: mechanistic passivation/pitting, SECCM meniscus transport and contact dynamics, optical transfer functions, calibrated/material-specific XPS and XAS/EXAFS, self-consistent multiphysics and real synchronized instrument calibration. Phase D begins only after the C release gate.
