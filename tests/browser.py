@@ -638,7 +638,29 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             with p.expect_download() as save:
                 case.locator('[data-ec-export="derived"]').click()
             assert save.value.suggested_filename.startswith('atlas-synthetic-') and save.value.suggested_filename.endswith('.csv')
-            assert len(Path(save.value.path()).read_text().splitlines())>3
+            exported=Path(save.value.path()).read_text()
+            assert len(exported.splitlines())>3
+            # Reproduce the displayed result in the canonical Research analyzer.
+            # Exact inclusive bounds must retain every selected endpoint.
+            result=case.locator('.ec-case-result').last
+            expected=result.locator('[data-ec-summary]').inner_text()
+            result.get_by_text('Analysis settings and CSV columns',exact=True).click()
+            settings={el.get_attribute('data-ec-setting'):el.inner_text() for el in result.locator('[data-ec-setting]').all()}
+            assert settings and 'lo' in settings and 'hi' in settings
+            mode={'cv-method':'cv','tafel-method':'tafel','diffusion':'chrono'}[lesson]
+            replay=p.context.new_page()
+            try:
+                replay.goto(base+'research/?analysis='+mode)
+                expect(replay.locator('#ws-mode')).to_have_value(mode)
+                replay.locator('#ws-raw').fill(exported)
+                replay.locator('#ws-header').check()
+                for key,value in settings.items():
+                    replay.locator('#ws-analysis-fields [name="'+key+'"]').fill(value)
+                replay.locator('#ws-analyze').click()
+                expect(replay.locator('#ws-analysis-output > p > strong').first).to_have_text(expected)
+                expect(replay.locator('#ws-export')).to_be_enabled()
+            finally:
+                replay.close()
             for width in [360,390,768,1440]:
                 p.set_viewport_size({'width':width,'height':900})
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),('experimental case',lesson,width)

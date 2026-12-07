@@ -276,6 +276,15 @@ function ecCasePlot(data,showControl=false){
  const all=series.flatMap(s=>s.points),range=k=>{const lo=Math.min(...all.map(x=>x[k])),hi=Math.max(...all.map(x=>x[k])),pad=Math.max((hi-lo)*.055,1e-12);return [lo-pad,hi+pad];};
  return fvPlot({series,xRange:range(0),yRange:range(1),xLabel:data.axes[0],yLabel:data.axes[1]});
 }
+// Exact round-trip settings: display the same decimal representation as CSV/Number.
+// A rounded inclusive bound can silently exclude a selected endpoint in Research.
+function ecCaseSettingsMarkup(mode,settings){
+ return '<dl class="fv-values" data-ec-settings>'+Object.entries(settings).map(([k,v])=>{
+  if(!Number.isFinite(v))throw Error("Nonfinite case analysis setting: "+k);
+  const label=wsModes[mode].fields.find(f=>f[0]===k)?.[1]||k;
+  return '<div><dt>'+esc(label)+'</dt><dd data-ec-setting="'+esc(k)+'">'+esc(String(v))+'</dd></div>';
+ }).join("")+'</dl>';
+}
 function ecCaseFitMarkup(c,data,id,derived=false){
  const {rows,settings,result:r}=ecCaseAnalyze(c,data,id,derived);
  // Display the actual existing analyzer output and residuals, not an invented grade.
@@ -285,7 +294,7 @@ function ecCaseFitMarkup(c,data,id,derived=false){
   const pts=r.out.map(a=>[a[0],a[3]]),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),m=Math.max(1e-12,...ys.map(Math.abs))*1.12;
   chart=fvPlot({series:[{label:"Fit residual",points:pts}],xRange:[Math.min(...xs),Math.max(...xs)],yRange:[-m,m],xLabel:c.mode==="tafel"?"log₁₀ |j / (mA/cm²)|":"t⁻¹/² (s⁻¹/²)",yLabel:c.mode==="tafel"?"Residual (V)":"Residual (mA)"});
  }
- return '<section class="ec-case-result"><h4>'+ (derived?"Derived trace":"Original observation")+'</h4><p>'+esc(r.summary)+'</p><p class="model-scope">'+rows.length+' included samples. '+(residual?"Residual = observation − fit. Axes scale independently to the residual magnitudes; compare the labeled values, not visual height alone.":"Sampled extrema; no kinetic parameter inferred.")+'</p>'+chart+(r.warnings.length?foundationList(r.warnings):"")+'<details><summary>Analysis settings and CSV columns</summary><p>'+esc(Object.entries(settings).map(([k,v])=>k+" = "+fvNum(v,7)).join(" · "))+'</p><p>'+esc(data.headers.join(", "))+'</p></details></section>';
+ return '<section class="ec-case-result"><h4>'+ (derived?"Derived trace":"Original observation")+'</h4><p data-ec-summary>'+esc(r.summary)+'</p><p class="model-scope">'+rows.length+' included samples. '+(residual?"Residual = observation − fit. Axes scale independently to the residual magnitudes; compare the labeled values, not visual height alone.":"Sampled extrema; no kinetic parameter inferred.")+'</p>'+chart+(r.warnings.length?foundationList(r.warnings):"")+'<details><summary>Analysis settings and CSV columns</summary><p class="model-scope">Exact numeric settings for reproducing this result in Research. Use the values below without rounding, including inclusive interval bounds.</p>'+ecCaseSettingsMarkup(c.mode,settings)+'<p>'+esc(data.headers.join(", "))+'</p></details></section>';
 }
 function ecCaseQuestion(q,group){
  return '<fieldset class="ec-case-question" data-ec-question="'+esc(group)+'"><legend>'+esc(q.question)+'</legend>'+q.options.map(([label],i)=>'<label class="study-choice"><input type="radio" name="ec-case-'+esc(group)+'" value="'+i+'"> '+esc(label)+'</label>').join("")+'<button type="button" data-ec-check="'+esc(group)+'">Check reasoning</button><p data-ec-feedback role="status"></p></fieldset>';
