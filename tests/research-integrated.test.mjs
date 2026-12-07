@@ -34,3 +34,19 @@ test('project export replay validates hashes and schema',async()=>{const d=await
 
 test('EC-Lab ASCII counted header with explicit decimal convention',()=>{const p=D.parse('EC-Lab ASCII FILE\nNb header lines : 4\nNote\nEwe/V\tI/mA\n0,1\t-2,0\n0,2\t-3,0\n',{format:'mpt',decimal:','});assert.equal(p.records[0].line,5);assert.equal(p.records.length,2);assert.equal(p.settings.format,'mpt');});
 test('Gamry counted table selected by explicit index, header units and physical rows',()=>{const p=D.parse('EXPLAIN\nTAG\tTEST\nCURVE\tTABLE\t2\n\tPt\tVf\tIm\n\t#\tV\tA\n\t0\t0.1\t-0.01\n\t1\t0.2\t-0.02\nCURVE2\tTABLE\t2\n\tPt\tVf\tIm\n\t#\tV\tA\n\t0\t0.3\t-0.03\n\t1\t0.4\t-0.04\n',{format:'gamry',tableIndex:2});assert.equal(p.records[0].line,11);assert.equal(p.records.length,2);assert.equal(p.settings.tableIndex,2);});
+
+test('known-uncertainty weighted regression: analytical covariance, no residual rescaling',()=>{
+ const f=R.weightedLinear([0,1,2],[1,3,5],[1,1,1]);near(f.slope,2);near(f.intercept,1);near(f.slopeSE,Math.sqrt(.5));near(f.interceptSE,Math.sqrt(5/6));near(f.covariance,-.5);near(f.chi2,0);near(f.reducedChi2,0);assert.ok(f.slopeCI95[1]>2);
+ const a=R.weightedLinear([0,1,2],[1,3,100],[.1,.1,100]);assert.ok(Math.abs(a.slope-2)<.01);assert.throws(()=>R.weightedLinear([0,1,2],[1,2,3],[1,0,1]));assert.throws(()=>R.weightedLinear([1,1,1],[1,2,3],[1,1,1]));
+});
+test('OLS mean confidence and prediction intervals use centered covariance and t multiplier',()=>{
+ const f=R.linear([0,1,2,3],[1,3,4,8]),q=R.linearIntervals(f,[1.5])[0];near(q.mean,4);near(q.confidence[1]-q.mean,R.t95(2)*Math.sqrt(f.residualVariance/4));near(q.prediction[1]-q.mean,R.t95(2)*Math.sqrt(f.residualVariance*1.25));assert.ok(q.prediction[1]>q.confidence[1]);
+ const w=R.weightedLinear([0,1,2],[1,3,5],[1,1,1]),b=R.linearIntervals(w,[1])[0];near(b.confidence[1]-3,1.959963984540054/Math.sqrt(3));assert.equal(b.prediction,null);
+});
+test('weighted workflow has explicit sigma confirmation, full data and mean limits',async()=>{
+ const q=await run('weightedLinear');assert.ok(q.headers.includes('response_sigma'));assert.ok(q.headers.includes('mean_CI95_upper'));assert.ok(!q.headers.includes('prediction95_upper'));assert.ok(q.plots[0].series.some(s=>s.name==='Fit'&&!s.scatter));assert.ok(value(q,'Reduced χ²')>=0);
+ await assert.rejects(run('weightedLinear',{confirmSigma:false}),/Confirm known independent/);
+});
+test('noise-free linear residuals use roundoff-aware symmetric display range without altering exported values',async()=>{
+ const q=await run('tafel');assert.match(q.plots[1].caption,/numerical roundoff/);assert.equal(q.plots[1].yRange[0],-q.plots[1].yRange[1]);assert.ok(q.plots[1].yRange[1]>Math.max(...q.rows.map(r=>Math.abs(r[4]))));assert.ok(q.plots[0].series.some(s=>s.name==='Fit'&&!s.scatter));
+});

@@ -157,6 +157,17 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         with rp.expect_download() as save:rp.locator('#rd-fit-json').click()
         doc=json.loads(save.value.path().read_text())
         assert abs(doc['summary'][0]['value']-60)<1e-7
+        expect(rp.locator('#ra-fit-output')).to_contain_text('numerical roundoff')
+        assert rp.locator('#ra-fit-output svg.ra-chart').first.locator('[data-trace-kind="line"]').count()==1
+        rp.locator('#ra-fit-method').select_option('weightedLinear')
+        rp.locator('#rd-fit-example').click()
+        expect(rp.locator('#ra-fit-status')).to_contain_text('synthetic example loaded')
+        rp.locator('#rd-fit-run').click()
+        expect(rp.locator('#ra-fit-status')).to_contain_text('output rows')
+        expect(rp.locator('#ra-fit-output')).to_contain_text('Reduced χ²')
+        expect(rp.locator('#ra-fit-output')).to_contain_text('known absolute response standard uncertainties')
+        if i==0:rp.locator('#rd-fit-task').screenshot(path='screenshots/research-weighted-fit.png',animations='disabled')
+        rp.locator('#rd-remove-dataset').click()
         rp.locator('#ra-fit-method').select_option('eis')
         rp.locator('#rd-fit-example').click()
         expect(rp.locator('#ra-fit-status')).to_contain_text('synthetic example loaded')

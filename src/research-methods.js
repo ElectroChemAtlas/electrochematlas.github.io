@@ -10,12 +10,23 @@ function rdAnalysis(view,kind,cfg){
  const chart=(title,axes,series,options={})=>({title,axes,series,...options});
  const summary=[],warnings=[],plots=[];let headers=[],rows=[],details={};
  const metric=(name,value,unit='',uncertainty=null)=>summary.push({name,value,unit,uncertainty});
- const linear=(x,y,axes,slopeUnit,origin=false)=>{
-  const f=R.linear(x,y,{origin});metric('Slope',f.slope,slopeUnit,f.slopeCI95);metric('Intercept',f.intercept,axes[1],f.interceptCI95);metric('R²',f.r2);metric('Residual RMSE',f.rmse,axes[1]);metric('n',f.n);
-  const endpoints=[Math.min(...x),Math.max(...x)],unit=axes[1].match(/\(([^()]*)\)$/)?.[1];plots.push(chart('Data and linear fit',axes,[traces(x,y,'Observed',true),traces(endpoints,endpoints.map(v=>f.intercept+f.slope*v),'Fit')]),chart('Residuals',[axes[0],unit?'Residual ('+unit+')':'Residual (Y units)'],[traces(x,f.residual,'Observed − fit',true)],{caption:'Residuals retain the units of '+axes[1]+'.'}));
-  details={n:f.n,df:f.df,slopeSE:f.slopeSE,interceptSE:f.interceptSE,slopeInterceptCovariance:f.covariance,origin:f.origin,weight:'ordinary unweighted least squares'};
-  warnings.push('Conditional 95% Student-t intervals assume independent, homoscedastic residuals and an appropriate model; samples in a trace may be correlated. Intervals are not independent experimental reproducibility.');
-  headers=['source_line','transformed_x','observed_y','fitted_y','residual_y'];rows=x.map((v,i)=>[lines[i],v,y[i],f.prediction[i],f.residual[i]]);return f;
+ const linear=(x,y,axes,slopeUnit,origin=false,sigma=null)=>{
+  const f=sigma?R.weightedLinear(x,y,sigma,{origin}):R.linear(x,y,{origin});metric('Slope',f.slope,slopeUnit,f.slopeCI95);metric('Intercept',f.intercept,axes[1],f.interceptCI95);metric(sigma?'Weighted R²':'R²',f.r2);metric('Residual RMSE',f.rmse,axes[1]);metric('n',f.n);
+  if(sigma)metric('Reduced χ²',f.reducedChi2,'1');
+  const xmin=Math.min(...x),xmax=Math.max(...x),grid=Array.from({length:81},(_,i)=>xmin+(xmax-xmin)*i/80),intervals=R.linearIntervals(f,grid);
+  const series=[traces(x,y,'Observed',true),traces(grid,intervals.map(q=>q.mean),'Fit')];
+  if(s.bands){
+   series.push(traces(grid,intervals.map(q=>q.confidence[0]),'95% mean CI lower'),traces(grid,intervals.map(q=>q.confidence[1]),'95% mean CI upper'));
+   if(!sigma)series.push(traces(grid,intervals.map(q=>q.prediction[0]),'95% prediction lower'),traces(grid,intervals.map(q=>q.prediction[1]),'95% prediction upper'));
+  }
+  let maxResidual=0,scale=0;for(let i=0;i<y.length;i++){maxResidual=Math.max(maxResidual,Math.abs(f.residual[i]));scale=Math.max(scale,Math.abs(y[i]),Math.abs(f.prediction[i]));}
+  const floor=scale===0?1:Math.max(1e-300,128*Number.EPSILON*scale),roundoff=maxResidual<=floor,extent=Math.max(maxResidual*1.08,floor);
+  const unit=axes[1].match(/\(([^()]*)\)$/)?.[1]||'Y units';
+  plots.push(chart('Data and linear fit',axes,series,{caption:s.bands?(sigma?'Pointwise mean-response confidence limits only; prediction requires a future observation standard uncertainty.':'Pointwise mean-response confidence and individual prediction limits; not simultaneous bands.'):''}),chart('Residuals',[axes[0],'Residual ('+unit+')'],[traces(x,f.residual,'Observed − fit',true)],{yRange:[-extent,extent],caption:'Residual = observed minus fit in '+axes[1]+'. '+(roundoff?'Residuals are zero or at numerical roundoff relative to the response scale; display range expanded without modifying exported values.':'Symmetric range about zero.')}));
+  details={n:f.n,df:f.df,slopeSE:f.slopeSE,interceptSE:f.interceptSE,slopeInterceptCovariance:f.covariance,origin:f.origin,weight:sigma?'1/σ², known independent absolute response standard uncertainties':'ordinary unweighted least squares',...(sigma?{chi2:f.chi2,reducedChi2:f.reducedChi2}:{}),intervals:s.bands?'pointwise 95% mean response'+(sigma?'':' and individual prediction'):'not displayed'};
+  warnings.push(sigma?'Conditional normal-theory 95% mean intervals use independently known response standard uncertainties as absolute weights; covariance is not rescaled by reduced χ². Predictor uncertainty, correlations and model discrepancy are not included.':'Conditional 95% Student-t intervals assume independent, homoscedastic residuals and an appropriate model; samples in a trace may be correlated. Intervals are not independent experimental reproducibility.');
+  headers=['source_line','transformed_x','observed_y','fitted_y','residual_y',...(sigma?['response_sigma']:[]),...(s.bands?['mean_CI95_lower','mean_CI95_upper',...(sigma?[]:['prediction95_lower','prediction95_upper'])]:[])];
+  const rowIntervals=s.bands?R.linearIntervals(f,x):null;rows=x.map((v,i)=>[lines[i],v,y[i],f.prediction[i],f.residual[i],...(sigma?[sigma[i]]:[]),...(rowIntervals?[...rowIntervals[i].confidence,...(sigma?[]:rowIntervals[i].prediction)]:[])]);return f;
  };
  const fitMetrics=(fit,defs)=>{
   for(let i=0;i<defs.length;i++){const d=defs[i],u=fit.standardErrors?.[i];metric(d.name,fit.parameters[i],d.unit||'',u==null?null:[fit.parameters[i]-1.96*u,fit.parameters[i]+1.96*u]);}
@@ -24,10 +35,10 @@ function rdAnalysis(view,kind,cfg){
   if(!fit.converged||fit.boundary||!fit.covariance)warnings.push('Fit is nonconverged, at a bound or covariance is unavailable/ill-conditioned; do not treat parameters as uniquely identified.');
   else warnings.push('Approximate local 95% intervals (±1.96 SE), conditional on residual model, weighting and local linearization; not a guarantee of identifiability. Inspect multi-start sensitivity and correlation.');
  };
- if(kind==='linear'||kind==='calibration'||kind==='scanScaling'){
+ if(kind==='linear'||kind==='weightedLinear'||kind==='calibration'||kind==='scanScaling'){
   const a=get('x',kind==='scanScaling'?['scanRate']:null),b=get('y');complete(a,b);let x=a.values,y=b.values,axes=[label(a),label(b)];
   if(kind==='scanScaling'){if(!['current','currentDensity'].includes(b.role)||x.some(v=>v<=0)||y.some(v=>v===0)||new Set(y.map(Math.sign)).size!==1)fail('Use positive scan rates and same-sign nonzero baseline-corrected peak currents.');x=x.map(Math.log10);y=y.map(v=>Math.log10(Math.abs(v)));axes=['log₁₀(scan rate / (V/s))','log₁₀(|peak current| / '+b.unit+')'];warnings.push('Input must be one independently extracted peak per scan rate; slopes near 0.5 or 1 are not unique mechanistic proof.');}
-  const f=linear(x,y,axes,kind==='scanScaling'?'1':`${b.unit}/${a.unit}`,!!s.origin);
+  let sigma=null;if(kind==='weightedLinear'){const u=get('z');complete(u);if(!s.confirmSigma||u.id===b.id||u.id===a.id||u.role!==b.role||u.unit!==b.unit||u.normalizationBasis!==b.normalizationBasis)fail('Confirm known independent standard uncertainties in a distinct channel with identical response role, unit and normalization basis.');sigma=u.values;}const f=linear(x,y,axes,kind==='scanScaling'?'1':`${b.unit}/${a.unit}`,!!s.origin,sigma);
   if(kind==='calibration')warnings.push('Use independently prepared calibration standards and matching optical path, reference and intensity convention; no extrapolation or automatic extinction coefficient.');
  }else if(kind==='tafel'){
   const E=get('x',['potential'],'V'),I=get('y',['current','currentDensity']);complete(E,I);if(!s.confirm)fail('Confirm corrected potential/reference and a kinetically controlled same-branch interval.');
