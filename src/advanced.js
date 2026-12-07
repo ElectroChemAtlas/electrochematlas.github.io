@@ -14,24 +14,38 @@ advRefs.push(
 );
 function advRef(ids){return '<h3>Scientific basis and further reading</h3><ul>'+ids.map(i=>'<li><a href="'+esc(advRefs[i][1])+'">'+esc(advRefs[i][0])+'</a></li>').join("")+'</ul><p class="model-scope">Source-linked teaching model; independent scientific review pending.</p>';}
 const advDot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),advNorm=a=>{const n=Math.hypot(...a);return a.map(x=>x/n);},advCross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-// FCC sites in conventional half-lattice coordinates have even parity.
-function advSurface(facet,a){
- if(!["111","100","110"].includes(facet)||!(a>=.2&&a<=.6))throw Error("Choose an FCC facet and lattice parameter from 0.2–0.6 nm.");
- const h=facet.split("").map(Number),n=advNorm(h),u=advNorm(advCross(n,[0,0,1])),v=advCross(n,u),atoms=[];
- const layers=facet==="111"?[0,-2,-4]:[0,-1,-2];
+// Conventional cubic half-lattice coordinates: FCC even sum; BCC identical parity.
+// HCP uses a triangular basal lattice and a two-layer basis (ideal c/a).
+const advFacets={FCC:["111","100","110"],BCC:["111","100","110"],HCP:["0001"]};
+function advSurface(facet,a,structure="FCC"){
+ if(!Object.hasOwn(advFacets,structure)||!advFacets[structure].includes(facet)||!Number.isFinite(a)||a<.2||a>.6)throw Error("Choose a supported ideal surface and lattice parameter from 0.2–0.6 nm.");
+ const atoms=[];
+ if(structure==="HCP"){
+  const c=Math.sqrt(8/3)*a;
+  for(let layer=0;layer<3;layer++)for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
+   const shift=(layer%2)/3,x=i+j/2+1.5*shift,y=Math.sqrt(3)/2*(j+shift);
+   if(Math.abs(x)>1.65||Math.abs(y)>1.35)continue;
+   atoms.push({x:x*a,y:y*a,z:-layer*c/2,layer,site:[i,j,layer]});
+  }
+  return {structure,facet,atoms,density:2/(Math.sqrt(3)*a*a),spacing:a,layerGap:c/2,planeSpacing:c,bulkCN:12,surfaceCN:9,stacking:"ABAB",c};
+ }
+ const h=facet.split("").map(Number),n=advNorm(h),u=advNorm(advCross(n,[0,0,1])),v=advCross(n,u);
+ const step=structure==="FCC"?(facet==="111"?2:1):(facet==="110"?2:1);
+ const allowed=structure==="FCC"?r=>r.reduce((s,x)=>s+x,0)%2===0:r=>r.every(x=>Math.abs(x%2)===Math.abs(r[0]%2));
  for(let i=-12;i<=12;i++)for(let j=-12;j<=12;j++)for(let k=-12;k<=12;k++){
-  if((i+j+k)%2!==0)continue;
-  const r=[i,j,k],d=advDot(r,h),layer=layers.indexOf(d);if(layer<0)continue;
+  const r=[i,j,k];if(!allowed(r))continue;
+  const layer=-advDot(r,h)/step;if(!Number.isInteger(layer)||layer<0||layer>2)continue;
   const x=advDot(r,u)/2,y=advDot(r,v)/2;if(Math.abs(x)>1.65||Math.abs(y)>1.35)continue;
   atoms.push({x:x*a,y:y*a,z:advDot(r,n)*a/2,layer,site:r});
  }
- const density=(facet==="111"?4/Math.sqrt(3):facet==="100"?2:Math.sqrt(2))/(a*a);
- return {atoms,density,spacing:a/Math.sqrt(2),layerGap:a*(facet==="111"?1/Math.sqrt(3):facet==="100"?.5:1/(2*Math.sqrt(2)))};
+ const fcc=structure==="FCC",factor=fcc?{111:4/Math.sqrt(3),100:2,110:Math.sqrt(2)}[facet]:{111:1/Math.sqrt(3),100:1,110:Math.sqrt(2)}[facet];
+ const nn=[];for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const r=[i,j,k];if(advDot(r,r)===(fcc?2:3))nn.push(r);}
+ return {structure,facet,atoms,density:factor/(a*a),spacing:a*(fcc?Math.sqrt(2)/2:Math.sqrt(3)/2),layerGap:a*step/(2*Math.hypot(...h)),planeSpacing:a/Math.hypot(...h),bulkCN:nn.length,surfaceCN:nn.filter(r=>advDot(r,h)<=0).length,stacking:fcc&&facet==="111"?"ABCABC":null};
 }
 function advSurfaceSVG(s,a,angle,tilt,depth){
  const az=angle*Math.PI/180,t=tilt*Math.PI/180,scale=68/a;
  const p=s.atoms.filter(r=>r.layer<depth).map(r=>{const x=r.x*Math.cos(az)-r.y*Math.sin(az),y=r.x*Math.sin(az)+r.y*Math.cos(az);return {...r,px:250+x*scale,py:150+(y*Math.cos(t)-r.z*Math.sin(t))*scale,dep:y*Math.sin(t)+r.z*Math.cos(t)};}).sort((a,b)=>a.dep-b.dep);
- return '<svg viewBox="0 0 500 350" class="lib-structure" role="img" aria-label="Projected ideal FCC atomic slab, with layer colors"><g>'+p.map(r=>'<circle cx="'+r.px.toFixed(2)+'" cy="'+r.py.toFixed(2)+'" r="15" fill="'+["#78b49d","#a0abbc","#64748b"][r.layer]+'" stroke="#456859" stroke-width="1"/>').join("")+'</g></svg>';
+ return '<svg viewBox="0 0 500 350" class="lib-structure" role="img" aria-label="Projected ideal '+esc(s.structure)+' ('+esc(s.facet)+') atomic slab, with layer colors"><g>'+p.map(r=>'<circle cx="'+r.px.toFixed(2)+'" cy="'+r.py.toFixed(2)+'" r="15" fill="'+["#78b49d","#a0abbc","#64748b"][r.layer]+'" stroke="#456859" stroke-width="1"/>').join("")+'</g></svg>';
 }
 const advExperiments={
  surface:{title:"Reversible surface-confined voltammetry",fields:[["area","Area (cm²)",.196,.01,2],["gamma","Total redox coverage (nmol/cm²)",1,.01,10],["v","Scan rate (V/s)",.1,.01,1],["n","Electron count",1,1,3]],axes:["E − E°′ (V)","Current (mA)"],scope:"Noninteracting reversible surface redox at 298.15 K; no transport, charging or kinetic lag. Peak current is proportional to scan rate.",refs:[1]},
@@ -92,7 +106,7 @@ function advAdsorption(kind){
  return s+'</svg>';
 }
 function advPage(route,url){
- if(route==="surface-explorer")return '<p class="notice">Ideal FCC single-element geometry only. Enter a lattice parameter appropriate to your material and state; no material-specific value is assumed. The finite slab is not a DFT-optimized surface.</p><div class="panel adv-grid"><div><label>Surface<select id="adv-facet"><option>111</option><option>100</option><option>110</option></select></label><label>Lattice parameter a (nm)<input id="adv-a" type="number" step=".001" min=".2" max=".6" value=".4"></label><label>Azimuth (°)<input id="adv-angle" type="range" min="0" max="360" value="0"></label><label>Tilt (°)<input id="adv-tilt" type="range" min="0" max="70" value="0"></label><label>Visible layers<select id="adv-depth"><option value="1">Top layer</option><option value="2">Two layers</option><option value="3">Three layers</option></select></label><div id="adv-surface-summary" aria-live="polite"></div></div><div id="adv-surface-view"></div></div><p>Surface density counts ideal lattice sites per area, not electrochemically accessible sites. Top layer green, second layer light gray, third layer dark gray. Relaxation, defects, segregation and adsorbates are omitted.</p><p>'+libLink(url,"materials","Compare material profiles")+'</p>';
+ if(route==="surface-explorer")return '<p class="notice">Ideal single-element FCC, BCC and ideal-ratio HCP geometry. Enter a lattice parameter appropriate to your material and state; no material-specific value is assumed. HCP uses c/a = √(8/3) and currently supports only the basal plane (0001). The finite slab is not a DFT-optimized surface.</p><div class="panel adv-grid"><div><label>Crystal structure<select id="adv-structure"><option>FCC</option><option>BCC</option><option>HCP</option></select></label><label>Surface<select id="adv-facet"><option>111</option><option>100</option><option>110</option></select></label><label>Lattice parameter a (nm)<input id="adv-a" type="number" step=".001" min=".2" max=".6" value=".4"></label><label>Azimuth (°)<input id="adv-angle" type="range" min="0" max="360" value="0"></label><label>Tilt (°)<input id="adv-tilt" type="range" min="0" max="70" value="0"></label><label>Visible layers<select id="adv-depth"><option value="1">Top layer</option><option value="2">Two layers</option><option value="3">Three layers</option></select></label><div id="adv-surface-summary" aria-live="polite"></div></div><div id="adv-surface-view"></div></div><p>Surface density counts ideal lattice sites per area, not electrochemically accessible sites. Top layer green, second layer light gray, third layer dark gray. Atom symbols have schematic radii. Coordination counts nearest neighbors of a bulk site and an ideal top-layer site of the infinite half-crystal, not the finite patch edges. The occupied-layer gap can differ from the conventional geometric plane spacing d(hkl); for HCP the geometric basal repeat is c while adjacent layers are c/2. These spacings do not imply allowed diffraction reflections. Relaxation, defects, segregation and adsorbates are omitted.</p><p>Scientific basis: <a href="https://www.iucr.org/what-we-do/education/pamphlets/close-packed-structures">IUCr close-packed structures</a> · <a href="https://lampz.tugraz.at/~hadley/ss1/crystalstructure/structures/hcp/hcp.php/hcp_jsmol.php">TU Graz ideal HCP structure</a>. Cubic densities follow from counting occupied sites in a primitive surface cell. Independent scientific review pending.</p><p>'+libLink(url,"materials","Compare material profiles")+'</p>';
  if(route==="mechanism-library")return wsMechanismMarkup("orr-chemistry",url,true)+'<p class="notice">These drawings describe possible geometric configurations, not proven adsorption structures or pathways for any particular catalyst.</p><div class="panel"><label>Oxygen adsorption geometry<select id="adv-ads"><option>end-on</option><option>side-on</option><option>dissociative</option></select></label><div id="adv-ads-view"></div></div><h2>Surface reaction energetics</h2><p>Computational hydrogen electrode free-energy diagrams describe thermodynamic states and potential-dependent reaction energies; they do not supply activation barriers, rates or a unique pathway.</p>'+libSectionLinks(url,[["learn/orr-chemistry","ORR mechanism","Associative and peroxide branches","Reactions"],["learn/oer","OER mechanism","Formal oxygen evolution steps","Reactions"],["explore/che","ORR energetics","Computational hydrogen electrode","Explore"],["explore/oer-che","OER energetics","Potential-dependent free energies","Explore"],["materials/pd","Pd hydrogen absorption","Surface versus bulk processes","Lab"]])+advRef([0]);
  if(route==="advanced-lab")return '<p class="notice">All traces are synthetic teaching examples. They are not experimental data or material-specific predictions.</p><div class="panel"><label>Choose experiment<select id="adv-experiment">'+Object.entries(advExperiments).map(([k,v])=>'<option value="'+k+'">'+esc(v.title)+'</option>').join("")+'</select></label><div class="adv-grid"><div><div class="data-fields" id="adv-fields"></div><button id="adv-run" type="button">Run experiment</button><button id="adv-export" type="button" disabled>Export synthetic CSV</button><p id="adv-scope"></p><div id="adv-refs"></div></div><div id="adv-output" aria-live="polite"></div></div></div><p>'+libLink(url,"virtual-lab","Return to integrated virtual laboratory")+'</p>';
  return '<p class="notice">Qualitative comparison only. No ranking is inferred from material identity or reaction name. Compare measurements only at matched potential scales, electrolyte, temperature, normalization and product-accounting conditions.</p><div class="panel"><label>Comparison type<select id="adv-kind"><option value="material">Materials</option><option value="reaction">Reactions</option><option value="method">Characterization methods</option></select></label><div class="adv-grid"><label>First entry<select id="adv-left"></select></label><label>Second entry<select id="adv-right"></select></label></div><p id="adv-compare-status" class="model-scope" role="status"></p><div id="adv-comparison" class="adv-grid"></div></div>';
@@ -100,7 +114,8 @@ function advPage(route,url){
 function advMount(route,url){
  const el=id=>document.getElementById("adv-"+id);
  if(route==="surface-explorer"){
-  const draw=()=>{try{const a=Number(el("a").value),s=advSurface(el("facet").value,a);el("surface-view").innerHTML=advSurfaceSVG(s,a,+el("angle").value,+el("tilt").value,+el("depth").value);el("surface-summary").textContent="Ideal density "+s.density.toFixed(3)+" atoms/nm²; nearest-neighbor distance "+s.spacing.toFixed(4)+" nm; adjacent occupied-plane gap "+s.layerGap.toFixed(4)+" nm.";}catch(e){el("surface-summary").textContent=e.message;el("surface-view").textContent="";}};
+  const draw=()=>{try{const a=Number(el("a").value),s=advSurface(el("facet").value,a,el("structure").value);el("surface-view").innerHTML=advSurfaceSVG(s,a,+el("angle").value,+el("tilt").value,+el("depth").value);el("surface-summary").textContent="Ideal density "+s.density.toFixed(3)+" atoms/nm²; nearest-neighbor distance "+s.spacing.toFixed(4)+" nm; adjacent occupied-plane gap "+s.layerGap.toFixed(4)+" nm; geometric plane spacing "+s.planeSpacing.toFixed(4)+" nm; bulk/top-layer nearest-neighbor coordination "+s.bulkCN+"/"+s.surfaceCN+(s.stacking?"; stacking "+s.stacking:"")+(s.c?"; c = "+s.c.toFixed(4)+" nm":"")+".";}catch(e){el("surface-summary").textContent=e.message;el("surface-view").textContent="";}};
+  el("structure").onchange=()=>{const old=el("facet").value,facets=advFacets[el("structure").value];el("facet").innerHTML=facets.map(f=>'<option value="'+f+'">('+f+')</option>').join("");if(facets.includes(old))el("facet").value=old;draw();};
   for(const k of ["facet","a","angle","tilt","depth"]){el(k).oninput=draw;el(k).onchange=draw;}draw();
  }else if(route==="mechanism-library"){
   const draw=()=>{const k=el("ads").value;el("ads-view").innerHTML=advAdsorption(k)+'<p class="model-scope">'+(k==="end-on"?"Intact O–O; one oxygen shown bonded to the surface.":k==="side-on"?"Intact O–O; both oxygen atoms shown interacting with adjacent sites.":"Separated O atoms; no O–O bond. These drawings do not specify dissociation energetics.")+'</p>';};el("ads").onchange=draw;draw();

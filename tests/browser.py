@@ -88,6 +88,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('input[name=q]').fill('RRDE');p.locator('.search button').click()
         assert p.locator('#results .row').count()>0
         p.goto(base+'surface-explorer/');p.locator('#adv-facet').select_option('110');assert 'atoms/nm²' in p.locator('#adv-surface-summary').inner_text()
+        p.locator('#adv-structure').select_option('BCC');p.locator('#adv-facet').select_option('110')
+        assert '8/6' in p.locator('#adv-surface-summary').inner_text()
+        p.locator('#adv-structure').select_option('HCP')
+        assert p.locator('#adv-facet').input_value()=='0001'
+        assert '12/9' in p.locator('#adv-surface-summary').inner_text()
+        p.locator('#adv-depth').select_option('3');p.locator('#adv-tilt').fill('65')
+        assert p.locator('#adv-surface-view svg circle').count()>10
+        p.locator('#adv-structure').select_option('FCC');p.locator('#adv-facet').select_option('110')
         p.goto(base+'mechanism-library/');p.locator('#adv-ads').select_option('dissociative');assert 'Separated O atoms' in p.locator('#adv-ads-view').inner_text()
         p.goto(base+'advanced-lab/')
         for kind in ['surface','nucleation','deposition','eqcm','xps','ir','xrd','doubleStep','cpeWarburg']:
