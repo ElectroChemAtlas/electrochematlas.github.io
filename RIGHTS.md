@@ -2,9 +2,9 @@
 
 Official publication: https://electrochematlas.github.io/
 
-Project maintainer: Dr. Pouya Hosseini — https://drpouyahosseini.github.io/
+Project creator and maintainer: Dr. Pouya Hosseini — https://drpouyahosseini.github.io/
 
-© 2026 ElectroChem Atlas contributors and the respective rights holders, to the extent protected by applicable law. The official project name, visual identity and logos are reserved; no permission to use them to impersonate the official project or imply endorsement is granted.
+© 2026 Pouya Hosseini and the respective contributors and rights holders, to the extent rights are held and protected by applicable law. The official project name, visual identity and logos are reserved; no permission to use them to impersonate the official project or imply endorsement is granted.
 
 ## Legacy grants and newly designated material
 
@@ -16,7 +16,7 @@ Future new original content or software may be designated separately by the rele
 
 ## Citation and responsible reuse
 
-Cite ElectroChem Atlas contributors, maintained by Pouya Hosseini, *ElectroChem Atlas*, version 0.8.0 (2026), https://electrochematlas.github.io/. Cite original scientific publications separately. Use the existing license conditions for any legacy material reused, retain notices, indicate changes where required, and distinguish your derivative work from the official Atlas. No institutional endorsement is implied.
+Cite Pouya Hosseini (project creator and maintainer), with ElectroChem Atlas contributors, *ElectroChem Atlas*, version 0.8.0 (2026), https://electrochematlas.github.io/. Cite original scientific publications separately. Use the existing license conditions for any legacy material reused, retain notices, indicate changes where required, and distinguish your derivative work from the official Atlas. No institutional endorsement is implied.
 
 For permission questions, contact the project maintainer through the [personal website](https://drpouyahosseini.github.io/about.html). This notice does not replace professional legal advice or establish ownership of rights not actually held.
 
@@ -31,3 +31,12 @@ New original expression and interface in `src/library.js` are separately designa
 
 ## Version 0.7 advanced workspaces
 New original expression and implementation in `src/advanced.js` are separately designated reserved material, to the extent rights are held, under normal-use permission and statutory/platform exceptions already stated. Scientific facts, equations, numerical results and prior grants remain unaffected.
+
+## Authorship and prospective rights policy — 7 December 2026
+Dr. Pouya Hosseini is the creator and maintainer of the official ElectroChem Atlas project. This project-level credit is not a claim that one person authored or owns every line, figure or third-party contribution. Preserve the actual authorship and notices of contributors and other rights holders. Rights depend on applicable law, originality and chain of title; AI-assisted material is protected only to the extent the applicable legal requirements are met. Employment, third-party and contributor rights are unaffected.
+
+Baseline for this notice: production source commit `861e72faec83be7405735c2fa9105e90348492a6`. Previously granted MIT and CC BY 4.0 permissions, including later changes already granted under those terms, are preserved. No existing public copy, licensed legacy file, or statutory exception is reclassified or narrowed by this notice. The new original `wsCell` SVG composition in `src/research.js` introduced in commit `5d605d033ec546968ccca59549503d58d55d9b7e` is within that file’s previously designated reserved scope. The schematic's protected expression, if any, is reserved; the scientific cell geometry and principles remain freely usable. The edits to legacy layout/CSS/rendering keep their existing license terms.
+
+For separately identifiable new original project-specific expression and software developed after this notice, the maintainer’s intended policy is reserved rights with permission for ordinary official-app use, subject to ownership and applicable law. Identify each new reserved file or clearly delimited addition and its rights holder at or before publication; legacy modifications retain existing terms unless a valid separately scoped grant is expressly agreed. Unclear or mixed provenance must be resolved before claiming reserved rights. Do not contribute under a blanket MIT or CC BY grant to a designated reserved file without an explicit compatible agreement. This is a prospective scope policy, not a retroactive revocation or a new claim over independently created scientific concepts.
+
+Permission to use the official Atlas for teaching, study, calculation, offline installation and exporting numerical results is retained. Reproduction, adaptation, redistribution or commercial exploitation of protected reserved expression outside that permission requires consent of its rights holder, except as allowed by law or platform terms. No technical anti-copy protection, registered trademark or exclusive copyright in AI-only output is asserted. For a legally enforceable licensing transition or rights dispute, consult qualified counsel. Official source and terms remain available via the repository and citation metadata.

@@ -19,3 +19,5 @@ test("Prior license notices and explicit rights scope",()=>{
  for(const p of ["src/pwa.js","src/pwa-worker.js","build-icons.mjs"])assert.ok(rights.includes(p));
  assert.ok(lic.includes("MIT")&&lic.includes("CC BY 4.0"));assert.ok(rights.includes("Existing grants")||rights.includes("existing MIT and CC BY grants"));
 });
+
+test("Named official project credit and legacy grants preserved",()=>{const rights=read('RIGHTS.md','utf8'),license=read('LICENSE','utf8'),content=read('LICENSE-CONTENT.md','utf8');assert.match(rights,/Project creator and maintainer: Dr\. Pouya Hosseini/);assert.match(rights,/861e72faec83be7405735c2fa9105e90348492a6/);assert.match(rights,/5d605d033ec546968ccca59549503d58d55d9b7e/);assert.match(license,/Permission is hereby granted/);assert.match(content,/CC BY 4\.0/);assert.match(s.page('rights',r=>'/'+r+'/'),/Created by Dr\. Pouya Hosseini/);assert.match(s.page('',r=>'/'+r+'/'),/created and maintained by/);});

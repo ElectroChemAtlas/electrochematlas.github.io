@@ -50,7 +50,9 @@ The browser suite checks route availability, links, several viewport widths, int
 
 ## Rights and citation
 
-Legacy software and maintenance corrections: [MIT](LICENSE). Legacy original educational materials: [CC BY 4.0](LICENSE-CONTENT.md). The separately designated new PWA files and brand assets have a reserved-material notice with permission for normal official-app use. See [RIGHTS.md](RIGHTS.md), [LICENSING.md](LICENSING.md) and [CITATION.cff](CITATION.cff). Existing grants remain effective; no institutional endorsement is asserted.
+**Project creator and maintainer:** [Dr. Pouya Hosseini](https://drpouyahosseini.github.io/). The official project is published at https://electrochematlas.github.io/. Please cite Pouya Hosseini and ElectroChem Atlas contributors using [CITATION.cff](CITATION.cff), and preserve applicable contributor credits.
+
+This is a mixed-rights repository, not a blanket grant to clone the entire Atlas. Legacy software and maintenance corrections: [MIT](LICENSE). Legacy original educational materials: [CC BY 4.0](LICENSE-CONTENT.md). Separately designated PWA, research workspace, homepage visual identity, library, advanced workspace, brand assets and the newly introduced cell schematics are reserved, to the extent rights are held, with permission for normal official-app use. See [RIGHTS.md](RIGHTS.md), [LICENSING.md](LICENSING.md) and [CITATION.cff](CITATION.cff). Existing grants remain effective; no institutional endorsement is asserted.
 
 ### New research workspace
 Six synthetic experiments (CV, RDE, RRDE, EIS, potential-step transient, vibrational spectra), eight local analysis modes, residuals, SVG, PNG and JSON exports, four interactive formal mechanism players. Hosted simulation-to-analysis transfer uses one-time session storage for synthetic traces only. Imported experimental data are never sent or persisted by the application. Existing 80 models and all educational routes remain available. See SCIENTIFIC_REVIEW.md and RIGHTS.md.
