@@ -75,3 +75,6 @@ Advanced experiment exports contain both x and y values for comparison traces; i
 
 ### Molecular mechanisms and ideal surface geometry
 The mechanism library and four existing reaction lessons share a branch-aware molecular player with nine formal pathways, explicit species/site accounting, cumulative electron/proton/hydroxide bookkeeping and SVG snapshot export. See the scientific review register for scope and sources. The ideal surface explorer includes low-index FCC and BCC surfaces plus ideal HCP basal (0001). B1 and initial B3 were merged through PRs #11 and #12. Version 0.8.0 metadata is staged here; deployment of this release candidate requires the exact-head release checks and maintainer approval.
+
+### B3 expanded development candidate (not released)
+Ten reaction families, 19 selectable formal pathways and 31 supported pathway/medium combinations, including peroxide reduction/oxidation, acid-reference CO/formic acid formation, CO oxidation, an indirect methanol route, nitrate/nitrite product branches and net nitrogen-to-ammonium balance. Compare complete pathways and explore existing CHE models only for matching acid-reference ORR/AEM/HER stoichiometry. Nitrogen paths are net bookkeeping, not molecular mechanisms; no new material-specific energy or rate data are supplied.
