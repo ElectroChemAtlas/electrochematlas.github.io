@@ -100,3 +100,6 @@ See PHASE_E_STATUS.md and EDITORIAL_REDUNDANCY_REGISTER.md for initial source au
 
 ## Learning experience candidate
 See PHASE_E_STATUS.md for second increment scope, numerical benchmarks, storage semantics and outstanding exact-head browser/offline and manual visual checks. Preserve R01–R21 pending, all canonical routes and D scope limits.
+
+## Typed knowledge architecture candidate
+Registry tests validate exact coverage, unique IDs, non-orphan lessons, edge endpoints, prerequisite acyclicity, reciprocal adjacency and real rendered anchors. Browser and PWA tests exercise deep links. See PHASE_E_STATUS.md for scientific scope, source index limitations and pending verification.

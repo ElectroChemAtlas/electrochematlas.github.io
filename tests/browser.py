@@ -577,6 +577,31 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             for width in (360,1440):
                 p.set_viewport_size({'width':width,'height':900})
                 p.screenshot(path=f'screenshots/knowledge-map-{width}.png',full_page=True)
+        p.goto(base+'knowledge-map/?focus=ohmic')
+        p.locator('#kg-type').select_option('model')
+        expect(p.locator('#kg-status')).to_contain_text('relationships displayed')
+        assert p.locator('.kg-node').count()>0
+        assert p.locator('.kg-node').filter(has_text='Influence of iR Compensation on Tafel Analysis').count()>0
+        p.locator('#kg-query').fill('Nernst')
+        assert p.locator('#lib-map-select option[value="equation:nernst"]').count()==1
+        p.locator('#lib-map-select').select_option('equation:nernst')
+        p.locator('#kg-reset').click()
+        p.locator('.lib-map-center a').first.click()
+        expect(p.locator('#equation-nernst')).to_have_attribute('open','')
+        p.goto(base+'knowledge-map/?focus=experiment%3Acv')
+        p.locator('.lib-map-center a').first.click()
+        expect(p.locator('#ws-experiment')).to_have_value('cv')
+        p.goto(base+'virtual-lab/?experiment=not-real')
+        assert p.locator('#ws-experiment').input_value()=='cv'
+        p.goto(base+'knowledge-map/?focus=advanced%3Axps')
+        p.locator('.lib-map-center a').first.click()
+        expect(p.locator('#adv-experiment')).to_have_value('xps')
+        p.goto(base+'knowledge-map/?focus=analysis%3Aeis')
+        p.locator('.lib-map-center a').first.click()
+        expect(p.locator('#ws-mode')).to_have_value('eis')
+        p.goto(base+'knowledge-map/?focus=source%3Asource-0')
+        p.locator('.lib-map-center a').first.click()
+        expect(p.locator('#source-0')).to_be_visible()
         p.goto(base+'knowledge-map/?focus=not-a-lesson')
         assert p.locator('#lib-map-select').input_value()=='interface'
         p.goto(base+'materials/');assert p.locator('.material-grid .lib-card').count()==13
@@ -894,6 +919,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     assert p.url.endswith('#/learn/rotation')
     p.go_back()
     expect(p.locator('#lib-map-select')).to_have_value('rotation')
+    p.goto(standalone+'#/knowledge-map?focus=equation%3Anernst')
+    p.locator('.lib-map-center a').first.click()
+    expect(p.locator('#equation-nernst')).to_have_attribute('open','')
+    p.goto(standalone+'#/knowledge-map?focus=experiment%3Aeis')
+    p.locator('.lib-map-center a').first.click()
+    expect(p.locator('#ws-experiment')).to_have_value('eis')
     p.goto(standalone+'#/knowledge-map?focus=not-a-lesson')
     expect(p.locator('#lib-map-select')).to_have_value('interface')
     p.goto(standalone+'#/explore/ir-tafel?f=100')

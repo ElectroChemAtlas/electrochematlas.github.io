@@ -71,17 +71,184 @@ function libArticleNavigation(id,url){
  const mapURL=url("knowledge-map"),focusURL=mapURL+(mapURL.includes("?")?"&":"?")+"focus="+encodeURIComponent(id);
  return '<p><a href="'+esc(focusURL)+'">Explore this concept in the knowledge map →</a></p>'+(extra.length?'<h2>Other lessons linking to this concept</h2><ul>'+extra.map(k=>'<li>'+libLink(url,"learn/"+k,article(k).title)+'</li>').join("")+'</ul>':"");
 }
-function libMapMarkup(url){return '<p>Connections are the editorial reading links already present in the Atlas. They do not imply causal or quantitative relationships.</p><label>Focus on a scientific concept<select id="lib-map-select">'+topics.map(t=>'<option value="'+esc(t.id)+'"'+(t.id==="interface"?" selected":"")+'>'+esc(t.title)+'</option>').join("")+'</select></label><div class="lib-map-roots">'+libMapRoots.map(id=>'<button type="button" data-map-id="'+id+'">'+esc(article(id).title)+'</button>').join("")+'</div><div id="lib-map-output" aria-live="polite"></div>';}
+// Unified discovery registry. Relationship labels describe the existing content and
+// editorial scope, not a causal model, validation of a mechanism, or catalyst ranking.
+const kgTypes={
+ lesson:"Lessons",equation:"Equations",model:"Models",reaction:"Reactions",material:"Materials",method:"Characterization",
+ experiment:"Virtual experiments",advanced:"Advanced experiments",analysis:"Analysis modules",protocol:"Protocols",
+ diagnostic:"Diagnostic entries",exercise:"Exercises",course:"Learning paths",definition:"Definitions",source:"Sources",workspace:"Workspaces"
+};
+const kgRelations={
+ reading:["Suggested reading","Suggested by"],prerequisite:["Suggested prerequisite","Prepares for"],model:["Related quantitative model","Illustrates or supports"],
+ equation:["Equation represented by model","Model for this equation"],reaction:["Reaction context","Associated lesson"],
+ material:["Material context","Associated lesson"],method:["Characterization context","Associated lesson or model"],
+ experiment:["Synthetic experiment","Associated lesson, method or model"],analysis:["Related analysis","Associated scientific context"],
+ protocol:["Teaching protocol","Associated lesson"],diagnostic:["Diagnostic reading","Associated lesson"],exercise:["Practice exercise","Associated lesson"],
+ course:["Included in course","Course lessons"],definition:["Related definition","Associated lesson"],citation:["Assigned or cited source","Cited or assigned by"],workspace:["Related workspace","Associated resources"]
+};
+const kgAdvancedLessons={surface:"cv-method",nucleation:"nucleation",deposition:"deposition",eqcm:"eqcm-method",xps:"xps",ir:"infrared",xrd:"xrd",doubleStep:"chronoamperometry",cpeWarburg:"impedance"};
+const kgAnalysisLessons={rrde:["collection","orr-balance"],tafel:["tafel-method","ohmic"],kl:["kl-method","rotation"],cv:["cv-method","coulometry"],chrono:["chronoamperometry","diffusion"],eis:["impedance","cpe-method","warburg-method"],spectra:["spectroscopy","infrared"],overlay:["data-processing","validation"]};
+const kgWorkspaces=[
+ ["research","Research analysis","Local experimental data import, processing, fitting and interpretation.",["data-processing","uncertainty","validation"]],
+ ["virtual-lab","Virtual laboratory","Integrated synthetic experiments.",[]],
+ ["advanced-lab","Advanced virtual experiments","Additional synthetic teaching experiments.",[]],
+ ["surface-explorer","Crystallographic surface explorer","Ideal low-index surface geometry.",["surface-state","nanoparticles","area"]],
+ ["mechanism-library","Molecular mechanism library","Formal reaction pathways and bookkeeping.",["pcet","adsorption"]],
+ ["comparison","Scientific comparison","Compare canonical profiles without ranking.",[]],
+ ["analyze","Experimental diagnosis","Teaching diagnostics and local quick analysis.",["validation","calibration"]]
+];
+let kgCache=null;
+function kgRegistry(){
+ if(kgCache)return kgCache;
+ const nodes=new Map(),edges=[],edgeKeys=new Set(),bySourceUrl=new Map(),sourceIds={base:[],library:[],advanced:[]},sourceEntries=[];
+ function add(id,type,title,description,route,options={}){
+  if(nodes.has(id)||!Object.hasOwn(kgTypes,type)||!title||!route)throw Error("Invalid or duplicate knowledge entity: "+id);
+  nodes.set(id,{id,type,title,description:description||"",route,anchor:options.anchor||"",params:options.params||null,aliases:options.aliases||""});
+  return id;
+ }
+ function edge(from,to,kind,evidence){
+  if(!nodes.has(from)||!nodes.has(to)||from===to||!Object.hasOwn(kgRelations,kind))throw Error("Invalid knowledge relationship: "+from+" "+kind+" "+to);
+  const key=from+"|"+kind+"|"+to;if(edgeKeys.has(key))return;edgeKeys.add(key);edges.push({from,to,kind,evidence});
+ }
+ function sourceRecord(id,title,href,desc,keep=false){
+  if(!keep&&bySourceUrl.has(href))return bySourceUrl.get(href);
+  const key=add("source:"+id,"source",title,desc,"reference",{anchor:id,aliases:href});
+  sourceEntries.push({id:key,anchor:id,title,href,description:desc});if(!bySourceUrl.has(href))bySourceUrl.set(href,key);return key;
+ }
+ sources.forEach(([title,href,desc],i)=>sourceIds.base.push(sourceRecord("source-"+i,title,href,desc,true)));
+ libRefs.forEach(([title,href],i)=>sourceIds.library.push(sourceRecord("source-library-"+i,title,href,"Reference assigned in the scientific library.")));
+ advRefs.forEach(([title,href],i)=>sourceIds.advanced.push(sourceRecord("source-advanced-"+i,title,href,"Reference assigned in the advanced experiment library.")));
+ const expRefs=new Map();
+ for(const e of wsExperiments)expRefs.set(e.id,(e.refs||[]).map(([title,href],i)=>sourceRecord("source-experiment-"+e.id+"-"+i,title,href,"Reference assigned in the integrated virtual laboratory.")));
+ for(const t of topics)add(t.id,"lesson",t.title,t.summary,artPath(t.id),{aliases:[t.id,chapters[t.ch-1],reactionCatalog.find(x=>x[0]===t.id)?.join(" ")||""].join(" ")});
+ for(const m of models){
+  add("model:"+m.id,"model",m.title,m.question,toolPath(m.id),{aliases:m.eq+" "+m.scope});
+  add("equation:"+m.id,"equation",m.title+" — equation",m.eq,"reference",{anchor:"equation-"+m.id,aliases:m.scope});
+ }
+ add("model:ir-tafel","model","Influence of iR Compensation on Tafel Analysis","Intrinsic, local and fitted Tafel slope comparison.","explore/ir-tafel",{aliases:"residual resistance uncompensated resistance Tafel slope"});
+ for(const [id,abbr,title,desc] of reactionCatalog)add("reaction:"+id,"reaction",title,desc,artPath(id),{anchor:"stoichiometry",aliases:abbr});
+ for(const m of libMaterials)add("material:"+m[0],"material",m[2],m[5],"materials/"+m[0],{aliases:m[1]+" "+m[3]+" "+m[4]});
+ for(const m of libMethods)add("method:"+m[0],"method",m[1],m[4],"characterization/"+m[0],{aliases:m[2]+" "+m[5]});
+ for(const e of wsExperiments)add("experiment:"+e.id,"experiment",e.title,e.scope,"virtual-lab",{params:{experiment:e.id}});
+ for(const [id,e] of Object.entries(advExperiments))add("advanced:"+id,"advanced",e.title,e.scope,"advanced-lab",{params:{experiment:id}});
+ for(const [id,e] of Object.entries(wsModes))add("analysis:"+id,"analysis",e.title,e.desc,"research",{params:{analysis:id}});
+ protocols.forEach(([title,id,goal],i)=>add("protocol:"+i,"protocol",title,goal,"lab",{anchor:"protocol-"+i,aliases:id}));
+ trouble.forEach(([title,id,desc],i)=>add("diagnostic:"+i,"diagnostic",title,desc,"analyze",{anchor:troubleAnchor(i),aliases:id}));
+ for(const [id,title,lesson] of libDiagnostics)add("diagnostic:guided-"+id,"diagnostic",title,"Rule-based checks; select the observed symptom. Not a diagnosis.","analyze",{params:{diagnostic:id},anchor:"lib-diagnostics",aliases:lesson});
+ for(const [id,ex] of Object.entries(studyExerciseMeta))add("exercise:"+ex.id,"exercise",article(id).title+" — practice",ex.objective,artPath(id),{anchor:"practice"});
+ for(const c of studyCourses())add("course:"+c.id,"course",c.title,c.objective,"paths",{anchor:"course-"+c.id});
+ for(const [key,value] of Object.entries(glossary))add("definition:"+glossaryAnchor(key),"definition",key,value,"reference",{anchor:glossaryAnchor(key)});
+ for(const [id,title,desc] of kgWorkspaces)add("workspace:"+id,"workspace",title,desc,id);
+ for(const t of topics){
+  for(const id of t.related)edge(t.id,id,"reading","Lesson related-reading registry");
+  for(const id of prerequisites[t.id]||[])edge(t.id,id,"prerequisite","Suggested prerequisite registry");
+  for(const id of new Set([t.tool,...(topicToolsV03[t.id]||[]),...(reactionDetails[t.id]?.tools||[])].filter(Boolean)))edge(t.id,"model:"+id,"model","Existing lesson/model assignment");
+  for(const i of assignedTopicRefs(t))edge(t.id,sourceIds.base[i],"citation","Existing lesson reference assignment");
+ }
+ for(const m of models){
+  edge("model:"+m.id,"equation:"+m.id,"equation","Model equation definition");
+  for(const i of modelSourceRefs(m))edge("model:"+m.id,sourceIds.base[i],"citation","Existing model reference assignment, including background reading");
+ }
+ for(const id of ["ohmic","tafel-method","exchange"])edge(id,"model:ir-tafel","model","Existing specialist simulator scope");
+ for(const [id] of reactionCatalog){edge(id,"reaction:"+id,"reaction","Canonical reaction catalog");edge("reaction:"+id,"workspace:mechanism-library","workspace","Formal mechanism workspace");}
+ for(const m of libMaterials){
+  for(const id of m[9])edge(id,"material:"+m[0],"material","Existing material profile reading links");
+  for(const i of m[10])edge("material:"+m[0],sourceIds.library[i],"citation","Existing material profile source");
+  edge("material:"+m[0],"workspace:comparison","workspace","Existing comparison catalog");
+ }
+ for(const m of libMethods){
+  for(const id of m[9])edge(id,"method:"+m[0],"method","Existing characterization profile reading links");
+  for(const id of libMethodModels[m[0]]||[])edge("method:"+m[0],"model:"+id,"model","Existing method model assignment");
+  for(const i of m[10])edge("method:"+m[0],sourceIds.library[i],"citation","Existing characterization profile source");
+  edge("method:"+m[0],"workspace:comparison","workspace","Existing comparison catalog");
+ }
+ for(const e of wsExperiments){
+  const key="experiment:"+e.id;
+  edge(e.lesson,key,"experiment","Existing experiment lesson assignment");
+  if(e.model)edge("model:"+e.model,key,"experiment","Existing experiment model assignment");
+  if(e.method)edge("method:"+e.method,key,"experiment","Existing experiment method assignment");
+  for(const id of expRefs.get(e.id))edge(key,id,"citation","Existing virtual experiment reference");
+  edge(key,"workspace:virtual-lab","workspace","Experiment catalog membership");
+ }
+ for(const [id,e] of Object.entries(advExperiments)){
+  const key="advanced:"+id;
+  edge(kgAdvancedLessons[id],key,"experiment","Curated teaching context: model scope, not experimental validation");
+  for(const i of e.refs||[])edge(key,sourceIds.advanced[i],"citation","Existing advanced experiment reference");
+  edge(key,"workspace:advanced-lab","workspace","Advanced experiment catalog membership");
+ }
+ for(const [id] of Object.entries(wsModes)){
+  const key="analysis:"+id;
+  for(const t of kgAnalysisLessons[id])edge(t,key,"analysis","Curated method applicability; check required columns and assumptions");
+  edge(key,"workspace:research","workspace","Existing technique-analysis module membership");
+ }
+ protocols.forEach((p,i)=>edge(p[1],"protocol:"+i,"protocol","Existing protocol lesson assignment"));
+ trouble.forEach((p,i)=>edge(p[1],"diagnostic:"+i,"diagnostic","Existing diagnostic lesson assignment"));
+ for(const [id,,lesson] of libDiagnostics)edge(lesson,"diagnostic:guided-"+id,"diagnostic","Existing guided checklist lesson assignment");
+ for(const [id,ex] of Object.entries(studyExerciseMeta))edge(id,"exercise:"+ex.id,"exercise","Existing lesson practice assignment");
+ for(const c of studyCourses())for(const id of c.lessons)edge(id,"course:"+c.id,"course","Existing course sequence");
+ for(const [key,id] of Object.entries(studyGlossaryLessons))if(Object.hasOwn(glossary,key))edge(id,"definition:"+glossaryAnchor(key),"definition","Existing glossary-to-lesson link");
+ for(const [id,,,lessons] of kgWorkspaces)for(const lesson of lessons)edge(lesson,"workspace:"+id,"workspace","Curated educational context");
+ const adjacency=new Map([...nodes.keys()].map(k=>[k,[]]));
+ for(const e of edges){adjacency.get(e.from).push({id:e.to,kind:e.kind,direction:"out",label:kgRelations[e.kind][0],evidence:e.evidence});adjacency.get(e.to).push({id:e.from,kind:e.kind,direction:"in",label:kgRelations[e.kind][1],evidence:e.evidence});}
+ kgCache={nodes,edges,adjacency,sourceEntries,sourceIds};return kgCache;
+}
+function kgURL(node,url){
+ const base=url(node.route),hash=base.startsWith("#/"),params={...(node.params||{})};
+ if(node.anchor&&hash)params.open=node.anchor;
+ const p=Object.entries(params).map(([k,v])=>encodeURIComponent(k)+"="+encodeURIComponent(v)).join("&");
+ return base+(p?"?"+p:"")+(!hash&&node.anchor?"#"+encodeURIComponent(node.anchor):"");
+}
+function kgFocusURL(id,url){return url("knowledge-map")+"?focus="+encodeURIComponent(id);}
+function kgNormalize(s){return String(s).normalize("NFKC").toLowerCase().replace(/−/g,"-");}
+function kgMatch(node,q){const hay=kgNormalize([node.title,node.id,node.aliases,node.description].join(" "));return kgNormalize(q).trim().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));}
+function kgConnections(id,type="all"){
+ const g=kgRegistry();return (g.adjacency.get(id)||[]).filter(e=>type==="all"||g.nodes.get(e.id).type===type);
+}
+function kgGraphLink(id,url,label="Explore connected knowledge →"){return '<a href="'+esc(kgFocusURL(id,url))+'">'+esc(label)+'</a>';}
+function kgOverview(id,url){
+ const g=kgRegistry(),n=g.nodes.get(id);if(!n)return "";
+ const counts=new Map();for(const e of kgConnections(id)){const t=g.nodes.get(e.id).type;counts.set(t,(counts.get(t)||new Set()).add(e.id));}
+ return '<section class="kg-overview" aria-label="Connected scientific resources"><strong>Connected knowledge</strong><p>'+[...counts].map(([t,set])=>set.size+" "+kgTypes[t].toLowerCase()).join(" · ")+'</p><p>'+kgGraphLink(id,url)+'</p></section>';
+}
+function kgEquationIndex(url){return models.map(m=>'<details class="panel equation-entry" id="equation-'+esc(m.id)+'"><summary>'+libLink(url,toolPath(m.id),esc(m.title))+'</summary>'+typeset(m)+symbolTable(m.id)+'<p>'+kgGraphLink("equation:"+m.id,url)+'</p></details>').join("");}
+function kgSourceIndex(url){return kgRegistry().sourceEntries.map(s=>'<p id="'+esc(s.anchor)+'"><a href="'+esc(s.href)+'">'+esc(s.title)+'</a><br>'+esc(s.description)+'<br>'+kgGraphLink(s.id,url,"Find citing Atlas resources →")+'</p>').join("");}
+function kgSearchExtras(){
+ return [...kgRegistry().nodes.values()].filter(n=>["equation","source","advanced","exercise"].includes(n.type)).map(n=>[n.route,esc(n.title),esc(n.description),kgTypes[n.type],n.aliases+" "+n.id,n.anchor,n.params]);
+}
+function kgOptions(q="",selected="interface"){
+ const g=kgRegistry(),items=[...g.nodes.values()];return Object.entries(kgTypes).map(([type,label])=>{
+  const list=items.filter(n=>n.type===type&&(n.id===selected||kgMatch(n,q)));
+  return list.length?'<optgroup label="'+esc(label)+'">'+list.map(n=>'<option value="'+esc(n.id)+'"'+(n.id===selected?" selected":"")+'>'+esc(n.title)+'</option>').join("")+'</optgroup>':"";
+ }).join("");
+}
+function libMapMarkup(url){
+ const g=kgRegistry();return '<p>Explore a focused scientific resource and its typed connections. Links indicate reading, catalog membership, teaching applicability or assigned sources — not causal or quantitative relationships or independent scientific endorsement.</p><p class="meta">'+g.nodes.size+' indexed resources · '+g.edges.length+' directed relationships</p><div class="kg-controls"><label>Find a resource<input type="search" id="kg-query" placeholder="Concept, acronym, equation, source…"></label><label>Focus on a scientific resource<select id="lib-map-select">'+kgOptions()+'</select></label><label>Connected resource type<select id="kg-type"><option value="all">All resource types</option>'+Object.entries(kgTypes).map(([k,label])=>'<option value="'+k+'">'+esc(label)+'</option>').join("")+'</select></label><button type="button" id="kg-reset">Reset filters</button></div><p id="kg-status" role="status" class="catalog-status"></p><div class="lib-map-roots">'+libMapRoots.map(id=>'<button type="button" data-map-id="'+id+'">'+esc(article(id).title)+'</button>').join("")+'</div><div id="lib-map-output"></div>';
+}
 function libMapMount(url,query=null){
  const sel=document.getElementById("lib-map-select");if(!sel)return;
- const focus=query?.get("focus");if(focus&&topics.some(t=>t.id===focus))sel.value=focus;
- const draw=()=>{const {id,out,incoming}=libMapData(sel.value),t=article(id),group=(ids)=>ids.length?ids.map(k=>'<div class="lib-map-node"><button type="button" data-map-id="'+esc(k)+'">'+esc(article(k).title)+'</button>'+libLink(url,"learn/"+k,"Read lesson →")+'</div>').join(""):"<p>No links in this direction.</p>";
- document.getElementById("lib-map-output").innerHTML='<div class="lib-map-center"><small>FOCUSED CONCEPT</small><h2>'+esc(t.title)+'</h2>'+libLink(url,"learn/"+id,"Open lesson →")+'</div><div class="lib-map-connect" aria-hidden="true"><span>↓</span><span>↑</span></div><div class="lib-map-columns"><section><h3>Suggested reading →</h3>'+group(out)+'</section><section><h3>← Lessons linking here</h3>'+group(incoming)+'</section></div>';};
- sel.onchange=draw;document.getElementById("main").addEventListener("click",e=>{const b=e.target.closest("[data-map-id]");if(b){sel.value=b.dataset.mapId;draw();}});draw();
+ const g=kgRegistry(),q=document.getElementById("kg-query"),type=document.getElementById("kg-type"),status=document.getElementById("kg-status"),output=document.getElementById("lib-map-output");
+ const focus=query?.get("focus");if(focus&&g.nodes.has(focus))sel.value=focus;
+ const draw=()=>{
+  const n=g.nodes.get(sel.value),connections=kgConnections(n.id,type.value),groups=new Map();
+  for(const e of connections){const other=g.nodes.get(e.id),key=e.direction+"|"+e.kind+"|"+other.type;if(!groups.has(key))groups.set(key,{label:e.label,type:other.type,entries:[]});groups.get(key).entries.push(e);}
+  const groupHTML=[...groups.values()].sort((a,b)=>a.type.localeCompare(b.type)||a.label.localeCompare(b.label)).map(group=>'<details class="kg-group"'+(group.entries.length<=4?" open":"")+'><summary><strong>'+esc(group.label)+'</strong><span>'+esc(kgTypes[group.type])+' · '+group.entries.length+'</span></summary><div class="kg-entries">'+group.entries.map(e=>{
+   const other=g.nodes.get(e.id);return '<div class="kg-node"><div><small>'+esc(kgTypes[other.type])+'</small><strong>'+esc(other.title)+'</strong><p>'+esc(e.evidence)+'</p></div><div class="kg-node-actions"><a href="'+esc(kgURL(other,url))+'">Open resource</a><button type="button" data-map-id="'+esc(other.id)+'" aria-label="'+esc("Focus on "+other.title)+'">Focus →</button></div></div>';
+  }).join("")+'</div></details>').join("");
+  output.innerHTML='<div class="lib-map-center kg-center"><small>'+esc(kgTypes[n.type])+'</small><h2>'+esc(n.title)+'</h2><p>'+esc(n.description)+'</p><p><a href="'+esc(kgURL(n,url))+'">Open resource →</a> · <a id="kg-share" href="'+esc(kgFocusURL(n.id,url))+'">Link to this focus</a></p></div><h2>Connected resources</h2><div class="kg-groups">'+(groupHTML||'<p>No recorded connections of this type. Choose another filter.</p>')+'</div>';
+  const total=kgConnections(n.id).length;status.textContent=connections.length+" of "+total+" relationships displayed · "+[...g.nodes.values()].filter(x=>kgMatch(x,q.value)).length+" matching focus resources"+(q.value&&!kgMatch(n,q.value)?" (current focus retained)":"")+".";
+ };
+ function updateOptions(){const old=sel.value;sel.innerHTML=kgOptions(q.value,old);sel.value=old;draw();}
+ function select(id){if(!g.nodes.has(id))return;q.value="";sel.innerHTML=kgOptions("",id);sel.value=id;draw();try{history.replaceState(null,"",kgFocusURL(id,url));}catch{}sel.focus();}
+ sel.onchange=()=>{draw();try{history.replaceState(null,"",kgFocusURL(sel.value,url));}catch{}};
+ q.oninput=updateOptions;type.onchange=draw;
+ document.getElementById("kg-reset").onclick=()=>{q.value="";type.value="all";updateOptions();};
+ document.getElementById("main").onclick=e=>{const b=e.target.closest("[data-map-id]");if(b)select(b.dataset.mapId);};draw();
 }
+
 function libDiagnosticMarkup(){return '<section class="panel" id="lib-diagnostics"><h2>Guided experimental diagnosis</h2><p>Choose an observed symptom and mark the checks you have considered. This is a rule-based checklist, not a diagnosis or probability ranking.</p><label>Observed symptom<select id="lib-issue">'+libDiagnostics.map(([id,t])=>'<option value="'+id+'">'+esc(t)+'</option>').join("")+'</select></label><div id="lib-checks"></div><p id="lib-check-status" role="status"></p></section>';}
-function libDiagnosticMount(url){
+function libDiagnosticMount(url,query=null){
  const sel=document.getElementById("lib-issue");if(!sel)return;
+ const wanted=query?.get("diagnostic");if(libDiagnostics.some(x=>x[0]===wanted))sel.value=wanted;
  const draw=()=>{const [,title,lesson,checks]=libDiagnostics.find(x=>x[0]===sel.value),box=document.getElementById("lib-checks");
  box.innerHTML=checks.map(([h,d],i)=>'<label class="lib-check"><input type="checkbox"><span><strong>'+esc(h)+'</strong><span>'+esc(d)+'</span></span></label>').join("")+'<p>'+libLink(url,"learn/"+lesson,"Read scientific explanation →")+'</p>';
  const count=()=>document.getElementById("lib-check-status").textContent=box.querySelectorAll("input:checked").length+" of "+checks.length+" checks considered. Checking a box does not establish or exclude a mechanism.";
