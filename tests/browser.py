@@ -241,7 +241,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             if i==0 and width in [360,1440]:
                 p.locator('html').evaluate("el=>el.dataset.theme='light'")
                 p.locator('.all-reactions').screenshot(path=f'screenshots/reaction-typography-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
-        p.goto(base+'lab/');assert p.locator('[id^=protocol-]').count()==50
+        p.goto(base+'lab/')
+        # The search input and live status also have protocol-* IDs, but are not protocols.
+        cards=p.locator('details.protocol-card')
+        assert cards.count()==50
+        assert sorted(cards.evaluate_all("els=>els.map(el=>el.id)"))==sorted(f'protocol-{n}' for n in range(50))
         p.goto(base+'paths/');assert p.locator('.learning-path').count()==15
         p.goto(base+'explore/ionic-strength/');p.locator('[name=c2]').fill('10');assert '40' in p.locator('.readout strong').inner_text()
         p.locator('#compare').click();assert p.locator('#clear-baseline').is_visible();p.locator('#reset').click();assert '25' in p.locator('.readout strong').inner_text()
