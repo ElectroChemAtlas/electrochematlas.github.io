@@ -33,3 +33,171 @@ function irTafelMarkup(url){
  <details class="panel it-panel"><summary><strong>Experimental considerations and common mistakes</strong></summary><p>Electrolyte conductivity, current distribution, geometry and reference sensing position determine Ru. A Luggin capillary can reduce the sensing distance, but may perturb the field or obstruct transport; distance alone does not determine resistance. Measure Ru under relevant conditions: the high-frequency real impedance intercept can estimate it if contacts, inductance, distributed response and frequency range are controlled. Current interrupt estimates the immediate voltage step relative to the interrupted current; finite bandwidth and rapid interfacial relaxation can bias it.</p><p>Positive feedback changes the applied control signal. Excessive feedback can cause oscillations, instability or overcompensation; follow instrument guidance and check stability. Ideal 100% mathematical correction does not imply 100% real-time feedback is safe. For offline correction of signed potential already corrected by fexisting, subtract I Ru(ftarget − fexisting), using consistent units. Do not double-correct. If Ru varies with bubbles, composition, temperature or geometry, a fixed Ru correction is insufficient; measure under the relevant conditions and propagate uncertainty.</p><p>Geometric area and ECSA describe different normalizations; use exactly the same area used to compute j to recover total current. Mass-normalized current requires the actual catalyst mass and matching units, not an electrode area. Tafel fits need a kinetically controlled steady interval, reliable reference calibration, background and transport assessment, no significant capacitive/parasitic current and reproducibility. Report fit limits, sampling, Ru determination, applied correction and residual uncertainty.</p><p><strong>Scope:</strong> fixed intrinsic slope, ideal one-branch kinetics, constant Ru and area, no transport, capacitive or parasitic current, no coverage changes or bubbles, consistent magnitude convention. Extrapolation near equilibrium is not mechanistically valid.</p><p>For real traces use <a href="${url('research')}">Research workspace: signed iR correction and technique analysis</a>. Experimental upload/fitting is not part of this idealized module; it remains a separate workflow.</p></details>
  <section class="panel it-panel"><h2>References and related models</h2><p class="model-scope">Independent scientific review pending. References support physical principles; these synthetic values are not extracted experimental data.</p><ul><li><a href="https://pubs.rsc.org/en/content/articlehtml/2022/ta/d2ta01393b">iR drop correction in electrocatalysis: everything one needs to know! (2022)</a> — correction and Tafel analysis.</li><li><a href="https://pubs.rsc.org/en/content/articlehtml/2022/ya/d2ya00076h">Dos and don’ts in screening water splitting electrocatalysts (2022)</a> — kinetic and measurement controls.</li><li><a href="https://www.gamry.com/application-notes/instrumentation/understanding-ir-compensation/">Gamry · Understanding iR Compensation</a> — reference position, current interrupt and feedback.</li><li><a href="https://www.wiley.com/en-us/electrochemical-methods-fundamentals-and-applications-3rd-edition-p-9781119334064">Bard, Faulkner &amp; White · Electrochemical Methods, 3rd ed.</a> — electrochemical kinetics and instrumentation.</li></ul><div class="it-related">${links.map(([r,t])=>`<a href="${url(r)}">${esc(t)}</a>`).join('')}</div></section></div>`;
 }
+
+function itMount(query=new URLSearchParams()){
+ const root=document.getElementById('it-workspace');if(!root)return;
+ const $=id=>root.querySelector('#it-'+id),keys=Object.keys(irTafel.spec),C={ideal:'#2779bd',apparent:'#d27b23',uncompensated:'#888b92',fit:'#9868c9',ref:'#87929a'};
+ const fmt=(v,n=5)=>v===null?'Not defined':Number.isFinite(v)?Number(v.toPrecision(n)).toString():'Not finite';
+ const number=id=>{const s=$(id).value.trim(),v=Number(s);if(!s||!Number.isFinite(v))throw Error('Enter a finite value for '+id+'.');return v;};
+ const info=(id,msg)=>{$(id).textContent=msg;},status=(s,err=false)=>{info('status',s);$('status').classList.toggle('notice',err);};
+ let p={...irTafel.defaults},fit=null,compRows=[],localRows=[],valid=true,view=null,drag=null,chartInfo={},compact=null;
+ const percentages=[0,50,85,90,95,99,100];
+ const paramCols=['b_mV_dec','Ru_ohm','compensation_percent','A_cm2','j0_mA_cm2','plot_min_mA_cm2','plot_max_mA_cm2','fit_lo_mA_cm2','fit_hi_mA_cm2'];
+ const params=()=>keys.map(k=>p[k]);
+ const read=()=>irTafel.validate(Object.fromEntries(keys.map(k=>[k,number(k)])));
+ const write=()=>{for(const k of keys){$(k).value=p[k];$(k+'-slider').value=irTafel.spec[k][2]?Math.log10(p[k]):p[k];}};
+ const checked=(id,k)=>$('show-'+id+'-'+k)?.checked!==false;
+ const metric=(label,value,unit='')=>`<div><span>${esc(label)}</span><strong>${esc(value)}</strong>${unit?`<small>${esc(unit)}</small>`:''}</div>`;
+ const table=(headers,rows)=>`<table><thead><tr>${headers.map(x=>`<th scope="col">${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((row,i)=>`<tr${i===rows.length-1?' class="it-last-row"':''}>${row.map((v,j)=>j===0?`<th scope="row">${esc(v)}</th>`:`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ function exportState(on){for(const b of root.querySelectorAll('[data-it-export],#it-comparison-csv,#it-local-csv,#it-sim-csv,#it-json,#it-share'))b.disabled=!on;}
+ function refresh(clearView=true){
+  try{const next=read();p=next;fit=irTafel.fit(p);valid=true;if(clearView)view=null;for(const k of keys)$(k+'-slider').value=irTafel.spec[k][2]?Math.log10(p[k]):p[k];exportState(true);
+   const warning=p.lo<10*p.j0?' The fit reaches near the exchange-current prefactor; the one-branch approximation may be invalid.':'';
+   status('Updated · '+irTafel.N+' log-spaced fitting points.'+warning,!!warning);
+   renderAll();
+  }catch(e){valid=false;exportState(false);status(e.message+' Previous valid plots and results remain displayed; exports are disabled until corrected.',true);}
+ }
+ function change(key,value){$(key).value=value;$('preset').value='';refresh();}
+ for(const k of keys){$(k).oninput=()=>{$('preset').value='';refresh();};$(k+'-slider').oninput=()=>{const v=Number($(k+'-slider').value);change(k,irTafel.spec[k][2]?Number((10**v).toPrecision(8)):v);};}
+ $('preset').onchange=()=>{const pr=irTafel.presets.find(x=>x.id===$('preset').value);if(pr){p={...pr.p};$('probe').value=p.hi;write();refresh();}};
+ $('reset').onclick=()=>{p={...irTafel.defaults};$('preset').value='partial';$('probe').value=p.hi;$('tol').value=2;$('tol-source').value='fit';$('drop-scale').value='log';$('heat-mode').value='fr';$('references').checked=false;$('geometry').value='circle';$('geom-a').value=6;$('geom-b').value=5;$('distance').value=35;$('share-wrap').hidden=true;for(const e of root.querySelectorAll('input[id^=it-show-]'))e.checked=true;geomMode();write();refresh();cell();};
+ function geomMode(){const t=$('geometry').value;$('geom-label').firstChild.textContent=t==='circle'?'Diameter (mm)':t==='rectangle'?'Width (mm)':'Normalization area (cm²)';$('geom-b-label').hidden=t!=='rectangle';}
+ $('geometry').onchange=()=>{geomMode();if($('geometry').value==='direct')$('geom-a').value=p.A;};
+ $('geom-apply').onclick=()=>{try{const A=irTafel.area($('geometry').value,number('geom-a'),$('geometry').value==='rectangle'?number('geom-b'):1);if(A<irTafel.spec.A[0]||A>irTafel.spec.A[1])throw Error('Calculated area is outside the simulator range (0.001–10 cm²).');change('A',A);info('geom-status','Calculated normalization area: '+fmt(A,9)+' cm². Match it to the area used for j.');}catch(e){info('geom-status',e.message);}};
+ function renderMetrics(){
+  const local=irTafel.at(p,p.hi);
+  $('metrics').innerHTML=[metric('Intrinsic slope',fmt(p.b),'mV/dec'),metric('Fitted apparent slope',fmt(fit.slope),'mV/dec'),metric('Residual resistance',fmt(fit.residual),'Ω'),metric('Uncompensated resistance',fmt(p.ru),'Ω'),metric('Fitted slope error',fmt(fit.error),'mV/dec'),metric('Relative fitted error',fmt(fit.relative),'%'),metric('Fit R²',fmt(fit.r2,7)),metric('Fit intercept',fmt(fit.intercept),'mV'),metric('Max residual drop in fit',fmt(fit.maxDrop),'mV')].join('');
+  info('insight',`At ${fmt(p.f)}% compensation, the fitted slope is ${fmt(fit.slope)} mV/dec, while the local slope at the upper fit limit (${fmt(p.hi)} mA/cm²) is ${fmt(local.local)} mV/dec. Intrinsic kinetics remain fixed at ${fmt(p.b)} mV/dec.`);
+ }
+ function compare(){
+  compRows=[...percentages.map(f=>[String(f)+'%',f]),['Selected '+fmt(p.f)+'%',p.f]].map(([label,f])=>({label,f,...irTafel.fit(p,f)}));
+  $('comparison').innerHTML=table(['Compensation','Residual (Ω)','Slope (mV/dec)','Error (mV/dec)','Relative (%)','R²'],compRows.map(a=>[a.label,fmt(a.residual),fmt(a.slope),fmt(a.error),fmt(a.relative),fmt(a.r2,7)]));
+  const js=[...new Set([p.jmin,p.lo,p.hi,p.jmax,...[.1,.5,1,2,3].filter(j=>j>=p.jmin&&j<=p.jmax),...irTafel.logGrid(p.lo,p.hi,6)])].sort((a,b)=>a-b);
+  localRows=js.map(j=>irTafel.at(p,j));$('local-table').innerHTML=table(['j (mA/cm²)','I (mA)','Total iR (mV)','Compensated (mV)','Residual (mV)','Local slope (mV/dec)','Local error (mV/dec)'],localRows.map(a=>[a.j,a.I,a.drop,a.compensated,a.remaining,a.local,a.error].map(v=>fmt(v,6))));
+ }
+ const series=(label,color,points,dash=false,markers=false)=>({label,color,points,dash,markers});
+ function clearChart(id,msg){$(id).textContent=msg;delete chartInfo[id];}
+ function chart(id,ss,xLabel,yLabel,{xRange,log=false,yRange=null,shade=false,handles=false,tip,highlight=null}={}){
+  const host=$(id),w=host.clientWidth||root.clientWidth||600,small=w<490;
+  const L=small?{width:340,height:294,pad:86,right:24,top:25,bt:65,ticks:3,equalAspect:false}:{width:640,height:320,pad:115,right:38,top:25,bt:65,ticks:5,equalAspect:false};
+  const all=ss.flatMap(s=>s.points);if(!all.length){clearChart(id,'No visible data in the selected display interval.');return;}
+  const tmp=document.createElement('div');tmp.innerHTML=graph({points:all,axes:[xLabel,yLabel],layout:L},null,false,{logX:false,logY:false,xRange,yRange});
+  const svg=tmp.firstElementChild,domain=JSON.parse(svg.dataset.domain),[a,b,c,d]=domain,{width,height,pad,right,top,bt}=L,ns='http://www.w3.org/2000/svg',pw=width-pad-right,ph=height-bt-top,px=x=>pad+(x-a)/(b-a)*pw,py=y=>height-bt-(y-c)/(d-c)*ph;
+  svg.removeAttribute('data-plot');svg.removeAttribute('data-domain');svg.setAttribute('class','plot it-chart');svg.setAttribute('aria-label',`${yLabel} versus ${xLabel}; ${ss.map(s=>s.label).join(', ')}. Numerical exports available.`);svg.setAttribute('tabindex','0');
+  if(log)svg.querySelectorAll('.plot-x-tick').forEach((el,i)=>el.textContent=fmt(10**(a+(b-a)*i/(L.ticks-1)),3));
+  const g=svg.querySelector('g[clip-path]');g.replaceChildren();
+  const element=(tag,attrs,parent=g)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));parent.append(e);return e;};
+  if(shade){const lo=Math.max(a,Math.log10(p.lo)),hi=Math.min(b,Math.log10(p.hi));if(lo<hi)element('rect',{x:px(lo),y:top,width:px(hi)-px(lo),height:ph,fill:'#9868c9','fill-opacity':'.11'});}
+  for(const s of ss){if(!s.points.length)continue;if(!s.markers&&s.points.length>1){element('polyline',{points:s.points.map(([x,y])=>`${px(x)},${py(y)}`).join(' '),fill:'none',stroke:s.color,'stroke-width':s.dash?2:2.8,'stroke-linecap':'round','stroke-linejoin':'round',...(s.dash?{'stroke-dasharray':'7 5'}:{})});}else for(const [x,y] of s.points)element('circle',{cx:px(x),cy:py(y),r:s.markers?4:3,fill:s.color,stroke:s.color});}
+  if(highlight){const [x,y]=highlight;element('circle',{cx:px(x),cy:py(y),r:6,fill:C.fit,stroke:'#fff','stroke-width':1.4});}
+  if(handles)for(const k of ['lo','hi']){const x=Math.log10(p[k]);if(x>=a&&x<=b){element('path',{d:`M${px(x)} ${top}V${height-bt}`,stroke:C.fit,'stroke-width':2,'stroke-dasharray':'5 4',fill:'none'});element('rect',{x:px(x)-7,y:top,width:14,height:ph,fill:'transparent','data-it-handle':k,style:'cursor:ew-resize;touch-action:none'});}}
+  host.replaceChildren(svg);
+  chartInfo[id]={svg,L,domain,tip,log,px,py};
+ }
+ function renderMain(){
+  const a=view?.x?.[0]??Math.log10(p.jmin),b=view?.x?.[1]??Math.log10(p.jmax),js=irTafel.logGrid(10**a,10**b),rows=js.map(j=>irTafel.at(p,j)),s=[];
+  for(const [k,l,c] of [['ideal','Intrinsic',C.ideal],['apparent','Partially compensated',C.apparent],['uncompensated','Uncompensated',C.uncompensated]])if(checked('main',k))s.push(series(l,c,rows.map(q=>[Math.log10(q.j),q[k]])));
+  if(checked('main','fit')){const lo=Math.max(a,Math.log10(p.lo)),hi=Math.min(b,Math.log10(p.hi));if(hi>=lo)s.push(series('OLS fit',C.fit,[[lo,fit.intercept+fit.slope*lo],[hi,fit.intercept+fit.slope*hi]],true));}
+  chart('main',s,'j (mA/cm², log scale)','Overpotential η (mV)',{xRange:[a,b],log:true,yRange:view?.y||null,shade:true,handles:true,tip:x=>{const j=10**x,q=irTafel.at(p,j);return `j ${fmt(j)} mA/cm² · intrinsic ${fmt(q.ideal)} mV · partially corrected ${fmt(q.apparent)} mV · uncompensated ${fmt(q.uncompensated)} mV${j>=p.lo&&j<=p.hi?' · fit '+fmt(fit.intercept+fit.slope*x)+' mV':''}`;}});
+  $('vx0').value=Number((10**a).toPrecision(9));$('vx1').value=Number((10**b).toPrecision(9));$('vy0').value=view?.y?.[0]??'';$('vy1').value=view?.y?.[1]??'';
+ }
+ function renderLocal(){
+  const a=Math.log10(p.jmin),b=Math.log10(p.jmax),rows=irTafel.logGrid(p.jmin,p.jmax).map(j=>irTafel.at(p,j)),s=[];
+  if(checked('local','ideal'))s.push(series('Intrinsic',C.ideal,[[a,p.b],[b,p.b]]));
+  if(checked('local','apparent'))s.push(series('Selected compensation',C.apparent,rows.map(q=>[Math.log10(q.j),q.local])));
+  if(checked('local','uncompensated'))s.push(series('Uncompensated',C.uncompensated,rows.map(q=>[Math.log10(q.j),q.localUncompensated])));
+  if($('references').checked)for(const y of [30,40,60,120])s.push(series('Illustrative '+y,C.ref,[[a,y],[b,y]],true));
+  chart('local',s,'j (mA/cm², log scale)','Local slope (mV/dec)',{xRange:[a,b],log:true,tip:x=>{const q=irTafel.at(p,10**x);return `j ${fmt(q.j)} mA/cm² · intrinsic ${fmt(p.b)} · selected ${fmt(q.local)} · uncompensated ${fmt(q.localUncompensated)} mV/dec · local error ${fmt(q.error)} mV/dec`;}});
+ }
+ function renderDrop(){
+  const log=$('drop-scale').value==='log',x=j=>log?Math.log10(j):j,js=log?irTafel.logGrid(p.jmin,p.jmax):Array.from({length:irTafel.N},(_,i)=>p.jmin+(p.jmax-p.jmin)*i/(irTafel.N-1)),rows=js.map(j=>irTafel.at(p,j)),s=[];
+  for(const [k,key,label,color] of [['total','drop','Total',C.uncompensated],['comp','compensated','Compensated',C.ideal],['res','remaining','Remaining',C.apparent]])if(checked('drop',k))s.push(series(label,color,rows.map(q=>[x(q.j),q[key]])));
+  chart('drop',s,log?'j (mA/cm², log scale)':'j (mA/cm²)','Ohmic drop (mV)',{xRange:[x(p.jmin),x(p.jmax)],log,tip:xv=>{const q=irTafel.at(p,log?10**xv:xv);return `j ${fmt(q.j)} mA/cm² · total ${fmt(q.drop)} mV · compensated ${fmt(q.compensated)} mV · remaining ${fmt(q.remaining)} mV`;}});
+ }
+ function renderSensitivity(){
+  const K=irTafel.fitFactor(p)*p.A*p.ru,calc=f=>p.b+K*(100-f)/100;
+  const s=[series('Intrinsic slope',C.ideal,[[0,p.b],[100,p.b]],true),series('Fitted slope',C.apparent,Array.from({length:101},(_,i)=>[i,calc(i)])),series('Comparison percentages',C.apparent,percentages.map(f=>[f,calc(f)]),false,true)];
+  chart('sensitivity',s,'Compensation (%)','Fitted slope (mV/dec)',{xRange:[0,100],highlight:[p.f,fit.slope],tip:x=>`Compensation ${fmt(x,4)}% · fitted slope ${fmt(calc(x))} mV/dec · error ${fmt(calc(x)-p.b)} mV/dec`});
+ }
+ function probe(){const j=number('probe');if(j<1e-9||j>1000)throw Error('Probe current must be 10⁻⁹–1000 mA/cm².');return j;}
+ function renderHeat(){
+  try{
+   const j=probe(),mode=$('heat-mode').value,K=irTafel.fitFactor(p),logJ=[Math.log10(Math.min(p.jmin,j)),Math.log10(Math.max(p.jmax,j))],axis={
+    fr:[['Compensation (%)',0,100,false],['Ru (Ω)',0,1000,false],p.f,p.ru,false],
+    fj:[['Compensation (%)',0,100,false],['j (mA/cm², log)',...logJ,true],p.f,j,true],
+    ar:[['Area (cm², log)',-3,1,true],['Ru (Ω)',0,1000,false],p.A,p.ru,false],
+    jr:[['j (mA/cm², log)',...logJ,true],['Ru (Ω)',0,1000,false],j,p.ru,true]
+   }[mode];
+   const [ax,ay,sx,sy,local]=axis,host=$('heat'),small=(host.clientWidth||root.clientWidth)<490,W=small?340:640,H=small?340:390,L=small?84:110,R=small?25:44,T=20,B=105,PW=W-L-R,PH=H-T-B,n=26;
+   const val=(a,u)=>a[3]?10**(a[1]+(a[2]-a[1])*u):a[1]+(a[2]-a[1])*u;
+   const pos=(a,v)=>((a[3]?Math.log10(v):v)-a[1])/(a[2]-a[1]);
+   const error=(x,y)=>irTafel.heatError(p,mode,x,y,j,K),max=Math.max(...[0,1].flatMap(x=>[0,1].map(y=>error(val(ax,x),val(ay,y)))));
+   const colors=[[239,247,251],[180,218,231],[92,170,201],[31,103,158],[16,47,94]],color=t=>{const z=Math.max(0,Math.min(1,t))*4,i=Math.min(3,Math.floor(z)),u=z-i;return '#'+colors[i].map((c,k)=>Math.round(c+(colors[i+1][k]-c)*u).toString(16).padStart(2,'0')).join('');};
+   const cells=[];let markup='';
+   for(let iy=0;iy<n;iy++)for(let ix=0;ix<n;ix++){const x=val(ax,(ix+.5)/n),y=val(ay,(iy+.5)/n),e=error(x,y),k=cells.length;cells.push({ix,iy,x,y,e});markup+=`<rect data-cell="${k}" x="${L+ix*PW/n}" y="${T+(n-1-iy)*PH/n}" width="${PW/n+.15}" height="${PH/n+.15}" fill="${color(max?e/max:0)}"><title>${esc(ax[0])} ${fmt(x)}; ${esc(ay[0])} ${fmt(y)}; error ${fmt(e)} mV/dec</title></rect>`;}
+   const tickN=small?3:5;
+   for(let i=0;i<tickN;i++){const t=i/(tickN-1);markup+=`<text x="${L+t*PW}" y="${T+PH+19}" text-anchor="middle">${fmt(val(ax,t),3)}</text><text x="${L-8}" y="${T+(1-t)*PH+4}" text-anchor="end">${fmt(val(ay,t),3)}</text>`;}
+   markup+=`<text x="${L+PW/2}" y="${T+PH+40}" text-anchor="middle">${esc(ax[0])}</text><text transform="translate(15 ${T+PH/2}) rotate(-90)" text-anchor="middle">${esc(ay[0])}</text>`;
+   const xx=L+pos(ax,sx)*PW,yy=T+(1-pos(ay,sy))*PH;
+   markup+=`<circle cx="${xx}" cy="${yy}" r="6" fill="none" stroke="#fff" stroke-width="4" pointer-events="none"/><circle cx="${xx}" cy="${yy}" r="6" fill="none" stroke="#171717" stroke-width="1.8" pointer-events="none"/>`;
+   const barY=H-35,barW=PW;
+   for(let i=0;i<80;i++)markup+=`<rect x="${L+i*barW/80}" y="${barY}" width="${barW/80+.2}" height="12" fill="${color(max?i/79:0)}"/>`;
+   markup+=`<text x="${L}" y="${H-6}" text-anchor="start">0</text><text x="${L+barW}" y="${H-6}" text-anchor="end">${fmt(max,4)} mV/dec</text>`;
+   host.innerHTML=`<svg class="plot it-heat" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="${local?'Analytical local':'Regression-derived fitted'} slope error heatmap. Arrow keys inspect cells. Circle marks selected parameter combination.">${markup}</svg>`;
+   const selected=error(sx,sy);info('heat-caption',`${local?'Analytical local':'Regression-derived finite-interval'} slope error (mV/dec). ${local?'Selected probe current: '+fmt(j)+' mA/cm².':'Fit: '+fmt(p.lo)+'–'+fmt(p.hi)+' mA/cm².'} All other parameters fixed. Circle marks current setting: ${fmt(selected)} mV/dec. Color scale rescales to the current map.`);
+   const svg=host.firstElementChild;let idx=Math.max(0,Math.min(n-1,Math.floor(pos(ay,sy)*n)))*n+Math.max(0,Math.min(n-1,Math.floor(pos(ax,sx)*n)));
+   const show=i=>{const q=cells[i];if(!q)return;idx=i;info('heat-cursor',`${ax[0]} ${fmt(q.x)} · ${ay[0]} ${fmt(q.y)} · ${local?'local':'fitted'} slope error ${fmt(q.e)} mV/dec (cell center)`);};
+   svg.onpointermove=svg.onclick=e=>{const k=e.target.getAttribute('data-cell');if(k!==null)show(Number(k));};
+   svg.onkeydown=e=>{let k=idx;if(e.key==='ArrowRight')k=Math.min(idx+1,Math.floor(idx/n)*n+n-1);else if(e.key==='ArrowLeft')k=Math.max(idx-1,Math.floor(idx/n)*n);else if(e.key==='ArrowUp')k=Math.min(idx+n,(n-1)*n+idx%n);else if(e.key==='ArrowDown')k=Math.max(idx-n,idx%n);else return;e.preventDefault();show(k);};
+   show(idx);
+  }catch(e){$('heat').textContent=e.message;info('heat-caption','Heatmap unavailable until the probe value is valid.');info('heat-cursor','');}
+ }
+ function renderTolerance(){
+  try{const j=$('tol-source').value==='fit'?p.hi:probe(),limit=number('tol');if(limit<0||limit>1e6)throw Error('Tolerance must be between 0 and 1,000,000 mV/dec.');const q=irTafel.tolerance(p,j,limit);$('tolerance').innerHTML=[metric('Evaluation current density',fmt(j),'mA/cm²'),metric('Maximum residual resistance',fmt(q.rmax),'Ω'),metric('Minimum compensation',fmt(q.fmin),'%'),metric('Maximum allowable j',q.jmax===null?'No finite ohmic bound':fmt(q.jmax),q.jmax===null?'':'mA/cm²')].join('');}catch(e){$('tolerance').textContent=e.message;}
+ }
+ function renderAll(){renderMetrics();compare();renderMain();renderLocal();renderDrop();renderSensitivity();renderHeat();renderTolerance();}
+ function plotPosition(id,e){
+  const g=chartInfo[id];if(!g||!g.svg.isConnected)return null;const m=g.svg.getScreenCTM();if(!m)return null;const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()),{width,height,pad,right,top,bt}=g.L,[a,b,c,d]=g.domain;
+  if(q.x<pad-2||q.x>width-right+2||q.y<top-4||q.y>height-bt+4)return null;return Math.max(a,Math.min(b,a+(q.x-pad)/(width-pad-right)*(b-a)));
+ }
+ for(const id of ['main','local','drop','sensitivity']){
+  const host=$(id);host.onpointermove=e=>{if(!valid)return;const x=plotPosition(id,e);if(x===null)return;
+   if(id==='main'&&drag){const low=Math.log10(p.jmin),high=Math.log10(p.jmax),gap=.00002,v=drag==='lo'?Math.max(low,Math.min(x,Math.log10(p.hi)-gap)):Math.min(high,Math.max(x,Math.log10(p.lo)+gap));$(drag).value=Number((10**v).toPrecision(10));$('preset').value='';refresh(false);return;}
+   if(chartInfo[id]?.tip)info(id+'-cursor',chartInfo[id].tip(x));};host.onclick=e=>{const x=plotPosition(id,e);if(x!==null&&valid&&chartInfo[id]?.tip)info(id+'-cursor',chartInfo[id].tip(x));};
+  let keyboardX=null;host.onkeydown=e=>{if(!valid||!chartInfo[id]||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();const [a,b]=chartInfo[id].domain;keyboardX=Math.max(a,Math.min(b,(keyboardX??(a+b)/2)+(e.key==='ArrowRight'?1:-1)*(b-a)/40));info(id+'-cursor',chartInfo[id].tip(keyboardX));};
+ }
+ $('main').onpointerdown=e=>{if(!valid)return;const k=e.target.getAttribute('data-it-handle');if(k){e.preventDefault();drag=k;$('main').setPointerCapture(e.pointerId);}};
+ $('main').onpointerup=$('main').onpointercancel=()=>{drag=null;};$('main').onlostpointercapture=()=>{drag=null;};
+ const redraw=()=>{if(valid)try{renderMain();}catch(e){status(e.message,true);}};
+ for(const e of root.querySelectorAll('input[id^=it-show-main-]'))e.onchange=redraw;
+ for(const e of root.querySelectorAll('input[id^=it-show-local-],#it-references'))e.onchange=()=>{if(valid)renderLocal();};
+ for(const e of root.querySelectorAll('input[id^=it-show-drop-],#it-drop-scale'))e.onchange=()=>{if(valid)renderDrop();};
+ $('focus').onclick=()=>{$('show-main-uncompensated').checked=false;$('show-main-ideal').checked=$('show-main-apparent').checked=$('show-main-fit').checked=true;view=null;redraw();};
+ $('main-auto').onclick=()=>{view=null;redraw();};
+ function navigate(kind){if(!valid)return;const lo=Math.log10(p.jmin),hi=Math.log10(p.jmax),[a,b]=view?.x||[lo,hi],span=b-a;let n=kind==='zoom'?span*.65:kind==='out'?span/.65:span;n=Math.min(hi-lo,Math.max(.00002,n));let center=(a+b)/2+(kind==='left'?-.22:kind==='right'?.22:0)*span;center=Math.max(lo+n/2,Math.min(hi-n/2,center));view={x:[center-n/2,center+n/2],y:null};redraw();}
+ for(const k of ['zoom','out','left','right'])$('main-'+k).onclick=()=>navigate(k);
+ $('view-apply').onclick=()=>{try{if(!valid)return;const a=number('vx0'),b=number('vx1');if(!(a>=p.jmin&&b<=p.jmax&&a>0&&Math.log10(b/a)>=1e-5))throw Error('Manual current-density limits must be increasing and inside the plot range.');let y=null;if($('vy0').value!==''||$('vy1').value!==''){y=[number('vy0'),number('vy1')];if(!(y[1]>y[0]&&Number.isFinite(y[1]-y[0])))throw Error('Enter two finite increasing overpotential limits.');}view={x:[Math.log10(a),Math.log10(b)],y};redraw();}catch(e){status(e.message,true);}};
+ for(const k of ['heat-mode','probe'])$(k).oninput=()=>{if(valid){renderHeat();renderTolerance();}};
+ for(const k of ['tol','tol-source'])$(k).oninput=()=>{if(valid)renderTolerance();};
+ root.querySelectorAll('[data-it-tol]').forEach(b=>b.onclick=()=>{$('tol').value=b.dataset.itTol;if(valid)renderTolerance();});
+ function cell(){
+  const x=126+Number($('distance').value)*.95;
+  const body=`<rect x="113" y="12" width="134" height="44" rx="6" fill="var(--surface)" stroke="currentColor"/><text x="180" y="39" text-anchor="middle" fill="currentColor" font-size="15">Potentiostat</text><path d="M25 92V34H113M247 34H335V92M180 56V76H${x}V106" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 91V252H344V91" fill="none" stroke="currentColor" stroke-width="2"/><rect x="18" y="121" width="324" height="129" fill="var(--pale)"/><rect x="25" y="92" width="20" height="123" rx="3" fill="#2779bd"/><rect x="315" y="92" width="20" height="123" rx="3" fill="#888b92"/><rect x="${x-6}" y="90" width="12" height="70" rx="4" fill="var(--surface)" stroke="currentColor" stroke-width="2"/><circle cx="${x}" cy="161" r="4" fill="#9868c9"/>${dlabel(35,82,'WE',13)}${dlabel(325,82,'CE',13)}${dlabel(x,84,'RE',13)}${darr(55,207,306,207,'#d27b23')}${dlabel(180,229,'Anodic current path I',13)}<path d="M45 155H${x}M45 150V160M${x} 150V160" stroke="#9868c9" stroke-width="2" fill="none" stroke-dasharray="4 3"/>${dlabel((45+x)/2,145,'Ru region',12)}${dlabel(180,184,'Electrolyte',13)}${dlabel(78,116,'Einterface',12)}${dlabel(x,174,'Sense',11)}`;
+  $('cell').innerHTML=svgFigure('Three-electrode cell · reference sensing',body,'Qualitative current field, not a geometric resistance calculation. RE senses solution potential locally with negligible current; WE–CE carries the measured current. Moving the sensing position changes the uncompensated potential contribution in a geometry-dependent way.','0 0 360 266');
+  info('cell-readout','At the upper fit limit: total iR = '+fmt(irTafel.at(p,p.hi).drop)+' mV, remaining = '+fmt(irTafel.at(p,p.hi).remaining)+' mV. Moving the reference sensing marker does not change Ru numerically; measure Ru for the actual cell.');
+ }
+ $('distance').oninput=cell;
+ function csv(headers,rows){return [headers,...rows].map(row=>row.map(v=>v===null?'':String(v)).join(',')).join('\n')+'\n';}
+ const rowCommon=()=>['synthetic',...params()];
+ const currentColumns=['j_mA_cm2','I_mA','total_iR_mV','compensated_iR_mV','residual_iR_mV','local_slope_mV_dec','local_error_mV_dec'];
+ const currentRow=q=>[q.j,q.I,q.drop,q.compensated,q.remaining,q.local,q.error];
+ $('comparison-csv').onclick=()=>{if(valid)wsDownload('atlas-ir-tafel-comparison.csv',csv(['origin',...paramCols,'evaluated_compensation_percent','residual_R_ohm','fitted_slope_mV_dec','slope_error_mV_dec','relative_error_percent','R2','intercept_mV'],compRows.map(q=>[...rowCommon(),q.f,q.residual,q.slope,q.error,q.relative,q.r2,q.intercept])));};
+ $('local-csv').onclick=()=>{if(valid)wsDownload('atlas-ir-tafel-local.csv',csv(['origin',...paramCols,...currentColumns],localRows.map(q=>[...rowCommon(),...currentRow(q)])));};
+ $('sim-csv').onclick=()=>{if(!valid)return;const rows=[...irTafel.logGrid(p.jmin,p.jmax).map(j=>['plot',j]),...irTafel.logGrid(p.lo,p.hi).map(j=>['fit',j])].map(([grid,j])=>{const q=irTafel.at(p,j);return [...rowCommon(),grid,...currentRow(q),q.ideal,q.apparent,q.uncompensated,q.localUncompensated,grid==='fit'?fit.intercept+fit.slope*Math.log10(j):''];});wsDownload('atlas-ir-tafel-simulation.csv',csv(['origin',...paramCols,'grid',...currentColumns,'intrinsic_eta_mV','apparent_eta_mV','uncompensated_eta_mV','uncompensated_local_slope_mV_dec','fitted_eta_mV'],rows));};
+ $('json').onclick=()=>{if(valid)wsDownload('atlas-ir-tafel-parameters.json',JSON.stringify({atlasVersion:ATLAS_VERSION,schemaVersion:1,origin:'synthetic',parameters:Object.fromEntries(paramCols.map((k,i)=>[k,params()[i]])),fit:{...fit,units:{slope:'mV/dec',error:'mV/dec',intercept:'mV',relative:'%',maxDrop:'mV',residual:'Ω'},sampling:'uniform in log10(j/(1 mA/cm²))',freeIntercept:true},assumptions:'Magnitude convention, constant Ru, fixed b, ideal Tafel kinetics; no experimental noise or transport.'},null,2),'application/json');};
+ root.querySelectorAll('[data-it-export]').forEach(b=>b.onclick=()=>{if(!valid)return;const [id,type]=b.dataset.itExport.split(':'),svg=$(id).querySelector('svg');if(!svg){status('No visible chart to export.',true);return;}const body=plotExportSVG(svg),name='atlas-ir-tafel-'+id;if(type==='svg'){wsDownload(name+'.svg',body,'image/svg+xml');return;}const u=URL.createObjectURL(new Blob([body],{type:'image/svg+xml'})),img=new Image();img.onload=()=>{try{const vb=svg.getAttribute('viewBox').split(' ').map(Number),canvas=document.createElement('canvas');canvas.width=vb[2]*3;canvas.height=vb[3]*3;canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{if(blob)wsDownload(name+'.png',blob,'image/png');else status('PNG export failed; use SVG.',true);},'image/png');}finally{URL.revokeObjectURL(u);}};img.onerror=()=>{URL.revokeObjectURL(u);status('PNG export failed; use SVG.',true);};img.src=u;});
+ $('share').onclick=()=>{if(!valid)return;const q=new URLSearchParams(keys.map(k=>[k,String(p[k])])),u=new URL(location.href);if(u.hash.startsWith('#/'))u.hash='#/explore/ir-tafel?'+q;else u.search=q.toString();$('share-wrap').hidden=false;$('share-url').value=u.href;$('share-url').focus();$('share-url').select();};
+ try{if(keys.some(k=>query.has(k))){const q={...p};for(const k of keys)if(query.has(k)){const v=query.get(k);q[k]=v.trim()===''?NaN:Number(v);}p={...irTafel.validate(q)};$('preset').value='';$('probe').value=p.hi;}}catch(e){status('Invalid shared configuration; defaults restored.',true);p={...irTafel.defaults};}
+ write();geomMode();refresh();cell();
+ if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>{if(!root.isConnected){observer.disconnect();return;}const now=[$('main'),$('local'),$('drop'),$('sensitivity'),$('heat')].map(e=>e.clientWidth<490).join(',');if(now!==compact){compact=now;if(valid){renderMain();renderLocal();renderDrop();renderSensitivity();renderHeat();}}});observer.observe(root);}
+}
