@@ -1,0 +1,28 @@
+# Atlas design system and research integration — Phase D first increment
+
+Status: candidate, 7 December 2026. Base d76f46367bda09c7720ba1f59360e3bf1d1d1832. Existing visual baseline from merged PRs #19, #20 and #21. Representative actual screenshots previously inspected from exact-main artifact 16049317400 and PR #21 artifact 16050630293: Home, reaction/characterization cards, protocol grouping, virtual lab and B3 mechanisms. PR #21 corrected molecular icon overlap; long closed native pathway labels can still truncate on phones, with full pathway text visible below. No new D visual approval until candidate screenshots are inspected.
+
+## Shared primitives and route map
+| Area | Shared component and contract |
+| --- | --- |
+| Global palette and type | style.css root tokens --bg, --surface, --side, --ink, --muted, --line, --green, --pale, --hero, --accent. Preserve existing editorial headings, scientific green card identifiers, theme and focus. No new framework. |
+| Home, Reactions, Characterization | Preserve existing card layout, typography, icons, category filters and direct specialist shortcuts; no duplicated D/E landing directory. |
+| Navigation and discovery | Keep four global groups, stable routes, search, hash routing, keyboard/mobile menu and deep links. New local task switch is inside existing Research route. |
+| Lab and experiments | Preserve six protocol groups, five experiment groups, original setup diagrams, synthetic origin, full CSV and existing technique-transfer contract. |
+| Research | render.js page header + rdWorkspaceMarkup; two local tasks Import & process and Technique analysis. Existing wsAnalysisMarkup/mount retained. Virtual-lab transfer opens technique analysis automatically. One dataset and recipe survive task changes, not page reload. |
+| Fields and disclosures | Existing panel, ws-layout, ws-buttons, model-scope. New scoped rd-fields and mapping rows use same palette/borders. Column mapping previews at most three source records per column; optional metadata and provenance disclosed. No raw default numeric tables. |
+| Charts | client.js graph, plotDomain, plotTickLabels and plotExportSVG reused. rdPlotSeries splits missing values and retains acquisition-order extrema; rdPlotGraphic replaces continuous lines with segment polylines/single points. Same-unit comparison solid/dashed, incompatible axes separate. Full numeric CSV independent of display. Existing plot zoom/pan/PNG not wired to new trace preview until gap-aware plot controls are validated. |
+| E curriculum | Later augment existing content/curriculum/field/illustrations and paths. Preserve lesson URLs and source registry. |
+
+## User journeys
+1. ORR beginner: Home → ORR card → balanced pathway → linked RRDE simulation → lesson. Preserve links/back.
+2. Calibration: Lab → search RRDE → collection calibration protocol; category expansion and offline anchors.
+3. ATR-SEIRAS: Characterization → optical filter → method card → setup/related experiment.
+4. Virtual experiment: grouped selector → parameters → plot → full synthetic CSV / Analyze this trace → legacy technique analysis. Retain origin and settings; no new automatic transfer to schema yet.
+5. Research: choose file/paste → origin/settings → inspect columns → explicit roles/units → confirm immutable dataset → preview transformation and linked trace → apply/discard → undo/redo → raw and processed exports plus recipe. Task switch preserves active dataset.
+
+## New figure provenance
+D trace inspection is computed from user-mapped or explicitly synthetic source values, not a schematic or validated scientific simulation. Axes use canonical channel units; no reference conversion. Missing pairs split paths; extrema and acquisition order retained within display buckets. Comparison orange dashed versus green solid with text legend; different units/bases shown separately. SVG has axis labels and accessible description, numeric CSV alternative; no animation. Source: local data and explicit processing equations documented in SCIENTIFIC_REVIEW.md. Reuses shared graph/plot export primitives. Test gaps, narrow spikes, reversal, separate dimensions, numeric export and responsive bounds.
+
+## Verification matrix
+Existing tests for navigation, typography, reactions, methods, categories, links, virtual labs, offline and actual exports remain intact. Added root/project flow for synthetic import, mapping, source byte export, numerical CSV, JSON, SVG, preview/apply, undo/redo, separate units, tab context, 360/390/768/1440 layout and light/dark screenshots. Offline PWA test repeats synthetic import and processing after legacy transfer. Candidate screenshots: research-import-{360,1440}.png and research-process-{light,dark}-{360,1440}.png. Review actual artifacts, not mockups. Keyboard controls use native buttons/labels/selects; full screen-reader and physical-device audit pending. New workflow intentionally omits D4–D7, project storage and full plotting controls rather than showing inert tasks. Initial 2 MB/50k rows/64 columns/100 operations limits are provisional. No independent scientific or visual approval is implied by unit tests.
