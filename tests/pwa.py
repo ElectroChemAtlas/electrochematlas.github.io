@@ -65,6 +65,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('#mp-comparison summary').click();assert 'Different net species balances' in p.locator('#mp-compare-output').inner_text()
         p.locator('#mp-reaction').select_option('oer');p.locator('#mp-energetics summary').click()
         assert p.locator('#mp-energy-result svg').is_visible()
+        p.goto(base+'virtual-lab/')
+        for experiment in ['cv-kinetic','cv-surface-kinetic']:
+            p.locator('#ws-experiment').select_option(experiment)
+            assert p.locator('.kinetic-cv-diagnostics .plot').count()==2
+            with p.expect_download() as save:p.locator('#ws-lab-export').click()
+            assert save.value.suggested_filename=='atlas-synthetic-'+experiment+'.csv'
         p.goto(base+'advanced-lab/');p.locator('#adv-experiment').select_option('xps');assert p.locator('#adv-output .plot').is_visible()
         p.goto(base+'materials/pd/');assert 'octahedral' in p.locator('main').inner_text()
         p.goto(base+'characterization/xps/');assert p.locator('math').count()==1

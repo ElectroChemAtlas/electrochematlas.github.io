@@ -196,6 +196,39 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         for experiment in ['rde','rrde','eis','chrono','ir','cv']:
             p.locator('#ws-experiment').select_option(experiment)
             assert p.locator('#ws-lab-output .plot').first.is_visible(),experiment
+        for experiment in ['cv-kinetic','cv-surface-kinetic']:
+            p.locator('#ws-experiment').select_option(experiment)
+            expect(p.locator('#ws-lab-output .plot').first).to_be_visible()
+            assert p.locator('.kinetic-cv-diagnostics .plot').count()==2
+            assert 'Faradaic sampled peak separation' in p.locator('#ws-lab-output').inner_text()
+            parameter='logK0' if experiment=='cv-kinetic' else 'logKs'
+            before=p.locator('#ws-lab-output').inner_text()
+            p.locator('[name='+parameter+']').fill('-1')
+            assert p.locator('#ws-lab-export').is_disabled() and p.locator('#ws-send').is_disabled()
+            p.locator('#ws-run').click()
+            assert p.locator('#ws-lab-output').inner_text()!=before
+            with p.expect_download() as save:p.locator('#ws-lab-export').click()
+            assert save.value.suggested_filename=='atlas-synthetic-'+experiment+'.csv'
+            lines=Path(save.value.path()).read_text().splitlines()
+            assert 'faradaic_charge_C' in lines[0] and 'parameter_'+parameter in lines[0] and len(lines)>1000
+            assert 'surface_red_fraction' in lines[0] if experiment=='cv-kinetic' else 'red_coverage_fraction_end' in lines[0]
+            p.locator('[name=halfSteps]').fill('300.5');p.locator('#ws-run').click()
+            assert 'Numerical intervals' in p.locator('#ws-lab-output').inner_text()
+            assert p.locator('#ws-lab-export').is_disabled()
+            p.locator('#ws-reset').click()
+            for width in [360,390,768,1440]:
+                p.set_viewport_size({'width':width,'height':900})
+                assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(experiment,width)
+                if i==0 and width in [360,1440]:
+                    p.locator('html').evaluate("el=>el.dataset.theme='light'")
+                    p.locator('#virtual-workspace').screenshot(path=f'screenshots/{experiment}-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+            p.locator('#ws-send').click()
+            expect(p.locator('h1')).to_have_text('Advanced experimental data analysis')
+            assert p.locator('#ws-mode').input_value()=='cv'
+            assert 'Synthetic trace transferred' in p.locator('#ws-origin').inner_text()
+            p.locator('#ws-analyze').click()
+            assert 'Cathodic charge' in p.locator('#ws-analysis-output').inner_text()
+            p.goto(base+'virtual-lab/')
         p.locator('#ws-experiment').select_option('rrde')
         nplot=p.locator('#rrde-apparent-n .plot')
         assert nplot.locator('.plot-y-tick').all_text_contents()==['2','2.5','3','3.5','4']
