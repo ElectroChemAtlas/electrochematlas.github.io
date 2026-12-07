@@ -4,7 +4,7 @@ import vm from "node:vm";
 import {readFileSync as read} from "node:fs";
 const e=vm.createContext({});
 for(const file of ["science","models","content","field","curriculum","illustrations","data","research","research-data","research-analysis","research-methods","research-workspace","research-tasks","ir-tafel","ir-tafel-ui","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
-const s=vm.runInContext("({experimentalCases,ecCaseData,ecCaseWindow,ecCaseAnalyze,ecCasePlot,ecCaseFitMarkup,kgRegistry,kgSearchExtras,kgURL,page,wsModes,F,R})",e);
+const s=vm.runInContext("({experimentalCases,ecCaseData,ecCaseWindow,ecCaseAnalyze,ecCasePlot,ecCaseFitMarkup,ecCaseSettingsMarkup,kgRegistry,kgSearchExtras,kgURL,page,wsModes,wsAnalyze,wsParse,wsCSV,F,R})",e);
 const near=(a,b,tol=1e-10)=>assert.ok(Math.abs(a-b)<=tol*Math.max(1,Math.abs(a),Math.abs(b)),a+" vs "+b);
 const cs=s.experimentalCases,g=s.kgRegistry(),serialize=x=>JSON.stringify(x);
 test("Three staged case modules preserve canonical routes, source connections and full synthetic observations",()=>{
@@ -73,4 +73,20 @@ test("Chrono matched blank preserves time, removes signed additive charge, and r
  near(slope(earlyDerived.result),slope(lateDerived.result));
  for(const a of [earlyDerived,lateDerived]){const inferred=Math.PI*(slope(a.result)*1e-3/(s.F*.196*.5*1e-6))**2;near(inferred,1e-5,1e-12);}
  assert.ok(Math.abs(slope(late.result)-slope(lateDerived.result))<1e-5);
+});
+
+test("Exported case CSV and visible exact settings reproduce identical results for every raw and derived interval",()=>{
+ for(const c of Object.values(cs)){
+  const data=s.ecCaseData(c);
+  for(const w of c.windows)for(const derived of [false,true]){
+   const original=s.ecCaseAnalyze(c,data,w.id,derived);
+   const html=s.ecCaseSettingsMarkup(c.mode,original.settings);
+   const copied=Object.fromEntries([...html.matchAll(/data-ec-setting="([^"]+)">([^<]+)<\/dd>/g)].map(([,k,v])=>[k,Number(v)]));
+   assert.equal(serialize(copied),serialize(original.settings),c.id+" "+w.id+" "+derived+" exact settings");
+   const exported=s.wsCSV(data.headers,original.rows),parsed=s.wsParse(exported,data.headers.length,true);
+   const reproduced=s.wsAnalyze(c.mode,parsed,copied);
+   assert.equal(reproduced.summary,original.result.summary,c.id+" "+w.id+" "+derived);
+   assert.equal(serialize(reproduced.out),serialize(original.result.out),c.id+" "+w.id+" "+derived+" processed rows");
+  }
+ }
 });
