@@ -145,5 +145,5 @@ async function openProject(text){
  const analyses=doc.analyses===undefined?{}:safeConfig(doc.analyses),plotSettings=doc.plotSettings===undefined?{}:safeConfig(doc.plotSettings);
  return {title:doc.title,notes:doc.notes,entries,analyses,plotSettings,softwareVersion:typeof doc.softwareVersion==='string'?doc.softwareVersion.slice(0,80):'unknown'};
 }
-return Object.freeze({F,stats,t95,linear,ratio,monotonic,integral,aligned,polynomial,filter,derivative,scanSegments,extraProcess,boundedFit,impedance,eis,peak,peakArea,peaks,mixture,absorbance,xrd,rrde,projectText,openProject,PROJECT_LIMIT,MAX_DATASETS});
+return Object.freeze({F,stats,t95,linear,ratio,monotonic,integral,aligned,polynomial,filter,derivative,scanSegments,extraProcess,boundedFit,impedance,eis,peak,peakArea,peaks,mixture,absorbance,xrd,rrde,projectText,openProject,PROJECT_LIMIT,MAX_DATASETS,workerSource:()=>researchEngine.toString()});
 })();

@@ -1166,3 +1166,29 @@ footer a{overflow-wrap:anywhere}
 
 #it-workspace .it-legend label,#it-workspace .it-check{flex-direction:row;flex-wrap:nowrap;font-weight:400;justify-content:flex-start;align-items:center;text-align:left}
 #it-workspace .it-legend{align-items:center}
+
+/* Integrated local Research tasks — shared Atlas design tokens. */
+#rd-workspace .ra-project-context{padding:14px 16px;min-width:0}
+#rd-workspace .ra-task{padding:16px;min-width:0;overflow-wrap:anywhere}
+#rd-workspace .ra-task h2{margin-top:0;font-size:clamp(21px,2.4vw,27px)}
+#rd-workspace .ra-context{background:var(--pale);border-left:3px solid var(--green);padding:9px 12px;border-radius:4px;margin:12px 0;font-size:.9rem;overflow-wrap:anywhere}
+#rd-workspace .ra-task .rd-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;align-items:end;margin:12px 0}
+#rd-workspace .ra-task label,#rd-workspace .ra-task select,#rd-workspace .ra-task input,#rd-workspace .ra-task textarea{min-width:0;max-width:100%;box-sizing:border-box}
+#rd-workspace .ra-task select,#rd-workspace .ra-task input:not([type=checkbox]),#rd-workspace .ra-task textarea{width:100%;font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
+#rd-workspace .ra-check{display:flex;flex-direction:row;align-items:center;gap:8px;text-align:left;min-height:36px;font-weight:400}
+#rd-workspace .ra-check input{width:auto;flex:none;margin:0;accent-color:var(--green)}
+#rd-workspace .ra-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:12px 0}
+#rd-workspace .ra-metrics>div{min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:10px;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+#rd-workspace .ra-metrics>div>span,#rd-workspace .ra-metrics small{font-size:.82rem;color:var(--muted)}
+#rd-workspace .ra-metrics strong{color:var(--green);font-size:clamp(1.05rem,2vw,1.35rem);font-variant-numeric:tabular-nums}
+#rd-workspace .ra-figure{margin:14px 0;border-top:1px solid var(--line);padding-top:10px;min-width:0}
+#rd-workspace .ra-figure svg,#rd-workspace .ra-map{display:block;width:100%;height:auto;max-width:100%;background:var(--surface)}
+#rd-workspace .ra-figure svg text,#rd-workspace .ra-map text{font:13px system-ui;fill:var(--ink)}
+#rd-workspace .ra-figure svg[viewBox^="0 0 360 "] text{font-size:14px}
+#rd-workspace .ra-cursor{min-height:2em}
+#rd-workspace .ra-def,#rd-workspace .ra-replicate,#rd-workspace .ra-project-entry{padding:10px 0;border-top:1px solid var(--line)}
+#rd-workspace .ra-project-entry small{display:block;color:var(--muted);overflow-wrap:anywhere}
+#rd-workspace .ra-diagnostics{max-height:18rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;background:var(--bg);padding:10px}
+#rd-workspace .ra-task details>summary{min-height:34px;cursor:pointer}
+#rd-workspace .ra-task button:disabled,#rd-workspace .ra-project-context button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:620px){#rd-workspace .ra-task{padding:10px}#rd-workspace .ra-task .rd-fields{grid-template-columns:minmax(0,1fr)}#rd-workspace .ra-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#rd-workspace .rd-nav button{min-height:40px}}

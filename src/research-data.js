@@ -7,11 +7,11 @@ const UNITS={
  time:{s:1,ms:1e-3},potential:{V:1,mV:1e-3},current:{A:1,mA:1e-3,'µA':1e-6,uA:1e-6,nA:1e-9,pA:1e-12},
  currentDensity:{'A/cm²':1,'mA/cm²':1e-3,'µA/cm²':1e-6,'uA/cm²':1e-6,'A/m²':1e-4},
  frequency:{Hz:1,kHz:1000},rotationRate:{rpm:1,'rad/s':60/(2*Math.PI)},scanRate:{'V/s':1,'mV/s':1e-3},area:{'cm²':1,'mm²':.01,'m²':10000},impedanceReal:{ohm:1,'Ω':1,'kΩ':1000},impedanceImag:{ohm:1,'Ω':1,'kΩ':1000},
- wavelength:{nm:1,'µm':1000},wavenumber:{'cm⁻¹':1,'1/cm':1},bindingEnergy:{eV:1},diffractionAngle:{deg:1,rad:180/Math.PI},
+ wavelength:{nm:1,'µm':1000},wavenumber:{'cm⁻¹':1,'1/cm':1},bindingEnergy:{eV:1},energy:{eV:1,keV:1000},diffractionAngle:{deg:1,rad:180/Math.PI},
  intensity:{'a.u.':1,counts:1,absorbance:1,transmittance:1,'%T':1,'reflectance':1},mass:{g:1,mg:1e-3,'µg':1e-6,ng:1e-9},coordinate:{m:1,mm:1e-3,'µm':1e-6,nm:1e-9},
  gasSignal:{'a.u.':1,A:1,'mol/s':1},auxiliary:{'1':1,'a.u.':1}
 };
-const CANONICAL={time:'s',potential:'V',current:'A',currentDensity:'A/cm²',frequency:'Hz',rotationRate:'rpm',scanRate:'V/s',area:'cm²',impedanceReal:'Ω',impedanceImag:'Ω',wavelength:'nm',wavenumber:'cm⁻¹',bindingEnergy:'eV',diffractionAngle:'deg',mass:'g',coordinate:'m'};
+const CANONICAL={time:'s',potential:'V',current:'A',currentDensity:'A/cm²',frequency:'Hz',rotationRate:'rpm',scanRate:'V/s',area:'cm²',impedanceReal:'Ω',impedanceImag:'Ω',wavelength:'nm',wavenumber:'cm⁻¹',bindingEnergy:'eV',energy:'eV',diffractionAngle:'deg',mass:'g',coordinate:'m'};
 const fail=msg=>{throw Error(msg);};
 const finite=(n,label)=>{if(typeof n!=='number'||!Number.isFinite(n))fail(`${label} must be finite.`);return n;};
 const freeze=obj=>{if(obj&&typeof obj==='object'&&!Object.isFrozen(obj)){Object.values(obj).forEach(freeze);Object.freeze(obj);}return obj;};
