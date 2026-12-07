@@ -1874,7 +1874,7 @@ sources.push(
 for(const [id,indices] of Object.entries({potential:[0],"reference-scale":[0],"water-stability":[0],spectroscopy:[1,2],infrared:[1],xas:[2],xrd:[2],xps:[3,4],microscopy:[5],uvvis:[1,6],"eqcm-method":[7]})){
  if(topics.some(t=>t.id===id))topicRefs[id]=[...new Set([...(topicRefs[id]||[]),...indices.map(i=>auditSourceV071+i)])];
 }
-function assignedTopicRefs(t){return Object.hasOwn(topicRefs,t.id)?topicRefs[t.id]:t.ch===3?[0,6]:t.id==="orr-chemistry"?[4,5,7]:["collection","pd-case","orr-balance","peroxide"].includes(t.id)?[1,3]:t.id==="rotation"?[1,2]:[6];}
+function assignedTopicRefs(t){return Object.hasOwn(topicRefs,t.id)?topicRefs[t.id]:t.ch===3?[0,6]:t.id==="orr-chemistry"?[4,5,7]:["collection","orr-balance","peroxide"].includes(t.id)?[1,3]:t.id==="rotation"?[1,2]:[6];}
 // Explicit model-level assignment: general textbook grounding is kept separate from more specific literature.
 function modelSourceRefs(m){
  const direct={nernst:[v03ReferenceOffset],reference:[v03ReferenceOffset,auditSourceV071],"water-window":[v03ReferenceOffset,auditSourceV071],che:[7],"oer-che":[7],"her-che":[7,extraSource+2],cottrell:[auditExtraV05+1],cv:[auditRefV05,auditRefV05+2],levich:[auditRefV05+1],rrde:[1,3,auditRefV05+4],"peroxide-flux":[3,auditExtraV05+2],tafel:[auditExtraV05],screening:[0],gcs:[0],"beer-lambert":[auditSourceV071+6],"atr-depth":[auditSourceV071+1],"vibration-isotope":[auditSourceV071+1],"stark-tuning":[auditSourceV071+1],"xps-energy":[auditSourceV071+3],"xps-attenuation":[auditSourceV071+3,auditSourceV071+4],bragg:[auditSourceV071+2],scherrer:[auditSourceV071+2],eqcm:[auditSourceV071+7]};

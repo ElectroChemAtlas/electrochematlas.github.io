@@ -70,20 +70,10 @@ const paths = [
   [
     "Electrocatalysis researcher",
     "Connect surface kinetics, transport and product selectivity.",
-    "exchange tafel-method rotation collection area orr-chemistry orr-balance peroxide pd-case spectroscopy validation",
+    "exchange tafel-method rotation collection area orr-chemistry orr-balance peroxide spectroscopy validation",
   ],
 ];
 const trouble = [
-  [
-    "Peroxide yield above 100%",
-    "orr-balance",
-    "Excess R, underestimated D or an underestimated N lowers apparent n. Reconstruct currents with the original areas and verify both baselines before changing a catalyst hypothesis.",
-  ],
-  [
-    "Pd appears to give two electrons",
-    "pd-case",
-    "Repeat with bare GC, matched loading and an independent peroxide assay. Compare an inert-gas run near H evolution. A ring signal alone does not identify its source.",
-  ],
   [
     "ECSA changes between cycles",
     "area",
@@ -140,6 +130,8 @@ const trouble = [
     "Recover amperes from each trace, document mass, geometric or ECSA denominator, and recompute on one stated basis. Independent ring and disk areas generally do not cancel.",
   ],
 ];
+// Keep existing diagnostic fragment IDs stable after retiring the first two entries.
+const troubleAnchor = i => "symptom-" + (i + 2);
 const glossary = {
   OCP: "Open-circuit potential at zero external current.",
   WE: "Working electrode, where the reaction under study occurs.",
@@ -218,44 +210,6 @@ const orrSequence = [
   "collection",
   "orr-balance",
   "peroxide",
-  "pd-case",
-];
-const orrControls = [
-  [
-    "1 · Ar background CV",
-    "Match conditioning and sweep history; locate charging, oxide and hydrogen features.",
-    "Oxygen can alter coverage. Subtracting Ar current assumes additivity.",
-  ],
-  [
-    "2 · O₂ RDE",
-    "Check plateau and rotation trends, film stability and transport scale.",
-    "A plateau alone cannot identify the product or distinguish 4e from 2+2e.",
-  ],
-  [
-    "3 · Calibrated RRDE",
-    "Check empirical N and peroxide ring recovery independently. Measure escaped peroxide.",
-    "A ring also responds to other oxidizable species; a geometry calibration cannot establish specificity.",
-  ],
-  [
-    "4 · HPRR",
-    "Add known peroxide in initially deoxygenated electrolyte to test the film’s ability to reduce it.",
-    "Decomposition regenerates O₂; current can contain secondary ORR.",
-  ],
-  [
-    "5 · Open-circuit consumption",
-    "Use an independent calibrated peroxide assay with electrolyte and support blanks.",
-    "Peroxide loss alone cannot distinguish disproportionation, adsorption and other reactions.",
-  ],
-  [
-    "6 · Loading series",
-    "Quantify footprint, film morphology and electrochemical accessibility. Test whether product escape changes.",
-    "Increasing loading changes support exposure, residence time and contact together.",
-  ],
-  [
-    "7 · Rotation series",
-    "Vary transit and transport times; repeat the first speed to detect drift.",
-    "A rotation trend can reflect disk supply, film transport or ring response.",
-  ],
 ];
 const orrChecks = {
   "orr-chemistry": [
@@ -277,10 +231,6 @@ const orrChecks = {
   peroxide: [
     "How would faster removal of peroxide affect secondary reduction?",
     "At fixed primary branching, less residence time can reduce secondary conversion and increase escaped peroxide. Rotation also changes oxygen supply.",
-  ],
-  "pd-case": [
-    "If only a thick Pd film gives n near four, does this prove that the primary pathway changed?",
-    "No. Increased recapture of peroxide can reproduce the trend. Compare HPRR, loading, morphology and independently measured peroxide.",
   ],
 };
 sources.push([
@@ -305,7 +255,6 @@ const prerequisites = {
   "orr-chemistry": ["potential"],
   "orr-balance": ["collection", "orr-chemistry"],
   peroxide: ["orr-chemistry"],
-  "pd-case": ["orr-balance", "peroxide"],
   spectroscopy: ["cell"],
   "mixed-potential": ["exchange"],
   deposition: ["electron-balance"],
