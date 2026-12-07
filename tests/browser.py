@@ -679,7 +679,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         with p.expect_download() as save:p.locator('#ws-png').click()
         assert save.value.suggested_filename=='atlas-rrde-plot.png'
         p.locator('#ws-raw').fill('x,y,z\n0,1,=3');p.locator('#ws-analyze').click();assert p.locator('#ws-export').is_disabled()
-        p.goto(base+'audit/');assert '79 article review records' in p.locator('main').inner_text();assert '80 model review records' in p.locator('main').inner_text()
+        p.goto(base+'audit/');assert '78 article review records' in p.locator('main').inner_text();assert '80 model review records' in p.locator('main').inner_text()
         p.goto(base+'learn/orr-chemistry/');assert 'Step 1 of 5' in p.locator('#mp-output').inner_text()
         p.locator('#mp-medium').select_option('alkaline');p.locator('#mp-next').click()
         assert 'OOH* + OH⁻' in p.locator('#mp-output').inner_text()

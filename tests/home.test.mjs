@@ -4,7 +4,7 @@ test("Scientific landing includes all key workflows, existing links and accurate
  const h=vm.runInContext('page("",r=>"/"+(r?r+"/":""))',env);
  assert.match(h,/id="home-title">ElectroChem Atlas<\/h1>/);assert.equal((h.match(/class="hero-topic-link"/g)||[]).length,4);assert.ok(!h.includes("SCIENCE IN VIEW")&&!h.includes("hero-kicker-line"));assert.equal((h.match(/class="home-metric"/g)||[]).length,5);
  for(const route of ["learn","explore","virtual-lab","research","reactions","lab","paths","audit"])assert.ok(h.includes('href="/'+route+'/"'),route);
- for(const n of [79,80,20,50,15])assert.ok(h.includes("<strong>"+n+"</strong>"),String(n));
+ for(const n of [78,80,20,50,15])assert.ok(h.includes("<strong>"+n+"</strong>"),String(n));
  assert.ok(h.includes('id="install-atlas"'));assert.ok(h.includes('href="/offline.html"'));assert.ok(h.includes("Start the ORR sequence"));
  assert.ok(!h.includes("undefined"));assert.ok(!h.includes("NaN"));assert.equal((h.match(/class="reaction-molecule"/g)||[]).length,6);
 });
