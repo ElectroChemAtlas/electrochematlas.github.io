@@ -648,7 +648,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             settings={el.get_attribute('data-ec-setting'):el.inner_text() for el in result.locator('[data-ec-setting]').all()}
             assert settings and 'lo' in settings and 'hi' in settings
             mode={'cv-method':'cv','tafel-method':'tafel','diffusion':'chrono'}[lesson]
-            replay=p.context.new_page()
+            # Use the suite helper: browser.new_page owns a single-page context.
+            replay=new_test_page()
             try:
                 replay.goto(base+'research/?analysis='+mode)
                 expect(replay.locator('#ws-mode')).to_have_value(mode)
@@ -660,7 +661,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                 expect(replay.locator('#ws-analysis-output > p > strong').first).to_have_text(expected)
                 expect(replay.locator('#ws-export')).to_be_enabled()
             finally:
-                replay.close()
+                replay.context.close()
             for width in [360,390,768,1440]:
                 p.set_viewport_size({'width':width,'height':900})
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),('experimental case',lesson,width)
