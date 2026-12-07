@@ -55,7 +55,7 @@ function libMethodFigure(kind,id){
  throw Error("Unsupported characterization geometry: "+id);
 }
 function libMethodPage(id,url){
- if(!id)return '<p class="notice">Optical and X-ray spectroscopy, diffraction, microscopy, gravimetry and downstream product analysis are related but distinct measurement classes.</p><div class="lib-grid">'+libMethods.map(([id,title,group,,principle])=>'<a class="lib-card" href="'+url("characterization/"+id)+'"><small>'+esc(group)+'</small><strong>'+esc(title)+'</strong><span>'+esc(principle)+'</span></a>').join("")+'</div>';
+ if(!id)return '<p class="notice">Optical and X-ray spectroscopy, diffraction, microscopy, gravimetry and downstream product analysis are related but distinct measurement classes.</p>'+atlasCatalogFilters(atlasMethodGroups,libMethods,"method-catalog")+'<div id="method-catalog" class="lib-grid method-catalog">'+libMethods.map(([id,title,group,,principle])=>'<a class="lib-card method-card" data-atlas-category="'+atlasCategory(atlasMethodGroups,id)+'" href="'+url("characterization/"+id)+'"><strong class="catalog-title">'+esc(title)+'</strong><small class="catalog-kind">'+esc(group)+'</small><span>'+esc(principle)+'</span></a>').join("")+'</div>';
  const [key,title,group,kind,principle,eq,scope,control,limits,links,refs]=libMethods.find(m=>m[0]===id);
  return '<div class="lib-feature"><div><h2>Physical principle</h2><p>'+esc(principle)+'</p><h2>Quantitative relation</h2><math display="block">'+libMath()[key]+'</math><p>'+esc(scope)+'</p></div><div>'+libMethodFigure(kind,key)+'</div></div><h2>Experimental controls</h2><p>'+esc(control)+'</p><h2>Interpretation and artifacts</h2><p>'+esc(limits)+'</p>'+libToolLinks(url,key)+libRelated(url,links)+libSources(refs);
 }

@@ -96,7 +96,7 @@ function page(route, url) {
   else if(route==="knowledge-map")
     body=heading("KNOWLEDGE MAP","Explore scientific connections","Follow editorial links between electrochemical concepts.")+libMapMarkup(url);
   else if (route === "reactions")
-    body=heading("REACTIONS","Electrocatalytic reactions","Compare balanced chemistry, mechanisms, catalyst families, interfacial effects, experimental methods and interpretation.") + '<div class="reaction-grid all-reactions illustrated-reactions">' + reactionCatalog.map(([id,abbr,label,desc])=>a(artPath(id),'<div class="reaction-top"><small>'+esc(abbr)+'</small>'+(libMoleculeIds.has(id)?atlasMiniMolecule(id):mpCardIcon(id))+'</div><strong>'+esc(label)+'</strong><span>'+esc(desc)+'</span>',"reaction-card")).join("")+'</div><h2>Common principles</h2>'+rows([["learn/electrocatalyst-metrics","Activity, selectivity and durability","Normalization, product balance and stability","Article"],["learn/pcet","Proton-coupled electron transfer","Formal and microscopic mechanisms","Article"],["learn/adsorption","Surface coverage","Binding and occupancy","Article"]]);
+    body=heading("REACTIONS","Electrocatalytic reactions","Compare balanced chemistry, mechanisms, catalyst families, interfacial effects, experimental methods and interpretation.") + atlasCatalogFilters(atlasReactionGroups,reactionCatalog,"reaction-catalog")+'<div id="reaction-catalog" class="reaction-grid all-reactions illustrated-reactions">' + reactionCatalog.map(([id,abbr,label,desc])=>'<a class="reaction-card" data-atlas-category="'+atlasCategory(atlasReactionGroups,id)+'" href="'+url(artPath(id))+'">'+'<div class="reaction-top"><small>'+esc(abbr)+'</small>'+(libMoleculeIds.has(id)?atlasMiniMolecule(id):mpCardIcon(id))+'</div><strong>'+esc(label)+'</strong><span>'+esc(desc)+'</span></a>').join("")+'</div><h2>Common principles</h2>'+rows([["learn/electrocatalyst-metrics","Activity, selectivity and durability","Normalization, product balance and stability","Article"],["learn/pcet","Proton-coupled electron transfer","Formal and microscopic mechanisms","Article"],["learn/adsorption","Surface coverage","Binding and occupancy","Article"]]);
   else if (route === "paths")
     body =
       heading(
@@ -127,8 +127,8 @@ function page(route, url) {
         "Change a parameter, inspect the predicted response, and export the numerical series.",
       ) +
       libSectionLinks(url,[["explore/nernst","Thermodynamics","Activities and equilibrium potentials","Reference"],["explore/cv","Voltammetry","Reversible solution CV","Explore"],["explore/eis","Impedance","Complex frequency response","Research"]])+'<p class="meta">'+models.length+' scientific models · Use search or open a subject group.</p>'+
-      '<h2>Foundational and established models</h2>'+rows(models.filter(m=>!m.sweep).map(m=>[toolPath(m.id),m.title,m.question,"Model"]))+
-      '<h2>Extended model library</h2>'+Object.entries(topicToolsV03).map(([id,list])=>'<details class="panel"><summary>'+esc(article(id).title)+' · '+list.length+'</summary>'+rows(list.map(key=>{const m=tool(key);return [toolPath(key),m.title,m.question,"Model"];}))+'</details>').join("");
+      '<h2>Foundational and established models</h2>'+atlasModelGroups.map(([label,ids])=>{const list=models.filter(m=>!m.sweep&&ids.split(" ").includes(m.id));return list.length?atlasIndex(label,rows(list.map(m=>[toolPath(m.id),m.title,m.question,"Model"])),list.length):"";}).join("")+(()=>{const list=models.filter(m=>!m.sweep&&!atlasModelGroups.some(g=>g[1].split(" ").includes(m.id)));return list.length?atlasIndex("Other established models",rows(list.map(m=>[toolPath(m.id),m.title,m.question,"Model"])),list.length):"";})()+
+      '<h2>Extended model library</h2>'+atlasIndex("Browse advanced models by scientific topic",atlasIndexSearch("extended-model-index","Search model titles or scientific topics…")+'<div id="extended-model-index">'+Object.entries(topicToolsV03).map(([id,list])=>atlasIndex(article(id).title,rows(list.map(key=>{const m=tool(key);return [toolPath(key),m.title,m.question,"Model"];})),list.length)).join("")+'</div>',Object.keys(topicToolsV03).length);
   else if (route.startsWith("explore/")) {
     let m = tool(route.slice(8));
     body =
@@ -171,26 +171,7 @@ function page(route, url) {
       ) +
       a("virtual-lab","Open virtual experiments →","solid") + libSectionLinks(url,[["characterization","Characterization methods","Instrument principles and experimental controls","Research"],["analyze","Experimental diagnosis","Find controls for unexpected results","Analyze"]]) +
       '<p class="notice">For bench work, use your institution’s approved SOP for acids, oxidizers, gases, electrical equipment and rotating hardware.</p>' +
-      '<p class="meta">'+protocols.length+' protocols · Teaching and interpretation guides, not approved laboratory SOPs.</p>' + protocols
-        .map(
-          ([t, id, g, s, q, c], i) =>
-            '<details class="panel" id="protocol-' +
-            i +
-            '"><summary>' +
-            t +
-            "</summary><p>" +
-            g +
-            "</p><h3>Setup</h3><p>" +
-            s +
-            "</p><h3>Sequence</h3><p>" +
-            q +
-            "</p><h3>Quality check</h3><p>" +
-            c +
-            "</p>" +
-            al(id) +
-            "</details>",
-        )
-        .join("");
+      '<p class="meta">'+protocols.length+' protocols · Teaching and interpretation guides, not approved laboratory SOPs.</p>' + atlasProtocolMarkup(al);
   else if (route === "analyze")
     body =
       heading(
@@ -219,19 +200,11 @@ function page(route, url) {
         "Field reference",
         "Look up a term, inspect an equation, or trace a convention to its source.",
       ) +
-      "<h2>Glossary</h2><dl>" +
-      Object.entries(glossary)
-        .map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>")
-        .join("") +
-      "</dl><h2>Constants and conventions</h2><p>F = 96,485.33212 C/mol. R = 8.314462618 J/(mol K). Positive current denotes oxidation. 1 mM = 10⁻⁶ mol/cm³ = 1 mol/m³. Every potential needs a named reference.</p><h2>Reference scales</h2><p>SHE has a defined standard potential of 0 V. RHE follows the hydrogen equilibrium at the electrolyte pH. Ag/AgCl, SCE and Hg/HgO require their filling electrolyte and a temperature-specific offset. Use the measured offset in the converter.</p><table><caption>Nominal offsets vs SHE at 25 °C · CEOCOR Table 1</caption><thead><tr><th>Reference / filling solution</th><th>Offset (V)</th></tr></thead><tbody><tr><td>Ag/AgCl · 3 M KCl</td><td>+0.210</td></tr><tr><td>Ag/AgCl · saturated KCl</td><td>+0.197</td></tr><tr><td>SCE · saturated KCl</td><td>≈ +0.240</td></tr></tbody></table><h2>Equation index</h2>" +
-      models.map((m) => '<details class="panel equation-entry"><summary>'+tl(m.id)+'</summary>'+typeset(m)+symbolTable(m.id)+'</details>').join("") +
+      '<h2>Glossary</h2>'+atlasIndex("Browse definitions",atlasIndexSearch("glossary-index","Search terms and definitions…")+'<dl id="glossary-index">'+Object.entries(glossary).map(([k,v])=>'<div class="glossary-entry"><dt>'+k+'</dt><dd>'+v+'</dd></div>').join("")+'</dl>',Object.keys(glossary).length)+
+      "<h2>Constants and conventions</h2><p>F = 96,485.33212 C/mol. R = 8.314462618 J/(mol K). Positive current denotes oxidation. 1 mM = 10⁻⁶ mol/cm³ = 1 mol/m³. Every potential needs a named reference.</p><h2>Reference scales</h2><p>SHE has a defined standard potential of 0 V. RHE follows the hydrogen equilibrium at the electrolyte pH. Ag/AgCl, SCE and Hg/HgO require their filling electrolyte and a temperature-specific offset. Use the measured offset in the converter.</p><table><caption>Nominal offsets vs SHE at 25 °C · CEOCOR Table 1</caption><thead><tr><th>Reference / filling solution</th><th>Offset (V)</th></tr></thead><tbody><tr><td>Ag/AgCl · 3 M KCl</td><td>+0.210</td></tr><tr><td>Ag/AgCl · saturated KCl</td><td>+0.197</td></tr><tr><td>SCE · saturated KCl</td><td>≈ +0.240</td></tr></tbody></table><h2>Equation index</h2>" +
+      atlasIndex("Browse equations",atlasIndexSearch("equation-index","Search equation or model…")+'<div id="equation-index">'+models.map((m) => '<details class="panel equation-entry"><summary>'+tl(m.id)+'</summary>'+typeset(m)+symbolTable(m.id)+'</details>').join("")+'</div>',models.length) +
       "<h2>Source library</h2>" +
-      sources
-        .map(
-          ([t, u, d]) =>
-            '<p><a href="' + u + '">' + t + "</a><br>" + d + "</p>",
-        )
-        .join("");
+      atlasIndex("Browse scientific sources",atlasIndexSearch("source-index","Search titles or source descriptions…")+'<div id="source-index">'+sources.map(([t,u,d])=>'<p><a href="'+u+'">'+t+'</a><br>'+d+'</p>').join("")+'</div>',sources.length);
   else if (route === "rights")
     body=heading("ABOUT","Rights, attribution and scientific responsibility","ElectroChem Atlas is an independent project created and maintained by Dr. Pouya Hosseini.")+
       '<article><p>Official site: <a href="https://electrochematlas.github.io/">ElectroChem Atlas</a> · Project creator and maintainer: <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a>.</p><h2>Copyright and brand</h2><p>Created by Dr. Pouya Hosseini. © 2026 Pouya Hosseini and the respective contributors and rights holders, to the extent rights are held. The original project identity and separately designated reserved material, including the new cell artwork, are not covered by blanket MIT or CC BY grants. Permission covers ordinary official Atlas use, including educational study, offline installation and numerical exports. Other copying, adaptation or redistribution of protected reserved material requires permission unless permitted by law or platform terms. Do not impersonate the official Atlas or imply endorsement. Scientific facts, ideas, methods and equations are not claimed as exclusive property.</p><h2>Existing licenses</h2><p>Previously published software remains available under MIT and previously published educational content under CC BY 4.0, subject to their original conditions. The scope of these licenses and the separately designated reserved materials and future contribution policy is set out in the <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/RIGHTS.md">rights notice</a> and <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/LICENSING.md">licensing policy</a>. Historical grants and statutory exceptions are unaffected. MIT permits commercial reuse with retained notices; CC BY permits commercial reuse with appropriate attribution. Public repository viewing and forking remain subject to GitHub’s terms.</p><h2>Citation</h2><p>Pouya Hosseini (project creator and maintainer), with ElectroChem Atlas contributors, <em>ElectroChem Atlas</em>, version '+ATLAS_VERSION+', 2026, https://electrochematlas.github.io/. Cite original publications separately. See <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io/blob/main/CITATION.cff">citation metadata</a>.</p><h2>Privacy and educational use</h2><p>Interactive calculations and imported numerical traces are processed locally. Installation caches published static files, not user datasets. The hosting provider may process standard network requests. There is no account, tracking script or external calculation service in the Atlas. Models and articles are teaching materials pending independent scientific review; laboratory guides are not authorized SOPs. No institutional affiliation or endorsement is implied.</p></article>';
@@ -314,13 +287,11 @@ function page(route, url) {
         ringDiagram + '<section class="example">',
       );
   }
-  const nav = (r, t) =>
-    a(
-      r,
-      '<span class="ico" aria-hidden="true">' + atlasIcon(t) + "</span>" + t,
-      "navlink " +
-        ((r && route.split("/")[0] === r) || route === r ? "active" : ""),
-    );
+  const activeSection=r=>r===""?route==="":route.split("/")[0]===r;
+  const nav=(r,t,icon)=>'<a class="navlink'+(activeSection(r)?' active':'')+'" href="'+url(r)+'"'+(route===r?' aria-current="page"':'')+'><span class="ico">'+atlasIcon(icon)+'</span><span>'+esc(t)+'</span></a>';
+  const chapterMenu='<details class="side-chapters"><summary>'+atlasIcon("Learn")+'<span>Chapter index</span></summary>'+chapters.map((name,i)=>'<a href="'+url("learn")+(url("learn").startsWith("#/")?"?open=":"#")+"chapter-"+(i+1)+'">'+esc(String(i+1).padStart(2,"0")+" · "+name)+'</a>').join("")+'</details>';
+  const offlineLinks=!url("").startsWith("#/")?'<a class="navlink" href="'+url("")+'#install"><span class="ico">'+atlasIcon("Install")+'</span><span>Install Atlas</span></a><a class="navlink" href="'+url("")+'offline.html"><span class="ico">'+atlasIcon("Install")+'</span><span>Offline edition</span></a>':"";
+  const navGroups=atlasNavGroups.map(([id,label,icon,items])=>'<details class="nav-group" data-nav-group="'+id+'"'+(items.some(([r])=>activeSection(r))||(!route&&id==="learning")?" open":"")+'><summary>'+atlasIcon(icon)+'<span>'+esc(label)+'</span><span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-group-links">'+items.map(([r,t,k])=>nav(r,t,k)).join("")+(id==="learning"?chapterMenu:id==="research"?offlineLinks:"")+'</div></details>').join("");
   return (
     '<a class="skip" href="#main">Skip to content</a><header>' +
     a(
@@ -329,24 +300,8 @@ function page(route, url) {
       "brand",
     ) +
     '<div class="actions"><button id="theme" aria-label="Change color theme">◐ <span>Theme</span></button><button id="menu" aria-expanded="false" aria-controls="side">☰ Menu</button></div></header><aside id="side"><nav aria-label="Main navigation">' +
-    nav("", "Home") +
-    nav("learn","Learn") +
-    nav("reactions","Reactions") +
-    nav("explore","Explore") +
-    nav("lab","Lab") +
-    a("virtual-lab",'<span class="ico">'+atlasIcon("Virtual")+'</span>Virtual lab',"navlink "+(route==="virtual-lab"?"active":"")) +
-    nav("analyze","Analyze") +
-    nav("research","Research") +
-    nav("reference","Reference") +
-    '</nav><div class="sidemore">' +
-    kicker("SCIENTIFIC ATLAS") + a("materials","Materials & catalysts") + a("characterization","Characterization") + a("knowledge-map","Knowledge map") + a("surface-explorer","Surface explorer") + a("mechanism-library","Molecular mechanisms") + a("advanced-lab","Advanced experiments") + a("comparison","Scientific comparison") + kicker("STUDY GUIDE") +
-    a("paths", "Learning paths →") +
-    a("search", "Search the atlas") +
-    a("rights","Rights & attribution") + a("audit","Scientific review register") +
-    (!url("").startsWith("#/")?'<a href="'+url("")+'#install">Install Atlas ↓</a>':"") +
-    '<details class="side-chapters"><summary>Chapter index</summary>'+chapters.map((name,i)=>'<a href="'+url("learn")+(url("learn").startsWith("#/")?"?open=":"#")+"chapter-"+(i+1)+'">'+esc(String(i+1).padStart(2,"0")+" · "+name)+'</a>').join("")+'</details>' +
-    (!url("").startsWith("#/")?'<a href="'+url("")+'offline.html">Offline edition ↓</a>':"") +
-    '</div></aside><main id="main" tabindex="-1">' +
+    nav("","Home","Home")+nav("search","Search the atlas","Search")+navGroups+
+    '</nav></aside><main id="main" tabindex="-1">' +
     body +
     ('<footer><div>© 2026 respective rights holders · Created and maintained by <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a> · '+a("rights","Rights & attribution")+' · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io">Repository</a></div><span>v'+ATLAS_VERSION+' · Scientific review pending</span></footer></main>')
   );

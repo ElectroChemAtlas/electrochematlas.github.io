@@ -50,6 +50,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert save.value.suggested_filename=='ionic-strength.csv'
         p.goto(base+'search/?q=RRDE')
         assert p.locator('#results .row').count()>0
+        p.goto(base+'lab/#protocol-0')
+        expect(p.locator('#protocol-0')).to_be_visible()
+        expect(p.locator('#protocol-0')).to_have_attribute('open','')
+        p.locator('#protocol-search').fill('Three-electrode CV')
+        assert p.locator('.protocol-card:visible').count()==1
+        p.goto(base+'characterization/')
+        p.locator('[data-category="xray"]').click()
+        assert p.locator('#method-catalog .method-card:visible').count()==3
         p.goto(base+'virtual-lab/')
         p.locator('#ws-experiment').select_option('eis')
         assert p.locator('#ws-lab-output .plot').first.is_visible()
