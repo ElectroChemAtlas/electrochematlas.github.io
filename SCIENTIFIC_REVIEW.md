@@ -107,3 +107,6 @@ Constructed CV, Tafel and chrono cases distinguish observations, modeled control
 
 ## Advanced experimental reasoning candidate
 Four original synthetic cases demonstrate EIS transfer-function non-identifiability and changing state, conditional capacitance normalization, independent constant-reference calibration and product recovery uncertainty. Case-local literature links and assumptions recorded in PHASE_E_STATUS.md; no independent scientific review or claim of mechanism identification. Existing numerical engines preserved.
+
+## Final-stage scientific stabilization candidate
+Equal physical scaling for staged EIS Nyquist geometry, explicit case/source graph assignments and repeatable one-parameter model-boundary checks. No fit or model engine changes. Source identity and arithmetic checks are not independent review; see AUDIT.md for measured scope, production evidence and outstanding acceptance gates.

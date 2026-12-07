@@ -367,8 +367,16 @@ function fvText(x,y,label,opts=""){
 function fvRows(rows){
  return '<dl class="fv-values">'+rows.map(r=>'<div><dt>'+esc(r.label)+'</dt><dd>'+esc(fvValue(r.value,r.unit))+'</dd></div>').join("")+'</dl>';
 }
+// Equal physical units per SVG coordinate for a Nyquist plot. Extend, never crop,
+// the requested domains. Other charts retain their original independent axes.
+function fvDomains(spec){
+ const [x0,x1]=spec.xRange,[y0,y1]=spec.yRange;
+ if(!spec.equalScale)return {xRange:[x0,x1],yRange:[y0,y1]};
+ const scale=Math.max((x1-x0)/275,(y1-y0)/150),dx=(275*scale-(x1-x0))/2,dy=(150*scale-(y1-y0))/2;
+ return {xRange:[x0-dx,x1+dx],yRange:[y0-dy,y1+dy]};
+}
 function fvPlot(spec){
- const [xmin,xmax]=spec.xRange,[ymin,ymax]=spec.yRange;
+ const {xRange:[xmin,xmax],yRange:[ymin,ymax]}=fvDomains(spec);
  if(!(Number.isFinite(xmin)&&Number.isFinite(xmax)&&Number.isFinite(ymin)&&Number.isFinite(ymax)&&xmax>xmin&&ymax>ymin))throw Error("Invalid illustration axes.");
  const X=x=>65+275*(x-xmin)/(xmax-xmin),Y=y=>184-150*(y-ymin)/(ymax-ymin);
  let b='<path d="M65 34V184H340" fill="none" stroke="currentColor" stroke-width="1.2"/>';

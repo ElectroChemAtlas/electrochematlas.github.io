@@ -4,7 +4,7 @@ import vm from "node:vm";
 import {readFileSync as read} from "node:fs";
 const e=vm.createContext({});
 for(const file of ["science","models","content","field","curriculum","illustrations","data","research","research-data","research-analysis","research-methods","research-workspace","research-tasks","ir-tafel","ir-tafel-ui","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
-const s=vm.runInContext("({experimentalCases,ecCaseData,ecCaseWindow,ecCaseAnalyze,ecCasePlot,ecCaseFitMarkup,ecCaseSettingsMarkup,kgRegistry,kgSearchExtras,page,wsAnalyze,wsParse,wsCSV,impedance,wsEisFit,wsModes,F})",e);
+const s=vm.runInContext("({experimentalCases,ecCaseData,ecCaseWindow,ecCaseAnalyze,ecCasePlot,ecCaseFitMarkup,ecCaseSettingsMarkup,kgRegistry,kgSearchExtras,page,wsAnalyze,wsParse,wsCSV,impedance,wsEisFit,wsModes,F,fvDomains})",e);
 const near=(a,b,tol=1e-9)=>assert.ok(Math.abs(a-b)<=tol*Math.max(1,Math.abs(a),Math.abs(b)),a+" vs "+b);
 const cs=s.experimentalCases,ids=["impedance","double-layer-charging","reference-scale","faradaic"];
 test("All seven cases remain registered; four added cases render and analyze every matched interval",()=>{
@@ -77,4 +77,18 @@ test("Product recovery: 60% apparent, 80% conditional, independent standard unce
   near(b.rows[k][1],d.observed[k][1]/.75);
  }
  assert.ok(b.result.summary.includes("80 ± 3.67 percentage points"));
+});
+
+test("Nyquist teaching geometry uses equal physical scales without clipping either spectrum",()=>{
+ const d=s.ecCaseData(cs.impedance);
+ assert.equal(d.equalScale,true);
+ for(const rows of [d.observed,[...d.observed,...d.derived]]){
+  const xs=rows.map(r=>r[1]),ys=rows.map(r=>-r[2]);
+  const xRange=[Math.min(...xs)-1,Math.max(...xs)+1],yRange=[Math.min(...ys)-1,Math.max(...ys)+1];
+  const a=s.fvDomains({xRange,yRange,equalScale:true});
+  near((a.xRange[1]-a.xRange[0])/275,(a.yRange[1]-a.yRange[0])/150,1e-12);
+  assert.ok(rows.every(r=>r[1]>=a.xRange[0]&&r[1]<=a.xRange[1]&&-r[2]>=a.yRange[0]&&-r[2]<=a.yRange[1]));
+  const original=s.fvDomains({xRange,yRange});assert.equal(JSON.stringify(original),JSON.stringify({xRange,yRange}));
+ }
+ assert.ok(s.ecCasePlot(d,true).includes("Equal impedance scale"));
 });

@@ -22,6 +22,8 @@ jobs:
       - run: npm run build
         env:
           SITE_BASE: ${{ steps.pages.outputs.base_path }}
+      - name: Static release integrity and accessibility structure
+        run: python tests/static_audit.py dist
       - name: Install browser regression dependencies
         run: |
           python -m pip install playwright

@@ -703,6 +703,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             if lesson=='impedance':
                 expect(result).to_contain_text('Independent repeat spectrum')
                 expect(result).to_contain_text('Rct 150')
+                expect(case.locator('[data-ec-plot]')).to_contain_text('Equal impedance scale')
+                if i==0:
+                    for width in [360,1440]:
+                        p.set_viewport_size({'width':width,'height':900})
+                        case.locator('[data-ec-plot]').screenshot(path=f'screenshots/nyquist-case-equal-scale-{width}.png',animations='disabled')
+                    p.set_viewport_size({'width':1440,'height':900})
             elif lesson=='double-layer-charging':
                 expect(result).to_contain_text('A: 20 µF/cm²')
                 expect(result).to_contain_text('B: 40 µF/cm²')

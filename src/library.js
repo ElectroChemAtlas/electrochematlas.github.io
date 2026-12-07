@@ -118,8 +118,12 @@ function kgRegistry(){
  sources.forEach(([title,href,desc],i)=>sourceIds.base.push(sourceRecord("source-"+i,title,href,desc,true)));
  libRefs.forEach(([title,href],i)=>sourceIds.library.push(sourceRecord("source-library-"+i,title,href,"Reference assigned in the scientific library.")));
  advRefs.forEach(([title,href],i)=>sourceIds.advanced.push(sourceRecord("source-advanced-"+i,title,href,"Reference assigned in the advanced experiment library.")));
+ // Preserve every historical source ID. Reuse an existing URL or append the new
+ // case-only source under a stable case-specific anchor; no duplicate is removed.
+ const caseRefs=new Map();
  const expRefs=new Map();
  for(const e of wsExperiments)expRefs.set(e.id,(e.refs||[]).map(([title,href],i)=>sourceRecord("source-experiment-"+e.id+"-"+i,title,href,"Reference assigned in the integrated virtual laboratory.")));
+ for(const c of Object.values(experimentalCases))caseRefs.set(c.id,(c.literature||[]).map(([title,href],i)=>sourceRecord("source-case-"+c.id+"-"+i,title,href,"Reference assigned in the staged experimental reasoning case.")));
  for(const t of topics)add(t.id,"lesson",t.title,t.summary,artPath(t.id),{aliases:[t.id,chapters[t.ch-1],reactionCatalog.find(x=>x[0]===t.id)?.join(" ")||""].join(" ")});
  for(const m of models){
   add("model:"+m.id,"model",m.title,m.question,toolPath(m.id),{aliases:m.eq+" "+m.scope});
@@ -188,6 +192,7 @@ function kgRegistry(){
  for(const [id,ex] of Object.entries(studyExerciseMeta))edge(id,"exercise:"+ex.id,"exercise","Existing lesson practice assignment");
  for(const c of Object.values(experimentalCases)){
   const key="case:"+c.id;edge(c.lesson,key,"case","Canonical staged synthetic teaching module");
+  for(const id of caseRefs.get(c.id))edge(key,id,"citation","Explicit case literature assignment");
   for(const id of c.links){const n=nodes.get(id);if(!n)throw Error("Missing experimental case resource "+id);if(n.type==="lesson")edge(id,key,"case","Curated teaching context");else edge(key,id,n.type==="analysis"?"analysis":n.type==="model"?"model":"experiment","Existing scientific engine or workflow used for case context");}
  }
  for(const c of studyCourses())for(const id of c.lessons)edge(id,"course:"+c.id,"course","Existing course sequence");
