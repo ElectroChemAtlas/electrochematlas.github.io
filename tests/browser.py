@@ -80,7 +80,39 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert p.locator('.hero-copy').evaluate("el=>getComputedStyle(el).display")=='block'
         assert p.locator('[data-hero-preview]').count()==0
         assert p.locator('.hero-kicker-line').count()==0
-        assert p.locator('nav[aria-label="Main navigation"] .navlink').all_text_contents()==['Home','Learn','Reactions','Explore','Lab','Virtual lab','Analyze','Research','Reference']
+        nav=p.locator('nav[aria-label="Main navigation"]')
+        assert nav.locator('.nav-group').count()==4
+        for label in ['Home','Learn','Reactions','Interactive workbench','Lab protocols','Virtual lab','Analyze','Research','Reference','Molecular mechanisms','Characterization','Surface explorer']:
+            assert label in nav.locator('.navlink').all_text_contents(),label
+        assert nav.locator('.navlink:not(:has(.atlas-icon))').count()==0
+        assert nav.locator('.nav-group[open]').count()==1
+        home_size=p.locator('.reaction-top small').first.evaluate("el=>getComputedStyle(el).fontSize")
+        p.goto(base+'reactions/')
+        assert p.locator('.reaction-top small').first.evaluate("el=>getComputedStyle(el).fontSize")==home_size
+        p.locator('[data-category="carbon"]').click()
+        assert p.locator('#reaction-catalog .reaction-card:visible').count()==5
+        p.locator('[data-category="all"]').click()
+        assert p.locator('#reaction-catalog .reaction-card:visible').count()==20
+        p.goto(base+'lab/')
+        assert p.locator('.protocol-group').count()==6
+        assert p.locator('.protocol-card:visible').count()==0
+        p.locator('.protocol-group summary').first.click()
+        assert p.locator('.protocol-card:visible').count()>0
+        p.locator('#protocol-search').fill('Three-electrode CV')
+        assert p.locator('.protocol-card:visible').count()==1
+        p.locator('#protocol-search').fill('')
+        p.goto(base+'lab/#protocol-0')
+        assert p.locator('#protocol-0').is_visible() and p.locator('#protocol-0').get_attribute('open') is not None
+        p.goto(base+'characterization/')
+        p.locator('[data-category="xray"]').click()
+        assert p.locator('#method-catalog .method-card:visible').count()==3
+        p.locator('[data-category="all"]').click()
+        assert p.locator('#method-catalog .method-card:visible').count()==15
+        p.goto(base+'virtual-lab/')
+        assert p.locator('#ws-experiment optgroup').count()==5
+        assert p.locator('#ws-experiment option').count()==19
+        assert not any(t.startswith(('C1 ·','C2 ·','C3.','C4.','C5.','C6 ·')) for t in p.locator('#ws-experiment option').all_text_contents())
+        p.goto(base)
         p.locator('.hero-topic-link').first.click()
         assert p.url.endswith('/learn/potential/')
         p.locator('.brand').click()

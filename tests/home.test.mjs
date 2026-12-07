@@ -12,9 +12,20 @@ test("Navigation follows the learning to research workflow, Reference last",()=>
  const h=vm.runInContext('page("",r=>"/"+(r?r+"/":""))',env);
  const nav=h.split('<nav aria-label="Main navigation">')[1].split("</nav>")[0];
  const routes=[...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual(routes,["/","/learn/","/reactions/","/explore/","/lab/","/virtual-lab/","/analyze/","/research/","/reference/"]);
+ for(const r of ["","learn","reactions","explore","lab","virtual-lab","analyze","research","reference","materials","characterization","knowledge-map","surface-explorer","mechanism-library","advanced-lab","comparison","paths","search","rights","audit"])assert.ok(routes.includes("/"+(r?r+"/":"")),r);assert.equal((nav.match(/class="nav-group"/g)||[]).length,4);assert.ok(nav.includes("Molecular mechanisms"));
  for(const r of ["potential","interface","orr-chemistry","cv-method"])assert.ok(h.includes('href="/learn/'+r+'/"'));
 });
 test("Standalone homepage contains offline-friendly hash links and no install panel",()=>{
  const h=vm.runInContext('page("",r=>"#/"+r)',env);assert.ok(h.includes('href="#/virtual-lab"'));assert.ok(!h.includes('id="install-atlas"'));assert.ok(h.includes('class="hero-topic-link"'));
+});
+
+test("Discovery categories preserve every protocol, reaction, characterization and experiment",()=>{
+ const x=vm.runInContext('({protocols,atlasProtocolGroups,atlasReactionGroups,atlasMethodGroups,atlasCategory,reactionCatalog,libMethods,wsExperiments,wsExperimentGroups,page})',env);
+ for(const [groups,ids] of [[x.atlasProtocolGroups,x.protocols.map(p=>p[1])],[x.atlasReactionGroups,x.reactionCatalog.map(p=>p[0])],[x.atlasMethodGroups,x.libMethods.map(p=>p[0])]])for(const id of ids){assert.equal(groups.filter(g=>g.at(-1).split(" ").includes(id)).length,1,id);}
+ const lab=x.page("lab",r=>"/"+r+"/");
+ assert.equal((lab.match(/id="protocol-\d+"/g)||[]).length,x.protocols.length);
+ assert.equal((lab.match(/class="protocol-group"/g)||[]).length,6);
+ const experiments=x.wsExperimentGroups.flatMap(g=>g[1].split(" ")).sort();
+ assert.deepEqual(Array.from(experiments),Array.from(x.wsExperiments,e=>e.id).sort());
+ assert.ok(x.wsExperiments.every(e=>!/^C[1-7](?:\.\d+)? · /.test(e.title)));
 });

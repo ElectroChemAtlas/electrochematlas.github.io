@@ -96,7 +96,7 @@ function page(route, url) {
   else if(route==="knowledge-map")
     body=heading("KNOWLEDGE MAP","Explore scientific connections","Follow editorial links between electrochemical concepts.")+libMapMarkup(url);
   else if (route === "reactions")
-    body=heading("REACTIONS","Electrocatalytic reactions","Compare balanced chemistry, mechanisms, catalyst families, interfacial effects, experimental methods and interpretation.") + '<div class="reaction-grid all-reactions illustrated-reactions">' + reactionCatalog.map(([id,abbr,label,desc])=>a(artPath(id),'<div class="reaction-top"><small>'+esc(abbr)+'</small>'+(libMoleculeIds.has(id)?atlasMiniMolecule(id):mpCardIcon(id))+'</div><strong>'+esc(label)+'</strong><span>'+esc(desc)+'</span>',"reaction-card")).join("")+'</div><h2>Common principles</h2>'+rows([["learn/electrocatalyst-metrics","Activity, selectivity and durability","Normalization, product balance and stability","Article"],["learn/pcet","Proton-coupled electron transfer","Formal and microscopic mechanisms","Article"],["learn/adsorption","Surface coverage","Binding and occupancy","Article"]]);
+    body=heading("REACTIONS","Electrocatalytic reactions","Compare balanced chemistry, mechanisms, catalyst families, interfacial effects, experimental methods and interpretation.") + atlasCatalogFilters(atlasReactionGroups,reactionCatalog,"reaction-catalog")+'<div id="reaction-catalog" class="reaction-grid all-reactions illustrated-reactions">' + reactionCatalog.map(([id,abbr,label,desc])=>'<a class="reaction-card" data-atlas-category="'+atlasCategory(atlasReactionGroups,id)+'" href="'+url(artPath(id))+'">'+'<div class="reaction-top"><small>'+esc(abbr)+'</small>'+(libMoleculeIds.has(id)?atlasMiniMolecule(id):mpCardIcon(id))+'</div><strong>'+esc(label)+'</strong><span>'+esc(desc)+'</span></a>').join("")+'</div><h2>Common principles</h2>'+rows([["learn/electrocatalyst-metrics","Activity, selectivity and durability","Normalization, product balance and stability","Article"],["learn/pcet","Proton-coupled electron transfer","Formal and microscopic mechanisms","Article"],["learn/adsorption","Surface coverage","Binding and occupancy","Article"]]);
   else if (route === "paths")
     body =
       heading(
@@ -171,26 +171,7 @@ function page(route, url) {
       ) +
       a("virtual-lab","Open virtual experiments →","solid") + libSectionLinks(url,[["characterization","Characterization methods","Instrument principles and experimental controls","Research"],["analyze","Experimental diagnosis","Find controls for unexpected results","Analyze"]]) +
       '<p class="notice">For bench work, use your institution’s approved SOP for acids, oxidizers, gases, electrical equipment and rotating hardware.</p>' +
-      '<p class="meta">'+protocols.length+' protocols · Teaching and interpretation guides, not approved laboratory SOPs.</p>' + protocols
-        .map(
-          ([t, id, g, s, q, c], i) =>
-            '<details class="panel" id="protocol-' +
-            i +
-            '"><summary>' +
-            t +
-            "</summary><p>" +
-            g +
-            "</p><h3>Setup</h3><p>" +
-            s +
-            "</p><h3>Sequence</h3><p>" +
-            q +
-            "</p><h3>Quality check</h3><p>" +
-            c +
-            "</p>" +
-            al(id) +
-            "</details>",
-        )
-        .join("");
+      '<p class="meta">'+protocols.length+' protocols · Teaching and interpretation guides, not approved laboratory SOPs.</p>' + atlasProtocolMarkup(al);
   else if (route === "analyze")
     body =
       heading(
@@ -314,13 +295,11 @@ function page(route, url) {
         ringDiagram + '<section class="example">',
       );
   }
-  const nav = (r, t) =>
-    a(
-      r,
-      '<span class="ico" aria-hidden="true">' + atlasIcon(t) + "</span>" + t,
-      "navlink " +
-        ((r && route.split("/")[0] === r) || route === r ? "active" : ""),
-    );
+  const activeSection=r=>r===""?route==="":route.split("/")[0]===r;
+  const nav=(r,t,icon)=>'<a class="navlink'+(activeSection(r)?' active':'')+'" href="'+url(r)+'"'+(route===r?' aria-current="page"':'')+'><span class="ico">'+atlasIcon(icon)+'</span><span>'+esc(t)+'</span></a>';
+  const chapterMenu='<details class="side-chapters"><summary>'+atlasIcon("Learn")+'<span>Chapter index</span></summary>'+chapters.map((name,i)=>'<a href="'+url("learn")+(url("learn").startsWith("#/")?"?open=":"#")+"chapter-"+(i+1)+'">'+esc(String(i+1).padStart(2,"0")+" · "+name)+'</a>').join("")+'</details>';
+  const offlineLinks=!url("").startsWith("#/")?'<a class="navlink" href="'+url("")+'#install"><span class="ico">'+atlasIcon("Install")+'</span><span>Install Atlas</span></a><a class="navlink" href="'+url("")+'offline.html"><span class="ico">'+atlasIcon("Install")+'</span><span>Offline edition</span></a>':"";
+  const navGroups=atlasNavGroups.map(([id,label,icon,items])=>'<details class="nav-group" data-nav-group="'+id+'"'+(items.some(([r])=>activeSection(r))||(!route&&id==="learning")?" open":"")+'><summary>'+atlasIcon(icon)+'<span>'+esc(label)+'</span><span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-group-links">'+items.map(([r,t,k])=>nav(r,t,k)).join("")+(id==="learning"?chapterMenu:id==="research"?offlineLinks:"")+'</div></details>').join("");
   return (
     '<a class="skip" href="#main">Skip to content</a><header>' +
     a(
@@ -329,24 +308,8 @@ function page(route, url) {
       "brand",
     ) +
     '<div class="actions"><button id="theme" aria-label="Change color theme">◐ <span>Theme</span></button><button id="menu" aria-expanded="false" aria-controls="side">☰ Menu</button></div></header><aside id="side"><nav aria-label="Main navigation">' +
-    nav("", "Home") +
-    nav("learn","Learn") +
-    nav("reactions","Reactions") +
-    nav("explore","Explore") +
-    nav("lab","Lab") +
-    a("virtual-lab",'<span class="ico">'+atlasIcon("Virtual")+'</span>Virtual lab',"navlink "+(route==="virtual-lab"?"active":"")) +
-    nav("analyze","Analyze") +
-    nav("research","Research") +
-    nav("reference","Reference") +
-    '</nav><div class="sidemore">' +
-    kicker("SCIENTIFIC ATLAS") + a("materials","Materials & catalysts") + a("characterization","Characterization") + a("knowledge-map","Knowledge map") + a("surface-explorer","Surface explorer") + a("mechanism-library","Molecular mechanisms") + a("advanced-lab","Advanced experiments") + a("comparison","Scientific comparison") + kicker("STUDY GUIDE") +
-    a("paths", "Learning paths →") +
-    a("search", "Search the atlas") +
-    a("rights","Rights & attribution") + a("audit","Scientific review register") +
-    (!url("").startsWith("#/")?'<a href="'+url("")+'#install">Install Atlas ↓</a>':"") +
-    '<details class="side-chapters"><summary>Chapter index</summary>'+chapters.map((name,i)=>'<a href="'+url("learn")+(url("learn").startsWith("#/")?"?open=":"#")+"chapter-"+(i+1)+'">'+esc(String(i+1).padStart(2,"0")+" · "+name)+'</a>').join("")+'</details>' +
-    (!url("").startsWith("#/")?'<a href="'+url("")+'offline.html">Offline edition ↓</a>':"") +
-    '</div></aside><main id="main" tabindex="-1">' +
+    nav("","Home","Home")+nav("search","Search the atlas","Search")+navGroups+
+    '</nav></aside><main id="main" tabindex="-1">' +
     body +
     ('<footer><div>© 2026 respective rights holders · Created and maintained by <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a> · '+a("rights","Rights & attribution")+' · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io">Repository</a></div><span>v'+ATLAS_VERSION+' · Scientific review pending</span></footer></main>')
   );

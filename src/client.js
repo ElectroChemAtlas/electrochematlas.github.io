@@ -436,6 +436,18 @@ function searchResults(q) {
         .join("")
     : "<p>Try “RRDE”, “reference drift”, or “impedance”.</p>";
 }
+function mountAtlasDiscovery(){
+ document.querySelectorAll(".catalog-filter").forEach(box=>{
+  const catalog=document.getElementById(box.dataset.filterFor);if(!catalog)return;
+  const cards=[...catalog.querySelectorAll("[data-atlas-category]")],buttons=[...box.querySelectorAll("[data-category]")],input=box.querySelector("[data-catalog-query]"),status=box.querySelector(".catalog-status");let category="all";
+  const update=()=>{const q=input.value.trim().toLowerCase();let count=0;for(const card of cards){const show=(category==="all"||card.dataset.atlasCategory===category)&&card.textContent.toLowerCase().includes(q);card.hidden=!show;if(show)count++;}status.textContent=count+" of "+cards.length+" entries"+(count?"":" · Try another category or search term.");};
+  buttons.forEach(b=>b.onclick=()=>{category=b.dataset.category;buttons.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));update();});input.oninput=update;
+ });
+ const search=document.getElementById("protocol-search");
+ if(search){const groups=[...document.querySelectorAll("[data-protocol-group]")],status=document.getElementById("protocol-status");let saved=null;
+  search.oninput=()=>{const q=search.value.trim().toLowerCase();if(q&&!saved)saved=groups.map(g=>g.open);let total=0;groups.forEach((g,i)=>{const cards=[...g.querySelectorAll(".protocol-card")];let count=0;cards.forEach(card=>{const show=!q||card.textContent.toLowerCase().includes(q)||g.querySelector("summary").textContent.toLowerCase().includes(q);card.hidden=!show;if(show)count++;});total+=count;g.hidden=count===0;g.querySelector(".group-count").textContent=count;if(q)g.open=count>0;else if(saved)g.open=saved[i];});if(!q)saved=null;status.textContent=total+" protocols"+(total?q?" matching your search.":" · Select a category to browse.":" · No matching protocols.");};
+ }
+}
 function init() {
   const frag = location.hash.slice(2),
     route = single
@@ -478,6 +490,7 @@ function init() {
   if (route === "analyze"){mountDataWorkbench();libDiagnosticMount(url);}
   if (route === "knowledge-map") libMapMount(url,query);
   if (["surface-explorer","mechanism-library","advanced-lab","comparison"].includes(route)) advMount(route,url);
+  mountAtlasDiscovery();
   mountFigureControls();
   if (route === "virtual-lab") wsMountLab(url);
   if (route === "research") wsMountAnalysis();
@@ -513,6 +526,7 @@ function init() {
     let dst = document.getElementById(anchor);
     if (dst) {
       if (dst.tagName === "DETAILS") dst.open = true;
+      for(let parent=dst.parentElement;parent;parent=parent.parentElement)if(parent.tagName==="DETAILS")parent.open=true;
       dst.scrollIntoView();
     }
   }
