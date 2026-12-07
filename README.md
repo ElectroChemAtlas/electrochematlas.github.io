@@ -98,3 +98,6 @@ The existing Research route gains **Import & process**, alongside the establishe
 
 ## Specialist educational simulator: iR compensation and Tafel analysis
 `explore/ir-tafel/` adds a reaction-independent, idealized Tafel magnitude simulator alongside the 80 standard models. Explicit total-current units, analytic local slope and 241-sample unconstrained OLS slope are separate. Five interactive figures, geometry and tolerance calculators, ten synthetic presets, parameter sharing, quantitative tables, CSV/JSON/SVG/PNG exports, native MathML, qualitative cell/circuit diagrams and source-linked lessons. Experimental upload/fitting remains in the separate Research workflow; no experimental data is embedded. Independent scientific review pending.
+
+## Phase E curriculum first draft
+The existing Learn index gains subject and study-level discovery across the same lessons, retaining canonical URLs. See [PHASE_E_STATUS.md](PHASE_E_STATUS.md) and [EDITORIAL_REDUNDANCY_REGISTER.md](EDITORIAL_REDUNDANCY_REGISTER.md). No release or independent scientific approval is implied.

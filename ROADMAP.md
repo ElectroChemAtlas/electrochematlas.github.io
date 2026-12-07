@@ -47,3 +47,6 @@ Complete coverage of the existing 20 reaction families and all canonical equatio
 
 ## Phase D0–D3 first integrated increment
 Verified B3/visual prerequisite: PR #21 merged on d76f46367bda09c7720ba1f59360e3bf1d1d1832; main workflow 47799533666 passed build, browser, offline/PWA and Pages deployment. Independent live fetch unavailable in the implementation environment. Phase D development branch: common versioned dataset core, explicit import/mapping, seven non-destructive processing operations, plot-first inspection and reproducible exports. D0/D1/D2/D3 partial, all subject to exact-head CI and actual screenshots. Remaining: multi-file projects/replicates, validated specific instrument text fixtures, additional filters/baselines, shared plot controls and PNG export, unification of legacy analysis and lab-transfer dataset contracts, D4 fitting, D5 spectra, D6 uncertainty and D7 persistence/reports. Phase E follows the authorized D release gate. Consolidated v0.9.0 version metadata awaits explicit maintainer release coordination.
+
+## Phase E first increment (draft)
+See PHASE_E_STATUS.md for E1–E8 status and EDITORIAL_REDUNDANCY_REGISTER.md for proposed, unapproved redundancies. Finish exact-head validation and full editorial review before extending neutral learning sequences, exercises, progress and figures. Phase D caveats remain.
