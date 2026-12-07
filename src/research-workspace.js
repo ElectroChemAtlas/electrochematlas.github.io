@@ -13,10 +13,10 @@ function rdWorkspaceMarkup(legacy){
  <button id="rd-preview" type="button">Inspect columns</button>
  <div id="rd-mapping" hidden><h3>Map columns and units</h3><p class="model-scope">Inspect the first three records of each column. Unmapped columns remain in the original source. No numeric units or reference scales are inferred.</p><div id="rd-columns"></div><button id="rd-confirm" type="button">Confirm mapped dataset</button></div></div><p id="rd-import-status" role="status" aria-live="polite">Choose a file or load the clearly labeled synthetic example.</p></section>
  <section class="panel rd-panel" id="rd-processing" hidden><h2>Process and inspect</h2><p id="rd-active" role="status"></p><details><summary>Source provenance and warnings</summary><div id="rd-provenance"></div></details>
- <div class="ws-layout"><div><h3>Operation</h3><label>Choose transformation<select id="rd-operation"><option value="offset">Constant offset</option><option value="linearBaseline">Linear baseline</option><option value="normalizeArea">Area normalization</option><option value="irCorrection">Signed iR correction</option><option value="integrateCurrent">Integrate current</option><option value="movingAverage">Centered moving average</option><option value="selectRows">Select acquisition interval</option></select></label><div id="rd-params"></div>
+ <div class="ws-layout"><div><h3>Operation</h3><label>Choose transformation<select id="rd-operation"><option value="offset">Constant offset</option><option value="linearBaseline">Linear baseline</option><option value="normalizeArea">Area normalization</option><option value="irCorrection">Signed iR correction</option><option value="integrateCurrent">Integrate current</option><option value="movingAverage">Centered moving average</option><option value="selectRows">Select acquisition interval</option><option value="excludeRows">Exclude acquisition interval (gap)</option><option value="selectDirection">Select potential scan segment</option><option value="polyBaseline">Polynomial baseline from two anchor intervals</option><option value="referenceSubtract">Subtract aligned reference channel</option><option value="normalizeMass">Catalyst mass normalization</option><option value="normalizeReference">Normalize by specified reference</option><option value="normalizePeak">Normalize by selected peak</option><option value="median">Median filter</option><option value="savitzkyGolay">Savitzky–Golay (quadratic)</option><option value="differentiate">Differentiate signal</option><option value="integrateSignal">Integrate signal</option></select></label><div id="rd-params"></div>
  <div class="ws-buttons"><button type="button" id="rd-op-preview">Preview</button><button type="button" id="rd-apply" disabled>Apply</button><button type="button" id="rd-discard" disabled>Discard</button></div><p id="rd-process-status" role="status" aria-live="polite"></p>
  <details><summary id="rd-recipe-title">Processing recipe</summary><ol id="rd-recipe"></ol></details><div class="ws-buttons"><button id="rd-undo" disabled>Undo</button><button id="rd-redo" disabled>Redo</button></div></div>
- <div class="ws-results"><h3>Trace inspection</h3><div class="rd-fields"><label>X channel<select id="rd-x"></select></label><label>Y channel<select id="rd-y"></select></label></div><div id="rd-plot" aria-live="polite"></div><div class="ws-buttons"><button id="rd-svg" disabled>Export displayed SVG</button><button id="rd-raw-export">Export original</button><button id="rd-csv-export">Export processed CSV</button><button id="rd-recipe-export">Export provenance / recipe JSON</button></div></div></div>
+ <div class="ws-results"><h3>Trace inspection</h3><div class="rd-fields"><label>X channel<select id="rd-x"></select></label><label>Y channel<select id="rd-y"></select></label></div><div id="rd-plot" aria-live="polite"></div><div class="ws-buttons"><button id="rd-svg" disabled>Export displayed SVG</button><button id="rd-png" disabled>Export displayed PNG</button><button id="rd-raw-export">Export original</button><button id="rd-csv-export">Export processed CSV</button><button id="rd-recipe-export">Export provenance / recipe JSON</button></div></div></div>
  </section></div>
  <div id="rd-legacy" hidden><p class="model-scope">Existing technique-specific workflows, including synthetic virtual-lab transfer. Imported research datasets are not transferred automatically to these legacy forms in this increment.</p>${legacy}</div></section>`;
 }
@@ -24,8 +24,8 @@ function rdWorkspaceMarkup(legacy){
 function rdMount(){
  const root=document.getElementById('rd-workspace');if(!root)return;
  const $=id=>root.querySelector('#rd-'+id),status=(id,msg)=>{$(id).textContent=msg;},escOpt=(v,label)=>`<option value="${esc(v)}">${esc(label)}</option>`;
- const names={time:'Time',potential:'Potential',current:'Current',currentDensity:'Current density',frequency:'Frequency',impedanceReal:'Re Z',impedanceImag:'Im Z',wavelength:'Wavelength',wavenumber:'Wavenumber',bindingEnergy:'Binding energy',diffractionAngle:'Diffraction angle',intensity:'Intensity',mass:'Mass',coordinate:'Coordinate',gasSignal:'Gas signal',auxiliary:'Auxiliary',charge:'Charge'};
- const opNames={offset:'Constant offset',linearBaseline:'Linear baseline',normalizeArea:'Area normalization',irCorrection:'Signed iR correction',integrateCurrent:'Integrate current',movingAverage:'Centered moving average',selectRows:'Select acquisition interval'};
+ const names={time:'Time',potential:'Potential',current:'Current',currentDensity:'Current density',frequency:'Frequency',impedanceReal:'Re Z',impedanceImag:'Im Z',wavelength:'Wavelength',wavenumber:'Wavenumber',bindingEnergy:'Binding energy',diffractionAngle:'Diffraction angle',intensity:'Intensity',mass:'Mass',coordinate:'Coordinate',gasSignal:'Gas signal',auxiliary:'Auxiliary',charge:'Charge',rotationRate:'Rotation rate',scanRate:'Scan rate',area:'Area',massActivity:'Mass activity',normalized:'Normalized signal',derivative:'Derivative',integral:'Integral'};
+ const opNames={excludeRows:'Exclude acquisition interval',selectDirection:'Select scan segment',polyBaseline:'Polynomial anchor baseline',referenceSubtract:'Matched reference subtraction',normalizeMass:'Catalyst mass normalization',normalizeReference:'Reference normalization',normalizePeak:'Peak normalization',median:'Median filter',savitzkyGolay:'Savitzky–Golay smoothing',differentiate:'Derivative',integrateSignal:'Signal integral',offset:'Constant offset',linearBaseline:'Linear baseline',normalizeArea:'Area normalization',irCorrection:'Signed iR correction',integrateCurrent:'Integrate current',movingAverage:'Centered moving average',selectRows:'Select acquisition interval'};
  const roleName=c=>names[c.role]||c.role;
  let bytes=null,fileName='',fileText='',fileReady=false,fileRequest=0,demoSource=false,stage=null,generation=0,dataset=null,view=null,pending=null,redo=[],activeBytes=null,compactDrawn=null;
  const switchTab=legacy=>{ $('data').hidden=legacy;$('legacy').hidden=!legacy;$('data-tab').setAttribute('aria-pressed',String(!legacy));$('legacy-tab').setAttribute('aria-pressed',String(legacy)); };
@@ -81,9 +81,10 @@ function rdMount(){
  function buildOperation(){
   const type=$('operation').value,channels=view.channels;
   let markup='',note='',targets=channels,available=true;
-  if(type==='selectRows'){markup=numericField('start','First acquisition index (1-based)',1)+numericField('end','Last acquisition index (inclusive)',view.sourceLines.length);note='Selection uses current acquisition order, not a sorted potential or time axis.';}
+  if(['selectRows','excludeRows'].includes(type)){markup=numericField('start','First acquisition index (1-based)',1)+numericField('end','Last acquisition index (inclusive)',view.sourceLines.length);note='Selection uses current acquisition order, not a sorted potential or time axis.';}
+  else if(type==='selectDirection'){markup=selectField('reference-x','Potential channel',channels.filter(c=>c.role==='potential'))+'<label>Direction<select id="rd-direction"><option value="1">Increasing potential</option><option value="-1">Decreasing potential</option></select></label>'+numericField('occurrence','Occurrence (1-based)',1);available=channels.some(c=>c.role==='potential');note='Select a contiguous scan by acquisition direction; the turning point is shared with the neighboring scan.';}
   else {
-    if(type==='normalizeArea'||type==='integrateCurrent')targets=channels.filter(c=>c.role==='current');
+    if(type==='normalizeArea'||type==='integrateCurrent'||type==='normalizeMass')targets=channels.filter(c=>c.role==='current');
     if(type==='irCorrection')targets=channels.filter(c=>c.role==='potential');
     available=targets.length>0;markup=selectField('target','Target channel',targets,$('y').value);
     const target=targets.find(c=>c.id===$('y').value)||targets[0],u=target?.unit||'selected unit';
@@ -93,13 +94,20 @@ function rdMount(){
     if(type==='irCorrection'){markup+=selectField('current','Signed current channel',channels.filter(c=>c.role==='current'))+numericField('resistance','Uncompensated resistance (Ω)')+numericField('prior','Already compensated fraction (0–1)');note='Einterface = Emeasured − I Ru (1 − prior fraction). Use the untransformed measured total current and specify actual prior compensation; no reference conversion.';}
     if(type==='integrateCurrent'||type==='movingAverage'){markup+=selectField('time','Time channel',channels.filter(c=>c.role==='time'));note=type==='integrateCurrent'?'Signed trapezoidal charge (C), starting at zero. Complete strictly increasing time trace required.':'Centered odd-window average; uniformly spaced complete time data required. Edges are explicitly missing; filtering can distort transients and charge.';}
     if(type==='movingAverage')markup+=numericField('window','Odd window (samples)',3)+numericField('tolerance','Relative spacing tolerance',0.000001);
+    if(type==='polyBaseline'){markup+=selectField('reference-x','Baseline X channel',channels,$('x').value)+numericField('degree','Polynomial degree (1–3)',2)+numericField('first-start','First anchor start (1-based)',1)+numericField('first-end','First anchor end (inclusive)',Math.max(1,Math.floor(view.sourceLines.length*.15)))+numericField('last-start','Second anchor start (1-based)',Math.max(2,Math.ceil(view.sourceLines.length*.85)))+numericField('last-end','Second anchor end (inclusive)',view.sourceLines.length);note='Polynomial fitted only to explicitly selected anchor intervals; inspect extrapolation between and outside anchors.';}
+    if(type==='referenceSubtract'){markup+=selectField('reference-channel','Matched reference channel',channels)+numericField('scale','Reference multiplier',1);note='Same-role/unit/basis channels already aligned by acquisition row only. Verify alignment; no hidden interpolation.';}
+    if(type==='normalizeMass'){markup+=numericField('mass','Catalyst mass (g)');note='Total current divided by catalyst mass; A/g. Specify the actual catalyst mass.';}
+    if(type==='normalizeReference'){markup+=numericField('reference-value','Positive reference in target unit');note='Dimensionless signal normalized by explicitly specified reference magnitude.';}
+    if(type==='normalizePeak'){markup+=numericField('start','First acquisition index (1-based)',1)+numericField('end','Last acquisition index (inclusive)',view.sourceLines.length);note='Divide by maximum absolute signal in selected complete interval; result dimensionless.';}
+    if(['median','savitzkyGolay','differentiate','integrateSignal'].includes(type)){markup+=selectField('reference-x','Independent X channel',channels,$('x').value);if(['median','savitzkyGolay'].includes(type)){markup+=numericField('window','Odd window (3–101 samples)',5)+numericField('tolerance','Relative spacing tolerance',0.000001);note='Centered filter on uniform monotonic grid, explicitly missing edges. Assess peak and area distortion before applying.';}else note='Complete strictly monotonic independent axis required; derivative uses nonuniform three-point formula, integral uses signed trapezoids. No hidden sorting or resampling.';}
   }
   if(type==='irCorrection'&&!channels.some(c=>c.role==='current'))available=false;if(['integrateCurrent','movingAverage'].includes(type)&&!channels.some(c=>c.role==='time'))available=false;
   $('op-preview').disabled=!available;$('params').innerHTML=markup+`<p class="model-scope">${note}${available?'':' No compatible channels remain; choose another operation or undo a transformation.'}</p>`;
   $('params').querySelectorAll('input,select').forEach(e=>e.oninput=()=>{dropPending('Parameters changed. Preview again.');if(e.id==='rd-target'&&$('offset-label'))$('offset-label').textContent='Offset to subtract ('+(view.channels.find(c=>c.id===e.value)?.unit||'selected unit')+')';});
  }
  function operation(){
-  const type=$('operation').value;if(type==='selectRows')return {type,start:number('start')-1,endExclusive:number('end')};
+  const type=$('operation').value;if(['selectRows','excludeRows'].includes(type))return {type,start:number('start')-1,endExclusive:number('end')};
+  if(type==='selectDirection')return {type,xChannel:$('reference-x').value,direction:Number($('direction').value),occurrence:number('occurrence')};
   const channel=$('target').value;if(!channel)throw Error('No compatible target channel.');const op={type,channel};
   if(type==='offset')op.offset=number('offset');
   if(type==='linearBaseline')Object.assign(op,{xChannel:$('reference-x').value,slope:number('slope'),intercept:number('intercept')});
@@ -107,6 +115,11 @@ function rdMount(){
   if(type==='irCorrection')Object.assign(op,{currentChannel:$('current').value,resistanceOhm:number('resistance'),priorFraction:number('prior')});
   if(type==='integrateCurrent'||type==='movingAverage')op.timeChannel=$('time').value;
   if(type==='movingAverage')Object.assign(op,{window:number('window'),relativeSpacingTolerance:number('tolerance'),edgePolicy:'missing'});
+  if(type==='polyBaseline')Object.assign(op,{xChannel:$('reference-x').value,degree:number('degree'),firstStart:number('first-start')-1,firstEnd:number('first-end'),lastStart:number('last-start')-1,lastEnd:number('last-end')});
+  if(type==='referenceSubtract')Object.assign(op,{referenceChannel:$('reference-channel').value,scale:number('scale')});
+  if(type==='normalizeMass')op.massG=number('mass');if(type==='normalizeReference')op.referenceValue=number('reference-value');if(type==='normalizePeak')Object.assign(op,{start:number('start')-1,endExclusive:number('end')});
+  if(['median','savitzkyGolay','differentiate','integrateSignal'].includes(type))op.xChannel=$('reference-x').value;
+  if(['median','savitzkyGolay'].includes(type))Object.assign(op,{window:number('window'),relativeSpacingTolerance:number('tolerance'),edgePolicy:'missing'});
   return op;
  }
  function dropPending(msg){if(!pending)return;pending=null;$('apply').disabled=$('discard').disabled=true;status('process-status',msg);draw();}
@@ -119,12 +132,12 @@ function rdMount(){
   const details=[`Source SHA-256 (${dataset.source.hashBasis}): ${dataset.source.sha256}`,`Original columns: ${dataset.source.columns.map(c=>c.slice(0,100)+(c.length>100?'…':'')).join(' | ')}`,`Reference / calibration: ${dataset.metadata.potentialReference||'Not specified'}`,`Physical blank lines: ${dataset.source.skippedBlankLines.length}`,...dataset.warnings.map(w=>`${w.channel||'Dataset'}: ${w.kind}${w.count===undefined?'':' ('+w.count+')'}`)];
   $('provenance').innerHTML=details.map(t=>`<p class="model-scope">${esc(t)}</p>`).join('');
   const cname=id=>{const c=dataset.channels.find(c=>c.id===id);return c?c.originalName.slice(0,80)+' ['+id+']':id;};
-  const describe=op=>{const t=op.channel?cname(op.channel)+': ':'';switch(op.type){case 'offset':return t+'subtract '+op.offset+' in the channel unit at this step';case 'linearBaseline':return t+'intercept '+op.intercept+', slope '+op.slope+' versus '+cname(op.xChannel);case 'normalizeArea':return t+op.areaCm2+' cm² ('+op.basis+')';case 'irCorrection':return t+op.resistanceOhm+' Ω; prior fraction '+op.priorFraction+'; current '+cname(op.currentChannel);case 'integrateCurrent':return t+'signed trapezoidal charge versus '+cname(op.timeChannel);case 'movingAverage':return t+op.window+' samples; missing edges; spacing tolerance '+op.relativeSpacingTolerance;case 'selectRows':return 'Acquisition indices '+(op.start+1)+'–'+op.endExclusive;default:return '';}};
+  const describe=op=>{const t=op.channel?cname(op.channel)+': ':'';switch(op.type){case 'offset':return t+'subtract '+op.offset+' in the channel unit at this step';case 'linearBaseline':return t+'intercept '+op.intercept+', slope '+op.slope+' versus '+cname(op.xChannel);case 'normalizeArea':return t+op.areaCm2+' cm² ('+op.basis+')';case 'irCorrection':return t+op.resistanceOhm+' Ω; prior fraction '+op.priorFraction+'; current '+cname(op.currentChannel);case 'integrateCurrent':return t+'signed trapezoidal charge versus '+cname(op.timeChannel);case 'movingAverage':return t+op.window+' samples; missing edges; spacing tolerance '+op.relativeSpacingTolerance;case 'selectRows':return 'Acquisition indices '+(op.start+1)+'–'+op.endExclusive;default:return Object.entries(op).filter(([k])=>k!=='type').map(([k,v])=>k+' = '+v).join('; ');}};
   $('recipe-title').textContent='Processing recipe ('+view.recipe.length+')';$('recipe').innerHTML=view.recipe.map(op=>`<li><strong>${esc(opNames[op.type])}</strong> <span>${esc(describe(op))}</span></li>`).join('')||'<li>No applied transformations.</li>';
   $('undo').disabled=!view.recipe.length;$('redo').disabled=!redo.length;$('apply').disabled=$('discard').disabled=!pending;buildOperation();draw();
  }
  function draw(){
-  if(!view)return;$('svg').disabled=true;const compact=$('plot').clientWidth>0&&$('plot').clientWidth<450;compactDrawn=compact;try{
+  if(!view)return;$('svg').disabled=$('png').disabled=true;const compact=$('plot').clientWidth>0&&$('plot').clientWidth<450;compactDrawn=compact;try{
    const next=pending||view,old=pending?view:atlasData.rawView(dataset),x=$('x').value,y=$('y').value;
    if(x===y)throw Error('Select distinct X and Y channels.');
    const get=(v,id)=>v.channels.find(c=>c.id===id),a=get(next,x),b=get(next,y),ax=get(old,x),by=get(old,y);
@@ -135,7 +148,7 @@ function rdMount(){
    const comparison=(pending||view.recipe.length)&&before.valid;
    if(comparison&&same){markup+='<p class="model-scope">Solid green: active/preview; dashed orange: '+(pending?'previous applied':'original mapped')+' trace.</p>'+rdPlotGraphic(main,[label(a),label(b)],before,compact);}
    else{markup+=rdPlotGraphic(main,[label(a),label(b)],null,compact);if(comparison&&!same)markup+='<p class="model-scope">Different dimensions or normalization bases; before trace shown separately.</p>'+rdPlotGraphic(before,[label(ax),label(by)],null,compact);}
-   $('plot').innerHTML=markup;$('svg').disabled=false;
+   $('plot').innerHTML=markup;$('svg').disabled=$('png').disabled=false;
   }catch(e){status('plot',e.message);}
  }
  $('operation').onchange=()=>{dropPending('Operation changed.');buildOperation();};$('x').onchange=$('y').onchange=()=>{dropPending('Axes changed.');buildOperation();draw();};
@@ -148,6 +161,7 @@ function rdMount(){
  $('csv-export').onclick=()=>{if(!view)return;const head=['source_line',...view.channels.map(c=>`${c.id}_${c.role}_${c.unit}${c.normalizationBasis?'_'+c.normalizationBasis:''}`)];const csv=[head.join(','),...view.sourceLines.map((l,i)=>[l,...view.channels.map(c=>c.values[i]??'')].join(','))].join('\n');wsDownload('atlas-processed.csv',csv);};
  $('recipe-export').onclick=()=>{if(!view)return;const {rawText,records,...source}=dataset.source;wsDownload('atlas-recipe.json',JSON.stringify({atlasVersion:ATLAS_VERSION,schemaVersion:dataset.schemaVersion,datasetId:dataset.id,source,metadata:dataset.metadata,warnings:dataset.warnings,recipe:view.recipe},null,2),'application/json');};
  $('svg').onclick=()=>{const svg=$('plot').querySelector('svg');if(svg)wsDownload('atlas-research-trace.svg',plotExportSVG(svg),'image/svg+xml');};
+ $('png').onclick=()=>{const svg=$('plot').querySelector('svg');if(svg)rdExportPNG(svg,'atlas-research-trace.png',3,msg=>status('process-status',msg));};
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>{if(!root.isConnected){observer.disconnect();return;}const w=$('plot').clientWidth;if(view&&w>0&&(w<450)!==compactDrawn)draw();});observer.observe($('plot'));}
 }
 

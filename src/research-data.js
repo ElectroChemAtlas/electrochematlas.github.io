@@ -6,12 +6,12 @@ const VERSION=1;
 const UNITS={
  time:{s:1,ms:1e-3},potential:{V:1,mV:1e-3},current:{A:1,mA:1e-3,'µA':1e-6,uA:1e-6,nA:1e-9,pA:1e-12},
  currentDensity:{'A/cm²':1,'mA/cm²':1e-3,'µA/cm²':1e-6,'uA/cm²':1e-6,'A/m²':1e-4},
- frequency:{Hz:1,kHz:1000},impedanceReal:{ohm:1,'Ω':1,'kΩ':1000},impedanceImag:{ohm:1,'Ω':1,'kΩ':1000},
+ frequency:{Hz:1,kHz:1000},rotationRate:{rpm:1,'rad/s':60/(2*Math.PI)},scanRate:{'V/s':1,'mV/s':1e-3},area:{'cm²':1,'mm²':.01,'m²':10000},impedanceReal:{ohm:1,'Ω':1,'kΩ':1000},impedanceImag:{ohm:1,'Ω':1,'kΩ':1000},
  wavelength:{nm:1,'µm':1000},wavenumber:{'cm⁻¹':1,'1/cm':1},bindingEnergy:{eV:1},diffractionAngle:{deg:1,rad:180/Math.PI},
- intensity:{'a.u.':1,counts:1,absorbance:1},mass:{g:1,mg:1e-3,'µg':1e-6,ng:1e-9},coordinate:{m:1,mm:1e-3,'µm':1e-6,nm:1e-9},
+ intensity:{'a.u.':1,counts:1,absorbance:1,transmittance:1,'%T':1,'reflectance':1},mass:{g:1,mg:1e-3,'µg':1e-6,ng:1e-9},coordinate:{m:1,mm:1e-3,'µm':1e-6,nm:1e-9},
  gasSignal:{'a.u.':1,A:1,'mol/s':1},auxiliary:{'1':1,'a.u.':1}
 };
-const CANONICAL={time:'s',potential:'V',current:'A',currentDensity:'A/cm²',frequency:'Hz',impedanceReal:'Ω',impedanceImag:'Ω',wavelength:'nm',wavenumber:'cm⁻¹',bindingEnergy:'eV',diffractionAngle:'deg',mass:'g',coordinate:'m'};
+const CANONICAL={time:'s',potential:'V',current:'A',currentDensity:'A/cm²',frequency:'Hz',rotationRate:'rpm',scanRate:'V/s',area:'cm²',impedanceReal:'Ω',impedanceImag:'Ω',wavelength:'nm',wavenumber:'cm⁻¹',bindingEnergy:'eV',diffractionAngle:'deg',mass:'g',coordinate:'m'};
 const fail=msg=>{throw Error(msg);};
 const finite=(n,label)=>{if(typeof n!=='number'||!Number.isFinite(n))fail(`${label} must be finite.`);return n;};
 const freeze=obj=>{if(obj&&typeof obj==='object'&&!Object.isFrozen(obj)){Object.values(obj).forEach(freeze);Object.freeze(obj);}return obj;};
@@ -86,6 +86,8 @@ function channel(dataset,id,role){const c=dataset.channels.find(x=>x.id===id);if
 function rawView(dataset){return freeze({datasetId:dataset.id,channels:dataset.channels,sourceLines:dataset.source.records.map(r=>r.line),recipe:[]});}
 function process(view,operation){
  const op=metadataCopy(operation),channels=view.channels.slice();if(view.recipe.length>=100)fail('Recipe limit exceeded.');
+ if(op.type==='selectDirection'){const x=channel(view,op.xChannel,'potential'),segments=atlasResearch.scanSegments(x.values).filter(s=>s.direction===op.direction);if(!Number.isInteger(op.occurrence)||op.occurrence<1||op.occurrence>segments.length)fail('Requested scan segment does not exist.');const s=segments[op.occurrence-1];return freeze({...view,channels:channels.map(c=>({...c,values:c.values.slice(s.start,s.endExclusive)})),sourceLines:view.sourceLines.slice(s.start,s.endExclusive),recipe:[...view.recipe,op]});}
+ if(op.type==='excludeRows'){const n=view.sourceLines.length;if(!Number.isInteger(op.start)||!Number.isInteger(op.endExclusive)||op.start<0||op.endExclusive>n||op.endExclusive<=op.start)fail('Invalid exclusion interval.');return freeze({...view,channels:channels.map(c=>({...c,values:c.values.map((v,i)=>i>=op.start&&i<op.endExclusive?null:v)})),recipe:[...view.recipe,op]});}
  if(op.type==='selectRows'){const n=view.sourceLines.length;if(!Number.isInteger(op.start)||!Number.isInteger(op.endExclusive)||op.start<0||op.endExclusive>n||op.endExclusive<=op.start)fail('Select a nonempty interval by acquisition index.');return freeze({datasetId:view.datasetId,channels:channels.map(c=>({...c,values:c.values.slice(op.start,op.endExclusive)})),sourceLines:view.sourceLines.slice(op.start,op.endExclusive),recipe:[...view.recipe,op]});}
  const idx=channels.findIndex(c=>c.id===op.channel);if(idx<0)fail('Unknown target channel.');const c=channels[idx];let values,unit=c.unit,role=c.role,normalizationBasis=c.normalizationBasis;
  if(op.type==='offset'){const offset=finite(op.offset,'Offset');values=c.values.map(v=>v===null?null:finite(v-offset,'Offset result'));}
@@ -94,8 +96,8 @@ function process(view,operation){
  else if(op.type==='irCorrection'){if(c.role!=='potential'||c.unit!=='V')fail('iR correction requires potential in V.');if(view.recipe.some(r=>r.type==='irCorrection'&&r.channel===op.channel))fail('Potential has already been iR-corrected in this recipe.');const current=channel(view,op.currentChannel,'current');if(view.recipe.some(r=>r.channel===current.id))fail('iR correction requires the untransformed measured total current; select its original channel.');if(current.unit!=='A')fail('iR correction requires signed current in A.');const R=finite(op.resistanceOhm,'Resistance'),prior=finite(op.priorFraction,'Prior compensation fraction');if(R<0||prior<0||prior>1)fail('Invalid resistance or prior fraction.');values=c.values.map((v,i)=>v===null||current.values[i]===null?null:finite(v-current.values[i]*R*(1-prior),'Interfacial potential'));}
  else if(op.type==='integrateCurrent'){if(c.role!=='current'||c.unit!=='A')fail('Charge integration requires current in A.');const time=channel(view,op.timeChannel,'time');if(time.unit!=='s')fail('Integration requires time in seconds.');if(time.values.length<2||time.values.some((v,i)=>v===null||i&&v<=time.values[i-1])||c.values.some(v=>v===null))fail('Integration requires a complete, strictly increasing time trace; explicitly select a valid interval first.');let q=0;values=c.values.map((v,i)=>{if(i)q=finite(q+(time.values[i]-time.values[i-1])*(v+c.values[i-1])/2,'Charge');return q;});role='charge';unit='C';}
  else if(op.type==='movingAverage'){const time=channel(view,op.timeChannel,'time'),w=op.window,rel=finite(op.relativeSpacingTolerance,'Relative spacing tolerance');if(!Number.isInteger(w)||w<3||w%2!==1||w>1001||w>c.values.length||rel<0||rel>0.01||op.edgePolicy!=='missing')fail('Use an odd window, explicit missing edges and spacing tolerance 0–0.01.');const ts=time.values,dt=ts[1]-ts[0];if(ts.some(v=>v===null)||c.values.some(v=>v===null)||!(dt>0)||ts.some((v,i)=>i&&(!(v>ts[i-1])||Math.abs((v-ts[i-1])-dt)>rel*dt)))fail('Moving average requires complete, uniformly sampled time data.');const h=(w-1)/2;let sum=0;for(let i=0;i<w;i++)sum=finite(sum+c.values[i],'Filter sum');values=c.values.map((_,i)=>{if(i<h||i>=c.values.length-h)return null;if(i>h)sum=finite(sum-c.values[i-h-1]+c.values[i+h],'Filter sum');return finite(sum/w,'Filter result');});}
- else fail('Unsupported processing operation.');
- channels[idx]={...c,role,unit,...(normalizationBasis?{normalizationBasis}:{}),values};return freeze({datasetId:view.datasetId,channels,sourceLines:view.sourceLines,recipe:[...view.recipe,op]});
+ else {const q=atlasResearch.extraProcess(view,op,c);({values,role,unit,normalizationBasis}=q);}
+ const {normalizationBasis:oldBasis,...base}=c;channels[idx]={...base,role,unit,...(normalizationBasis?{normalizationBasis}:{}),values};return freeze({datasetId:view.datasetId,channels,sourceLines:view.sourceLines,recipe:[...view.recipe,op]});
 }
 function replay(dataset,recipe){if(!Array.isArray(recipe)||recipe.length>100)fail('Invalid recipe length.');return recipe.reduce(process,rawView(dataset));}
 return Object.freeze({LIMIT,VERSION,UNITS,parse,importText,importBytes,rawView,process,replay});

@@ -25,7 +25,7 @@ function stats(values){
 function linear(x,y,{origin=false}={}){
  check(x);check(y);const n=x.length,k=origin?1:2;if(n!==y.length||n<=k)fail('Insufficient independent numeric pairs for regression.');const mx=origin?0:mean(x),my=origin?0:mean(y),dx=x.map(v=>v-mx),dy=y.map(v=>v-my),sxx=dx.reduce((s,v)=>s+v*v,0);
  if(!(sxx>0&&Number.isFinite(sxx))||(!origin&&Math.sqrt(sxx/n)<=32*Number.EPSILON*Math.max(...x.map(Math.abs))))fail('Predictor has insufficient numerical variation.');
- const slope=dx.reduce((s,v,i)=>s+v*dy[i],0)/sxx,intercept=origin?0:my-slope*mx,pred=x.map(v=>origin?slope*v:my+slope*(v-mx)),residual=y.map((v,i)=>v-pred[i]),sse=residual.reduce((s,v)=>s+v*v,0),sst=y.reduce((s,v)=>s+(v-mean(y))**2,0),variance=sse/(n-k);
+ const slope=dx.reduce((s,v,i)=>s+v*dy[i],0)/sxx,intercept=origin?0:my-slope*mx,pred=x.map(v=>origin?slope*v:my+slope*(v-mx)),residual=y.map((v,i)=>v-pred[i]),sse=residual.reduce((s,v)=>s+v*v,0),ym=mean(y),sst=y.reduce((s,v)=>s+(v-ym)**2,0),variance=sse/(n-k);
  const slopeSE=Math.sqrt(variance/sxx),interceptSE=origin?null:Math.sqrt(variance*(1/n+mx*mx/sxx)),cov=origin?null:-mx*variance/sxx,t=t95(n-k);
  [slope,intercept,sse,variance,slopeSE].forEach(v=>finite(v,'Regression result'));
  return {n,df:n-k,slope,intercept,slopeSE,interceptSE,covariance:cov,slopeCI95:[slope-t*slopeSE,slope+t*slopeSE],interceptCI95:origin?null:[intercept-t*interceptSE,intercept+t*interceptSE],r2:sst>0?1-sse/sst:null,rmse:Math.sqrt(sse/n),prediction:pred,residual,origin};
@@ -141,7 +141,9 @@ async function openProject(text){
  if(dataset.id!==item.id||dataset.source.sha256!==s.sha256||seen.has(dataset.id))fail('Dataset hash/ID mismatch or duplicate: project data not restored.');seen.add(dataset.id);const view=atlasData.replay(dataset,item.recipe);entries.push({dataset,view,bytes});
  }
  // Saved analysis/plot results are untrusted metadata, not executed or accepted as fresh fits.
- return {title:doc.title,notes:doc.notes,entries,softwareVersion:typeof doc.softwareVersion==='string'?doc.softwareVersion.slice(0,80):'unknown'};
+ const safeConfig=(x,depth=0)=>{if(depth>8)fail('Project configuration too deeply nested.');if(x===null||typeof x==='boolean'||typeof x==='string'&&x.length<=1000||typeof x==='number'&&Number.isFinite(x))return x;if(Array.isArray(x)&&x.length<=100)return x.map(v=>safeConfig(v,depth+1));if(x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length<=100)return Object.fromEntries(Object.entries(x).map(([k,v])=>[k,safeConfig(v,depth+1)]));fail('Invalid saved configuration.');};
+ const analyses=doc.analyses===undefined?{}:safeConfig(doc.analyses),plotSettings=doc.plotSettings===undefined?{}:safeConfig(doc.plotSettings);
+ return {title:doc.title,notes:doc.notes,entries,analyses,plotSettings,softwareVersion:typeof doc.softwareVersion==='string'?doc.softwareVersion.slice(0,80):'unknown'};
 }
 return Object.freeze({F,stats,t95,linear,ratio,monotonic,integral,aligned,polynomial,filter,derivative,scanSegments,extraProcess,boundedFit,impedance,eis,peak,peakArea,peaks,mixture,absorbance,xrd,rrde,projectText,openProject,PROJECT_LIMIT,MAX_DATASETS});
 })();
