@@ -177,6 +177,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.goto(base+'learn/cpe-method/');assert 'constant-phase element' in p.locator('.fig-title').first.inner_text()
         p.goto(base+'learn/warburg-method/');assert 'diffusion impedance' in p.locator('.fig-title').first.inner_text()
         p.goto(base+'reactions/');assert p.locator('.all-reactions .reaction-card').count()==20
+        for width in [360,390,768,1440]:
+            p.set_viewport_size({'width':width,'height':900})
+            assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            assert p.locator('.all-reactions .reaction-top small').first.evaluate("el=>parseFloat(getComputedStyle(el).fontSize)")>=17
+            assert p.locator('.all-reactions .reaction-card').count()==20
+            if i==0 and width in [360,1440]:
+                p.locator('html').evaluate("el=>el.dataset.theme='light'")
+                p.locator('.all-reactions').screenshot(path=f'screenshots/reaction-typography-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
         p.goto(base+'lab/');assert p.locator('[id^=protocol-]').count()==50
         p.goto(base+'paths/');assert p.locator('.learning-path').count()==15
         p.goto(base+'explore/ionic-strength/');p.locator('[name=c2]').fill('10');assert '40' in p.locator('.readout strong').inner_text()
@@ -196,10 +204,20 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         for experiment in ['rde','rrde','eis','chrono','ir','cv']:
             p.locator('#ws-experiment').select_option(experiment)
             assert p.locator('#ws-lab-output .plot').first.is_visible(),experiment
+            assert p.locator('#ws-lab-output table').count()==0
+            assert p.locator('#ws-lab-export').is_enabled() and p.locator('#ws-send').is_enabled()
+            assert p.locator('#ws-cell svg').get_attribute('viewBox')=='0 0 480 380'
+            assert p.locator('#ws-cell svg title').count()==1
+            if i==0:
+                p.locator('#ws-cell').screenshot(path=f'screenshots/cell-{experiment}.png',style='header {visibility:hidden!important}',animations='disabled')
+            with p.expect_download() as save:p.locator('#ws-lab-export').click()
+            assert save.value.suggested_filename=='atlas-synthetic-'+experiment+'.csv'
+            assert len(Path(save.value.path()).read_text().splitlines())>80
         for experiment in ['cv-kinetic','cv-surface-kinetic']:
             p.locator('#ws-experiment').select_option(experiment)
             expect(p.locator('#ws-lab-output .plot').first).to_be_visible()
             assert p.locator('.kinetic-cv-diagnostics .plot').count()==2
+            assert p.locator('#ws-lab-output table').count()==0
             assert 'Faradaic sampled peak separation' in p.locator('#ws-lab-output').inner_text()
             parameter='logK0' if experiment=='cv-kinetic' else 'logKs'
             before=p.locator('#ws-lab-output').inner_text()
