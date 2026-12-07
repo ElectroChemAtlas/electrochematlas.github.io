@@ -35,3 +35,6 @@ Ideal, benchmarked FCC/BCC/HCP lattice and surface exploration, adsorption-site 
 
 ## B3 — molecular mechanism first increment
 First increment: four reaction families, nine continuous formal pathways with acid/alkaline bookkeeping, original SVG and selected-state export. B1 and the initial B3 implementation were merged into main (PRs #11 and #12). Defer additional crystallography and broad material expansion. v0.8.0 release metadata and visual QA corrections are staged in a separate candidate; exact-head CI, screenshots and authorization are required. Next B3 increment: peroxide reaction pathways and branch comparison; then other reaction families. C/D/E follow validated release boundaries. Independent scientific review remains pending.
+
+## Phase C — integrated virtual laboratory
+C1/C2 candidate: diffusion–kinetics CV and finite-rate immobilized redox, with reversible reference, numerical refinement and analytical benchmark tests, synthetic transfer to CV analysis and complete CSV. Pending exact-head CI and screenshot inspection; C3 corrosion/SECCM, C4 spectroscopy, C5 X-ray methods, C6 synchronized multiprobe channels, and C7 integrated experiment workflows follow after validated release boundaries.

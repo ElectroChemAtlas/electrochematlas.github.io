@@ -29,6 +29,15 @@ const wsFields={
  baseline:["Linear baseline slope (absorbance/100 cm⁻¹)",0,-.01,.01],
  noise:["Synthetic noise amplitude (% of signal span)",0,0,5]
 };
+Object.assign(wsFields,{
+ alphaC:["Cathodic transfer coefficient αc",.5,.2,.8],
+ temperature:["Temperature (K)",298.15,273.15,333.15],
+ thermalSpan:["Vertex magnitude |nF(E−E°′)/RT|",12,12,24],
+ halfSteps:["Numerical intervals per half-cycle",600,300,1600,1],
+ logK0:["log₁₀(k⁰ / (cm/s))",-2,-5,1],
+ gamma:["Total immobilized redox coverage (nmol/cm²)",1,.01,10],
+ logKs:["log₁₀(ks / (s⁻¹))",0,-3,4]
+});
 const wsExperiments=[
  {id:"cv",title:"Reversible solution CV",fields:["area","scan","conc","diff","n","cap","ru","noise"],lesson:"cv-method",model:"cv",axes:["Reported E−E°′ (V)","Current (mA)"],columns:["time_s","interfacial_E_V","reported_E_V","faradaic_mA","measured_mA"],scope:"Equal diffusivities, reversible Nernst boundary and planar semi-infinite transport. Charging is added as Cdl·v; reported potential is reconstructed as Eint + I Ru, not a self-consistent potentiostat simulation. Finite starting overpotential."},
  {id:"rde",title:"Rotating disk polarization",fields:["area","rpm","conc","diff","n","j0","ru","noise"],lesson:"rotation",model:"levich",axes:["Reported overpotential (V)","Disk current (mA)"],columns:["eta_interfacial_V","eta_reported_V","ideal_disk_mA","measured_disk_mA"],scope:"One irreversible cathodic Tafel branch (α=0.5, 298.15 K) combined with Levich transport, ν=0.01 cm²/s. The zero-overpotential prefactor is an extrapolation, not a net exchange current. No competing reactions."},
@@ -37,12 +46,30 @@ const wsExperiments=[
  {id:"chrono",title:"Potential-step transient",fields:["area","conc","diff","n","cap","ru","step","time","noise"],lesson:"chronoamperometry",model:"cottrell",axes:["Time (s)","Current (mA)"],columns:["time_s","faradaic_mA","charging_mA","measured_mA"],scope:"Ideal cathodic Cottrell current plus same-sign series-RC charging after an instantaneous potential step. No coupling between Faradaic and capacitive currents. Ru must be positive for the RC branch; a zero capacitance removes it."},
  {id:"ir",title:"Potential-dependent vibrational spectrum",fields:["center","shift","width","potential","amplitude","baseline","noise"],lesson:"infrared",model:"beer-lambert",axes:["Wavenumber (cm⁻¹)","Absorbance"],columns:["wavenumber_cm-1","reference_absorbance","sample_absorbance","difference_absorbance"],scope:"Synthetic Gaussian band whose amplitude follows a one-electron equilibrium occupancy and whose center shifts linearly with potential. This is not a molecular vibrational simulation or field calibration. IR selection rules, orientation, enhancement and overlapping bands are omitted."}
 ];
+wsExperiments.push(
+ {id:"cv-kinetic",title:"C1 · Quasi-reversible solution CV (diffusion + kinetics)",fields:["area","scan","conc","diff","n","alphaC","temperature","logK0","thermalSpan","halfSteps","cap","noise"],lesson:"cv-method",model:"cv",axes:["Interfacial E−E°′ (V)","Current (mA)"],columns:["time_s","interfacial_E_V","faradaic_mA","measured_mA","reversible_mA","surface_red_fraction","reversible_surface_red_fraction","faradaic_charge_C"],scope:"Planar semi-infinite equal-D Ox/Red, initially uniform equilibrium at positive vertex, one effective n-electron Butler–Volmer couple (αc cathodic). Implicit Abel product integration, constant flux within time bins, right-endpoint potential. No convection, migration, follow-up chemistry, interactions or uncompensated resistance. Additive ideal double-layer charging and deterministic noise affect only the synthetic measured trace. Wider vertices may be required to resolve slow peaks."},
+ {id:"cv-surface-kinetic",title:"C2 · Finite-rate surface-confined CV",fields:["area","scan","gamma","n","alphaC","temperature","logKs","thermalSpan","halfSteps","cap","noise"],lesson:"cv-method",model:"surface-cv",axes:["Interfacial E−E°′ (V)","Current (mA)"],columns:["time_mid_s","interfacial_E_mid_V","faradaic_bin_mean_mA","measured_bin_mean_mA","reversible_bin_mean_mA","red_coverage_fraction_end","reversible_red_coverage_fraction_end","faradaic_charge_C_end","time_end_s"],scope:"Noninteracting immobilized Ox/Red, fixed total Γ, no soluble diffusion, initially equilibrated at positive vertex. One effective n-electron BV exchange step; ks in s⁻¹, not solution k⁰ in cm/s. Exponential integration of midpoint-frozen rates. Plot current as bin mean at midpoint potential, coverage and charge at bin end. Additive Cdl and deterministic noise only; no iR, lateral interactions, desorption or coupled chemistry."}
+);
+function wsIsKineticCV(id){return id==="cv-kinetic"||id==="cv-surface-kinetic";}
+function wsKineticCV(id,p,exp){
+ const surface=id==="cv-surface-kinetic",solve=surface?kineticSurfaceCV:kineticDiffusionCV;
+ const finite=solve(p),rev=solve(p,true);
+ const scale=Math.max(...finite.rows.map(r=>Math.abs(r[2]))),cap=p.cap*p.area*p.scan/1000;
+ const rows=finite.rows.map((r,i)=>{
+  const direction=surface?(i<p.halfSteps?-1:1):(i<=p.halfSteps?-1:1);
+  return [r[0],r[1],r[2],r[2]+direction*cap+scale*p.noise/100*wsNoise(i),rev.rows[i][2],r[3],rev.rows[i][3],r[4],...(surface?[r[5]]:[])];
+ });
+ const pk=finite.peaks,peakText=pk.resolved?"Faradaic sampled peak separation "+(pk.separation*1000).toFixed(1)+" mV. Epc "+pk.cathodic[1].toFixed(4)+" V; Epa "+pk.anodic[1].toFixed(4)+" V.":"Both interior signed Faradaic peaks not resolved; peak separation withheld. Consider a wider vertex and finer grid.";
+ const summary=(surface?"Dimensionless rate ks RT/(nFv) = "+finite.kappa.toPrecision(4)+". Full-conversion charge nFAΓ = "+(finite.capacity*1e6).toPrecision(5)+" µC. ":"Nicholson parameter ψ = "+finite.psi.toPrecision(4)+" (equal D); reversible Randles–Ševčík peak magnitude "+peak(p.scan,p.area,p.conc,p.diff,p.n,p.temperature).toPrecision(5)+" mA. ")+peakText+" Numerical Δt = "+finite.dt.toPrecision(4)+" s.";
+ return {rows,points:rows.map(r=>[r[1],r[3]]),comparison:rows.map(r=>[r[1],r[4]]),summary,transfer:rows.map(r=>[r[0],r[1],r[3]]),mode:"cv",columns:exp.columns,axes:exp.axes};
+}
 function wsDefaults(exp){return Object.fromEntries(exp.fields.map(k=>[k,wsFields[k][1]]));}
 function wsValidate(exp,p){for(const k of exp.fields){const [, ,lo,hi,step]=wsFields[k];if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi||(step===1&&!Number.isInteger(p[k])))throw Error("Check "+wsFields[k][0]+": allowed "+lo+" to "+hi);}}
 function wsLin(a,b,n=201){return Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));}
 function wsNoise(i,channel=0){return .67*Math.sin(i*12.9898+channel*31.7)+.33*Math.sin(i*2.176+channel*9.1);}
 function wsSim(id,p){
  const exp=wsExperiments.find(x=>x.id===id);if(!exp)throw Error("Unknown experiment");wsValidate(exp,p);
+ if(wsIsKineticCV(id))return wsKineticCV(id,p,exp);
  let rows,points,comparison,summary,transfer,mode,columns=exp.columns;
  if(id==="cv"){
   const raw=reversibleSweep(p.scan,p.area,p.conc,p.diff,p.n,298.15,250);
@@ -233,7 +260,7 @@ function wsAnalyze(mode,rows,p){
  if(out.some(r=>r.some(x=>!Number.isFinite(x))))throw Error("Numerical overflow; check data.");
  return {out,headers,points,comparison,axes,summary,warnings};
 }
-function wsReferenceMarkup(){return '<ul class="ws-references"><li><a href="https://doi.org/10.1021/acs.jchemed.7b00361">Elgrishi et al., A Practical Beginner’s Guide to Cyclic Voltammetry (2018)</a></li><li><a href="https://goldbook.iupac.org/terms/view/09140">IUPAC Gold Book — Levich equation</a></li><li><a href="https://doi.org/10.1021/acsmeasuresciau.2c00070">Lazanas and Prodromidis, Electrochemical Impedance Spectroscopy—A Tutorial (2023)</a></li></ul>';}
+function wsReferenceMarkup(){return '<ul class="ws-references"><li><a href="https://doi.org/10.1021/acs.jchemed.7b00361">Elgrishi et al., A Practical Beginner’s Guide to Cyclic Voltammetry (2018)</a></li><li><a href="https://doi.org/10.1021/ac60230a016">Nicholson (1965) — CV electrode-reaction kinetics</a></li><li><a href="https://doi.org/10.1016/S0022-0728(79)80075-3">Laviron (1979) — diffusionless potential-sweep voltammetry</a></li><li><a href="https://goldbook.iupac.org/terms/view/09140">IUPAC Gold Book — Levich equation</a></li><li><a href="https://doi.org/10.1021/acsmeasuresciau.2c00070">Lazanas and Prodromidis, Electrochemical Impedance Spectroscopy—A Tutorial (2023)</a></li></ul>';}
 function wsAnalysisMarkup(){return '<section class="panel" id="advanced-analysis"><p class="notice">Local numeric analysis; original input is retained. Synthetic examples are clearly labeled. Choose a physically justified analysis interval and inspect residuals. Not a replacement for validated research software.</p><label>Analysis module<select id="ws-mode">'+Object.entries(wsModes).map(([k,v])=>'<option value="'+k+'">'+esc(v.title)+'</option>').join("")+'</select></label><p id="ws-analysis-guide"></p><div class="data-fields" id="ws-analysis-fields"></div><div class="ws-buttons"><button id="ws-example">Load synthetic example</button><button id="ws-clear">Clear data</button></div><label><input id="ws-header" type="checkbox" checked> First row is a header</label><label>Local CSV file<input id="ws-file" type="file" accept=".csv,text/csv,text/plain"></label><label>Original numeric CSV<textarea id="ws-raw" rows="8" spellcheck="false"></textarea></label><p id="ws-origin" role="status"></p><div class="ws-buttons"><button id="ws-analyze">Analyze data</button><button id="ws-export" disabled>Export results CSV</button><button id="ws-report" disabled>Export settings and results</button><button id="ws-svg" disabled>Export SVG plot</button><button id="ws-png" disabled>Export PNG plot</button></div><div id="ws-analysis-output" aria-live="polite"></div></section>'+wsReferenceMarkup();}
 let wsTransfer=null; // Same-document standalone navigation only; no persistent storage.
 function wsMountLab(url){
@@ -242,7 +269,7 @@ function wsMountLab(url){
  function run(){
   try{params=Object.fromEntries(exp.fields.map(k=>{const v=el("lab-fields").querySelector('[name="'+k+'"]').value;return[k,v.trim()===""?NaN:Number(v)];}));
    last=wsSim(exp.id,params);el("cell").innerHTML=wsCell(exp.id,params);
-   el("lab-output").innerHTML='<h2>Synthetic response</h2><p><strong>'+esc(last.summary)+'</strong></p><p class="model-scope">Solid green: '+(exp.id==="rrde"?"disk current; dashed orange: ring current (same mA scale).":"perturbed response; dashed orange: ideal/reference response.")+'</p>'+wsPlot(last.points,last.axes,last.comparison)+wsLabDiagnostics(exp,params,last)+wsTable(last.columns,last.rows);
+   el("lab-output").innerHTML='<h2>Synthetic response</h2><p><strong>'+esc(last.summary)+'</strong></p><p class="model-scope">Solid green: '+(exp.id==="rrde"?"disk current; dashed orange: ring current (same mA scale).":wsIsKineticCV(exp.id)?"finite-rate synthetic measured current; dashed orange: reversible Faradaic reference, without charging/noise.":"perturbed response; dashed orange: ideal/reference response.")+'</p>'+wsPlot(last.points,last.axes,last.comparison)+wsLabDiagnostics(exp,params,last)+wsTable(last.columns,last.rows);
    el("lab-export").disabled=false;el("send").disabled=false;
   }catch(e){invalidate();el("lab-output").textContent=e.message;}
  }
@@ -504,6 +531,10 @@ reactionSection=function(id,url){const html=legacyReactionSectionV05(id);return 
 
 function wsLabDiagnostics(exp,p,result){
  let html="";
+ if(wsIsKineticCV(exp.id)){
+  const surface=exp.id==="cv-surface-kinetic",t=r=>surface?r[8]:r[0],frac=surface?"Immobilized Red fraction":"Surface Red concentration / total";
+  html='<section class="kinetic-cv-diagnostics"><h3>'+frac+'</h3>'+wsPlot(result.rows.map(r=>[t(r),r[5]]),["Time (s)",frac],result.rows.map(r=>[t(r),r[6]]),{yDomain:[0,1]})+'<p class="model-scope">Solid: finite-rate boundary state; dashed: equilibrium reference. Ox fraction = 1 − Red fraction. '+(surface?"Coverage is normalized to fixed total Γ; bin-end time is used.":"Only the interfacial fraction is shown; the bulk composition is uniform initially and fixed at infinity.")+'</p><h3>Cumulative Faradaic charge (solver bookkeeping)</h3>'+wsPlot(result.rows.map(r=>[t(r),r[7]*1e6]),["Time (s)","Signed charge (µC)"])+'<p class="model-scope">Negative charge denotes reduction. '+(surface?"Q = −nFAΓ(θRed − θRed,0); bin-mean current integrates exactly to this charge.":"Charge integrates the piecewise-constant Faradaic flux over each numerical bin.")+' Transfer to the general CV analyzer uses sampled measured current; its trapezoid integration can differ from the solver-bin charge, particularly near reversal or with charging/noise. Not an ECSA measurement.</p></section>';
+ }
  if(exp.id==="cv")html='<h3>Reconstructed reported potential waveform</h3>'+wsPlot(result.rows.map(r=>[r[0],r[2]]),["Time (s)","Reported E−E°′ (V)"],result.rows.map(r=>[r[0],r[1]]));
  if(exp.id==="rrde"){
   const valid=result.rows.filter(r=>-r[1]>=.01&&r[2]>=0&&r[2]/p.collection<=-r[1]);

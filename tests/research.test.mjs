@@ -8,7 +8,7 @@ const s=vm.runInContext("({wsExperiments,wsModes,wsDefaults,wsSim,wsAnalyze,wsPa
 const near=(a,b,tol=1e-7)=>assert.ok(Math.abs(a-b)<=tol,a+" != "+b);
 const defaults=mode=>Object.fromEntries(s.wsModes[mode].fields.map(([k,,v])=>[k,v]));
 test("All experiment and research links exist",()=>{
- assert.equal(s.wsExperiments.length,6);assert.equal(Object.keys(s.wsModes).length,8);
+ assert.equal(s.wsExperiments.length,8);assert.equal(Object.keys(s.wsModes).length,8);
  for(const e of s.wsExperiments){assert.ok(s.topics.some(t=>t.id===e.lesson),e.lesson);assert.ok(s.models.some(m=>m.id===e.model),e.model);}
  for(const [route,marker] of [["virtual-lab",'id="virtual-workspace"'],["research",'id="advanced-analysis"'],["audit","79 article review records"]])assert.ok(s.page(route,r=>"/"+r+"/").includes(marker),route);
 });
