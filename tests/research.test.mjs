@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import {readFileSync as read} from "node:fs";
 const env=vm.createContext({});
-for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
+for(const file of ["science","models","content","field","curriculum","illustrations","data","research","research-data","research-workspace","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
 const s=vm.runInContext("({wsExperiments,wsModes,wsDefaults,wsSim,wsCell,wsAnalyze,wsParse,wsCSV,wsEisFit,wsMechanisms,impedance,levich,peak,cottrell,topics,models,page,sources,topicRefs,ATLAS_VERSION})",env);
 const near=(a,b,tol=1e-7)=>assert.ok(Math.abs(a-b)<=tol,a+" != "+b);
 const defaults=mode=>Object.fromEntries(s.wsModes[mode].fields.map(([k,,v])=>[k,v]));

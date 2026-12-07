@@ -47,6 +47,94 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                     from urllib.parse import urlsplit,unquote
                     local=unquote(urlsplit(u[len(base):]).path).strip('/')
                     assert (here/'dist'/local/'index.html').is_file() or (here/'dist'/local).is_file(),u
+        # Isolate real research downloads from the existing regression context.
+        dp=new_test_page()
+        dp.goto(base+'research/')
+        expect(dp.locator('#rd-data')).to_be_visible()
+        expect(dp.locator('#rd-legacy')).to_be_hidden()
+        dp.locator('#rd-demo').click()
+        expect(dp.locator('#rd-origin')).to_be_disabled()
+        expect(dp.locator('#rd-origin')).to_have_value('synthetic')
+        expect(dp.locator('#rd-columns [data-column]')).to_have_count(3)
+        dp.locator('#rd-confirm').click()
+        expect(dp.locator('#rd-active')).to_contain_text('Synthetic teaching data')
+        expect(dp.locator('#rd-plot svg')).to_have_count(1)
+        dp.locator('#rd-offset').fill('-0.001')
+        dp.locator('#rd-op-preview').click()
+        expect(dp.locator('#rd-plot')).to_contain_text('Preview — not applied')
+        assert dp.locator('#rd-plot svg polyline').count()==2
+        dp.locator('#rd-apply').click()
+        expect(dp.locator('#rd-active')).to_contain_text('1 applied operations')
+        dp.locator('#rd-undo').click()
+        expect(dp.locator('#rd-active')).to_contain_text('0 applied operations')
+        dp.locator('#rd-redo').click()
+        expect(dp.locator('#rd-active')).to_contain_text('1 applied operations')
+        dp.locator('#rd-operation').select_option('normalizeArea')
+        dp.locator('#rd-area').fill('0.2')
+        dp.locator('#rd-basis').select_option('geometric')
+        dp.locator('#rd-op-preview').click()
+        expect(dp.locator('#rd-plot')).to_contain_text('Different dimensions')
+        expect(dp.locator('#rd-plot svg')).to_have_count(2)
+        dp.locator('#rd-apply').click()
+        expect(dp.locator('#rd-active')).to_contain_text('2 applied operations')
+        expect(dp.locator('#rd-op-preview')).to_be_disabled()
+        expect(dp.locator('#rd-import-form')).to_be_hidden()
+        Path('screenshots').mkdir(exist_ok=True)
+        for width in [360,390,768,1440]:
+            dp.set_viewport_size({'width':width,'height':900})
+            assert dp.evaluate('document.documentElement.scrollWidth <= innerWidth'),('research process',width)
+            if width in [360,390]:
+                expect(dp.locator('#rd-plot svg').first).to_have_attribute('viewBox','0 0 340 270')
+            if width==1440:expect(dp.locator('#rd-plot svg').first).to_have_attribute('viewBox','0 0 600 260')
+            for chart in dp.locator('#rd-plot svg').all():
+                assert chart.evaluate("svg=>{const a=svg.querySelector('text[transform]').getBoundingClientRect();return [...svg.querySelectorAll('.plot-y-tick')].every(t=>{const b=t.getBoundingClientRect();return a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5})}"),width
+            if i==0 and width in [360,1440]:
+                for theme in ['light','dark']:
+                    dp.locator('html').evaluate('(el,theme)=>el.dataset.theme=theme',theme)
+                    dp.locator('#rd-processing').screenshot(path=f'screenshots/research-process-{theme}-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+        with dp.expect_download() as save:dp.locator('#rd-csv-export').click()
+        csv=save.value.path().read_text()
+        assert 'c2_currentDensity_A/cm²_geometric' in csv and abs(float(csv.splitlines()[1].split(',')[-1])+.005)<1e-12
+        with dp.expect_download() as save:dp.locator('#rd-recipe-export').click()
+        rec=json.loads(save.value.path().read_text())
+        assert rec['source']['origin']=='synthetic' and len(rec['recipe'])==2 and len(rec['source']['sha256'])==64
+        with dp.expect_download() as save:dp.locator('#rd-svg').click()
+        assert '<svg' in save.value.path().read_text() and 'Current density' in save.value.path().read_text()
+        dp.locator('#rd-legacy-tab').click()
+        expect(dp.locator('#advanced-analysis')).to_be_visible()
+        dp.locator('#rd-data-tab').click()
+        expect(dp.locator('#rd-active')).to_contain_text('2 applied operations')
+        source='\ufefft;E;I\r\n0;0,1;-2,0\r\n1;0,2;\r\n2;0,1;-4,0\r\n'.encode('utf-8')
+        dp.locator('#rd-new-import').click()
+        dp.locator('#rd-file').set_input_files({'name':'test.csv','mimeType':'text/csv','buffer':source})
+        expect(dp.locator('#rd-import-status')).to_contain_text('bytes. Choose origin')
+        assert all(dp.locator('#rd-'+field).input_value()=='' for field in ['sample','reference','conditions'])
+        assert dp.locator('#rd-paste-panel').get_attribute('open') is None
+        expect(dp.locator('#rd-origin')).to_be_enabled()
+        dp.locator('#rd-origin').select_option('experimental')
+        dp.locator('#rd-delimiter').select_option(';')
+        dp.locator('#rd-decimal').select_option(',')
+        dp.locator('#rd-preview').click()
+        for col,role,unit in [(0,'time','s'),(1,'potential','V'),(2,'current','mA')]:
+            row=dp.locator(f'#rd-columns [data-column="{col}"]')
+            row.locator('[data-role]').select_option(role)
+            row.locator('[data-unit]').select_option(unit)
+        for width in [360,390,768,1440]:
+            dp.set_viewport_size({'width':width,'height':900})
+            assert dp.evaluate('document.documentElement.scrollWidth <= innerWidth'),('research mapping',width)
+            if i==0 and width in [360,1440]:
+                dp.locator('html').evaluate("el=>el.dataset.theme='light'")
+                dp.locator('#rd-data > section').first.screenshot(path=f'screenshots/research-import-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+        dp.locator('#rd-confirm').click()
+        expect(dp.locator('#rd-active')).to_contain_text('Experimental data')
+        expect(dp.locator('#rd-plot')).to_contain_text('1 missing pairs')
+        assert dp.locator('#rd-plot svg g[clip-path] polyline').count()==0
+        assert dp.locator('#rd-plot svg g[clip-path] circle').count()==2
+        with dp.expect_download() as save:dp.locator('#rd-raw-export').click()
+        assert save.value.path().read_bytes()==source
+        dp.locator('#rd-clear').click()
+        expect(dp.locator('#rd-processing')).to_be_hidden()
+        dp.context.close()
         for width in [360,390,768,1440]:
             p.set_viewport_size({'width':width,'height':900})
             for route in ['','rights/','surface-explorer/','mechanism-library/','advanced-lab/','comparison/','materials/','materials/pd/','characterization/','characterization/atr-seiras/','knowledge-map/','virtual-lab/','research/','audit/','learn/cpe-method/','learn/warburg-method/','learn/xrd/','learn/pd-case/','learn/oer/','learn/her/','learn/quinone-redox/','learn/urea-oxidation/','explore/finite-diffusion-block/','explore/','paths/','learn/potential/','explore/rrde/','explore/oer-che/','reference/','lab/','analyze/','reactions/']:

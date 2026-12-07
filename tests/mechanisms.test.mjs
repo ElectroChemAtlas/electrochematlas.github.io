@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import {readFileSync as read} from "node:fs";
 const env=vm.createContext({});
-for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
+for(const file of ["science","models","content","field","curriculum","illustrations","data","research","research-data","research-workspace","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
 const s=vm.runInContext("({wsMechanisms,mpTrace,mpValidatePath,mpSpecies,mpParse,mpSum,mpSVG,page,mpMedia,mpCompare,mpEnergy,mpEnergySVG,mpUserEnergy,reactionCatalog,reactionDetails,mpDelta,mpCardIcon})",env);
 const cases=[["orr-chemistry","associative",-4,1],["orr-chemistry","peroxide",-2,1],["orr-chemistry","dissociative",-4,2],["orr-chemistry","sequential",-4,1],["oer","aem",4,1],["her","volmer-heyrovsky",-2,1],["her","volmer-tafel",-2,2],["hor","tafel-volmer",2,2],["hor","heyrovsky-volmer",2,1]];
 for(const [id,path,e,sites] of cases)for(const m of ["acid","alkaline"])test(id+" "+path+" "+m,()=>{

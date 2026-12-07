@@ -1096,3 +1096,30 @@ footer a{overflow-wrap:anywhere}
 .catalog-index-content{padding:0 12px 12px;min-width:0}
 .catalog-index-content>.catalog-search{margin:8px 0 12px}
 .glossary-entry{margin-bottom:10px;overflow-wrap:anywhere}
+
+/* Research workspace: shared palette, type and scientific chart tokens. */
+#rd-workspace [hidden]{display:none!important}
+#rd-workspace .rd-nav button[aria-pressed=true]{background:var(--pale);border-color:var(--green);color:var(--green);font-weight:700}
+#rd-data .rd-panel{padding-block:14px;min-width:0;overflow-wrap:anywhere}
+#rd-data .rd-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:12px 0}
+#rd-data label,#rd-data select,#rd-data input,#rd-data textarea{min-width:0;max-width:100%;box-sizing:border-box}
+#rd-data input:not([type=checkbox]),#rd-data select,#rd-data textarea{width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}
+#rd-data textarea{resize:vertical}
+#rd-data .rd-check{display:flex;align-items:center;gap:8px;align-self:end;padding-block:8px}
+#rd-data .rd-map-row{border-top:1px solid var(--line);padding-block:10px}
+#rd-data .rd-map-row>strong{display:block;color:var(--green);font-size:1.04rem}
+#rd-data .rd-map-row>small{display:block;color:var(--muted);overflow-wrap:anywhere}
+#rd-data #rd-params>label{display:block;margin:10px 0}
+#rd-data #rd-recipe{padding-inline-start:20px;max-height:18rem;overflow:auto}
+#rd-data #rd-recipe small{display:block;color:var(--muted);overflow-wrap:anywhere}
+#rd-data #rd-preview,#rd-data #rd-confirm{min-height:44px;margin-block:8px}
+#rd-data .ws-layout>div{min-width:0}
+#rd-data .plot{width:100%;height:auto;max-width:100%;display:block}
+#rd-data #rd-plot p{margin-block:5px}
+
+#rd-data .plot text{font-size:13px}
+#rd-data .plot[viewBox='0 0 340 270'] text{font-size:14px}
+
+#rd-data .rd-check input[type=checkbox]{width:auto;flex:none;margin:0}
+#rd-data button:disabled{opacity:.5;cursor:not-allowed}
+#rd-data #rd-recipe li>span{display:block;color:var(--muted);font-size:.875rem;overflow-wrap:anywhere}

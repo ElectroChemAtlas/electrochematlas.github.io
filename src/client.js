@@ -14,8 +14,8 @@ function plotDomain(min,max,fixed=null){
   }
   return [min,max];
 }
-function plotTickLabels(min,max){
-  const values=Array.from({length:5},(_,i)=>min+(max-min)*i/4);
+function plotTickLabels(min,max,count=5){
+  const values=Array.from({length:count},(_,i)=>min+(max-min)*i/(count-1));
   for(let precision=3;precision<=16;precision++){
     const labels=values.map(v=>String(Number(v.toPrecision(precision))));
     if(new Set(labels).size===values.length)return labels;
@@ -23,8 +23,8 @@ function plotTickLabels(min,max){
   return values.map(String);
 }
 let graphClipId=0;
-function graph({ points, axes, yDomain=null, xDomain=null, scatter=false }, baseline=null, energy=false, view=null) {
-  const original={points,axes,yDomain,xDomain,scatter};
+function graph({ points, axes, yDomain=null, xDomain=null, scatter=false, layout=null }, baseline=null, energy=false, view=null) {
+  const original={points,axes,yDomain,xDomain,scatter,...(layout?{layout}:{})};
   const rawBaseline=baseline;
   if(view){
     const transform=([x,y])=>[view.logX?Math.log10(x):x,view.logY?Math.log10(y):y];
@@ -33,12 +33,13 @@ function graph({ points, axes, yDomain=null, xDomain=null, scatter=false }, base
     axes=axes.map((a,i)=>(i===0?view.logX:view.logY)?"log₁₀ of numerical "+a:a);
     if(view.logX)xDomain=null;if(view.logY)yDomain=null;
   }
-  let width = 600,
-    height = 260,
-    pad = 67,
-    top = 18,
-    bt = 60,
-    right = 36;
+  let width = layout?.width ?? 600,
+    height = layout?.height ?? 260,
+    pad = layout?.pad ?? 67,
+    top = layout?.top ?? 18,
+    bt = layout?.bt ?? 60,
+    right = layout?.right ?? 36;
+  const tickCount=layout?.ticks??5;
   const all=baseline?[...points,...baseline.points]:points;
   let xs = all.map((v) => v[0]),
     ys = all.map((v) => v[1]);
@@ -52,7 +53,7 @@ function graph({ points, axes, yDomain=null, xDomain=null, scatter=false }, base
   if(view?.xRange)[xmin,xmax]=view.xRange;
   if(view?.yRange)[ymin,ymax]=view.yRange;
   if(![xmin,xmax,ymin,ymax].every(Number.isFinite)||!(xmax>xmin&&ymax>ymin)||!Number.isFinite(xmax-xmin)||!Number.isFinite(ymax-ymin))throw Error("Plot ranges must have finite positive spans.");
-  if (axes[0] === "Re Z (Ω)") {
+  if (layout ? layout.equalAspect===true : axes[0] === "Re Z (Ω)") {
     const xspan = ((ymax - ymin) * (width - pad - right)) / (height - top - bt),
       yspan = ((xmax - xmin) * (height - top - bt)) / (width - pad - right);
     if (xspan > xmax - xmin) {
@@ -67,11 +68,11 @@ function graph({ points, axes, yDomain=null, xDomain=null, scatter=false }, base
   const px = (x) => pad + ((x - xmin) / (xmax - xmin)) * (width - pad - right),
     py = (y) =>
       height - bt - ((y - ymin) / (ymax - ymin)) * (height - bt - top);
-  const xLabels=plotTickLabels(xmin,xmax),yLabels=plotTickLabels(ymin,ymax);
+  const xLabels=plotTickLabels(xmin,xmax,tickCount),yLabels=plotTickLabels(ymin,ymax,tickCount);
   let ticks = "";
-  for (let i = 0; i < 5; i++) {
-    let x = xmin + ((xmax - xmin) * i) / 4,
-      y = ymin + ((ymax - ymin) * i) / 4;
+  for (let i = 0; i < tickCount; i++) {
+    let x = xmin + ((xmax - xmin) * i) / (tickCount-1),
+      y = ymin + ((ymax - ymin) * i) / (tickCount-1);
     ticks +=
       '<path class="gridline" d="M' +
       pad +
@@ -94,15 +95,15 @@ function graph({ points, axes, yDomain=null, xDomain=null, scatter=false }, base
       "</text>";
   }
   return (
-    '<svg class="plot" viewBox="0 0 600 260" role="img" aria-label="' +
+    '<svg class="plot" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="' +
     esc(axes.join(" versus ")) +
     '; data table below" data-plot="' + esc(JSON.stringify({data:original,baseline:rawBaseline?{points:rawBaseline.points}:null,energy})) + '" data-domain="'+esc(JSON.stringify([xmin,xmax,ymin,ymax]))+'">' +
     ticks + '<defs><clipPath id="'+clip+'"><rect x="'+pad+'" y="'+top+'" width="'+(width-pad-right)+'" height="'+(height-top-bt)+'"/></clipPath></defs><g clip-path="url(#'+clip+')">' +
     (baseline?(scatter?baseline.points.map(([x,y])=>'<circle class="plot-baseline-sample" cx="'+px(x)+'" cy="'+py(y)+'" r="2.8" fill="none" stroke="var(--accent)" stroke-width="1.5"/>').join(""):'<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 4" points="'+baseline.points.map(([x,y])=>px(x)+","+py(y)).join(" ")+'"/>'):"") +
     (energy?points.map(([x,y],i)=>'<path d="M'+px(x-.12)+' '+py(y)+'H'+px(x+.12)+'" stroke="var(--green)" stroke-width="3" fill="none"/>'+(i?'<path d="M'+px(points[i-1][0]+.12)+' '+py(points[i-1][1])+'L'+px(x-.12)+' '+py(y)+'" stroke="var(--green)" stroke-dasharray="4 3" fill="none"/>':"")).join(""):scatter?points.map(([x,y])=>'<circle class="plot-sample" cx="'+px(x)+'" cy="'+py(y)+'" r="2" fill="var(--green)"/>').join(""):'<polyline fill="none" stroke="var(--green)" stroke-width="3" points="'+points.map(([x,y])=>px(x)+","+py(y)).join(" ")+'"/>') +
-    '</g><text x="310" y="249" text-anchor="middle">' +
+    '</g><text x="'+(layout?(pad+width-right)/2:310)+'" y="'+(layout?height-11:249)+'" text-anchor="middle">' +
     esc(axes[0]) +
-    '</text><text transform="translate(15 110) rotate(-90)" text-anchor="middle">' +
+    '</text><text transform="translate(15 '+(layout?(top+height-bt)/2:110)+') rotate(-90)" text-anchor="middle">' +
     esc(axes[1]) +
     "</text></svg>"
   );
@@ -113,8 +114,9 @@ function plotViewRange(raw,log){
 }
 function plotExportSVG(svg){
  const copy=svg.cloneNode(true);copy.removeAttribute("data-plot");copy.removeAttribute("data-domain");
- copy.setAttribute("xmlns","http://www.w3.org/2000/svg");copy.setAttribute("width","1200");copy.setAttribute("height","520");copy.setAttribute("style","color:#182c24;background:#fff;font-family:Arial,sans-serif;font-size:12px");
- const background=document.createElementNS("http://www.w3.org/2000/svg","rect");background.setAttribute("width","600");background.setAttribute("height","260");background.setAttribute("fill","#fff");copy.insertBefore(background,copy.firstChild);
+ const bounds=copy.getAttribute("viewBox")?.trim().split(/\s+/).map(Number),w=bounds?.[2]>0?bounds[2]:600,h=bounds?.[3]>0?bounds[3]:260;
+ copy.setAttribute("xmlns","http://www.w3.org/2000/svg");copy.setAttribute("width",String(2*w));copy.setAttribute("height",String(2*h));copy.setAttribute("style","color:#182c24;background:#fff;font-family:Arial,sans-serif;font-size:12px");
+ const background=document.createElementNS("http://www.w3.org/2000/svg","rect");background.setAttribute("width",String(w));background.setAttribute("height",String(h));background.setAttribute("fill","#fff");copy.insertBefore(background,copy.firstChild);
  copy.querySelectorAll("text").forEach(t=>t.setAttribute("fill","#182c24"));
  copy.querySelectorAll("[stroke]").forEach(t=>{if(t.getAttribute("stroke")==="var(--green)")t.setAttribute("stroke","#236b52");if(t.getAttribute("stroke")==="var(--accent)")t.setAttribute("stroke","#b27135");});
  copy.querySelectorAll("[fill]").forEach(t=>{if(t.getAttribute("fill")==="var(--green)")t.setAttribute("fill","#236b52");});
@@ -506,7 +508,7 @@ function init() {
   mountAtlasDiscovery();
   mountFigureControls();
   if (route === "virtual-lab") wsMountLab(url);
-  if (route === "research") wsMountAnalysis();
+  if (route === "research") { wsMountAnalysis(); rdMount(); }
   wsMountMechanism(url);
   if (route === "search") {
     let input = document.querySelector("input[name=q]");
