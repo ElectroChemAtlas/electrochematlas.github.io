@@ -46,7 +46,7 @@ function rdMount(){
  for(const id of ['delimiter','decimal','skip','header','origin','sample','reference','conditions'])$(id).onchange=()=>invalidateStage();
  function inspect(demo=false){
   try{const parsed=atlasData.parse(currentText(),getSettings());stage={parsed,token:generation};const cols=parsed.columns;const records=parsed.records.slice(0,3);
-  $('columns').innerHTML=cols.map((name,i)=>`<div class="rd-map-row" data-column="${i}"><strong>${esc(name||'Unnamed column '+(i+1))}</strong><small>Column ${i+1} · ${records.map(r=>'line '+r.line+': '+esc(r.cells[i]===''?'(missing)':r.cells[i].slice(0,80))).join(' · ')}</small><div class="rd-fields"><label>Role<select data-role>${escOpt('','Do not map')}${Object.keys(atlasData.UNITS).map(k=>escOpt(k,names[k]||k)).join('')}</select></label><label>Source unit<select data-unit disabled><option value="">Choose role</option></select></label><label data-basis hidden>Area basis<select><option value="">Choose basis</option><option value="geometric">Geometric</option><option value="ECSA">ECSA</option><option value="unknown">Unknown</option></select></label></div></div>`).join('');
+  $('columns').innerHTML=cols.map((name,i)=>`<div class="rd-map-row" data-column="${i}"><strong>${esc(name?name.slice(0,160)+(name.length>160?'…':''):'Unnamed column '+(i+1))}</strong><small>Column ${i+1} · ${records.map(r=>'line '+r.line+': '+esc(r.cells[i]===''?'(missing)':r.cells[i].slice(0,80))).join(' · ')}</small><div class="rd-fields"><label>Role<select data-role>${escOpt('','Do not map')}${Object.keys(atlasData.UNITS).map(k=>escOpt(k,names[k]||k)).join('')}</select></label><label>Source unit<select data-unit disabled><option value="">Choose role</option></select></label><label data-basis hidden>Area basis<select><option value="">Choose basis</option><option value="geometric">Geometric</option><option value="ECSA">ECSA</option><option value="unknown">Unknown</option></select></label></div></div>`).join('');
   for(const row of $('columns').querySelectorAll('[data-column]')){
     const role=row.querySelector('[data-role]'),unit=row.querySelector('[data-unit]'),basis=row.querySelector('[data-basis]');
     role.onchange=()=>{unit.innerHTML=escOpt('','Choose unit')+(role.value?Object.keys(atlasData.UNITS[role.value]).map(u=>escOpt(u,u)).join(''):'');unit.disabled=!role.value;basis.hidden=role.value!=='currentDensity';basis.querySelector('select').value='';};
@@ -55,7 +55,7 @@ function rdMount(){
   $('mapping').hidden=false;status('import-status',`${parsed.records.length} acquisition records · ${cols.length} columns · ${parsed.settings.delimiter==='\t'?'tab':parsed.settings.delimiter===';'?'semicolon':'comma'} delimiter · ${parsed.skippedBlankLines.length} physical blank lines recorded separately.`);
   }catch(e){stage=null;$('mapping').hidden=true;status('import-status',e.message);}
  }
- $('preview').onclick=()=>inspect();
+ $('preview').onclick=()=>{generation++;inspect();};
  $('demo').onclick=()=>{resetSource();invalidateStage();$('origin').value='synthetic';$('text').value='Time (ms),Potential (mV),Current (mA)\n0,100,-2\n1000,200,-4\n2000,300,-6\n3000,200,-4\n4000,100,-2\n';$('paste-panel').open=true;$('delimiter').value=',';$('decimal').value='.';$('skip').value='0';$('header').checked=true;$('sample').value='Synthetic teaching CV';$('reference').value='Not calibrated';$('conditions').value='Illustrative values, not a physical simulation';inspect(true);};
  $('confirm').onclick=async()=>{
   if(!stage)return;const token=generation;let imported;
@@ -63,14 +63,14 @@ function rdMount(){
   if(mapping.length<2)throw Error('Map at least two numeric channels for this plotting workflow.');
   const metadata={};for(const [id,k] of [['sample','sampleId'],['reference','potentialReference'],['conditions','conditions']])if($(id).value.trim())metadata[k]=$(id).value.trim();
   const options={filename:fileReady?fileName:'pasted-data.txt',origin:$('origin').value,settings:stage.parsed.settings,mapping,metadata};const selectedBytes=fileReady?bytes:null;
-  $('confirm').disabled=true;status('import-status','Validating values and computing source hash…');
+  $('confirm').disabled=true;for(const e of $('columns').querySelectorAll('select')){e.dataset.wasDisabled=String(e.disabled);e.disabled=true;}status('import-status','Validating values and computing source hash…');
   imported=selectedBytes?await atlasData.importBytes({...options,bytes:selectedBytes}):await atlasData.importText({...options,text:currentText()});
   if(token!==generation||!root.isConnected)return;
   dataset=imported;activeBytes=selectedBytes;view=atlasData.rawView(dataset);pending=null;redo=[];$('processing').hidden=false;stage=null;$('mapping').hidden=true;
   status('import-status','Dataset confirmed. The original source is retained unchanged.');renderContext(true);
-  }catch(e){if(token===generation)status('import-status',e.message);}finally{if(token===generation)$('confirm').disabled=false;}
+  }catch(e){if(token===generation)status('import-status',e.message);}finally{if(token===generation){$('confirm').disabled=false;for(const e of $('columns').querySelectorAll('select'))e.disabled=e.dataset.wasDisabled==='true';}}
  };
- function clear(){invalidateStage('Workspace cleared.');resetSource();$('text').value='';$('origin').value='';$('sample').value='';$('reference').value='';$('conditions').value='';dataset=view=pending=activeBytes=null;redo=[];$('processing').hidden=true;$('plot').replaceChildren();$('provenance').replaceChildren();$('columns').replaceChildren();}
+ function clear(){invalidateStage('Workspace cleared.');resetSource();$('text').value='';$('origin').value='';$('sample').value='';$('reference').value='';$('conditions').value='';dataset=view=pending=activeBytes=null;redo=[];status('import-status','Workspace cleared.');$('processing').hidden=true;$('plot').replaceChildren();$('provenance').replaceChildren();$('columns').replaceChildren();}
  $('clear').onclick=clear;
  function channelOptions(list,chosen){return list.map(c=>`<option value="${esc(c.id)}"${c.id===chosen?' selected':''}>${esc(c.originalName.slice(0,100))} — ${esc(roleName(c))} (${esc(c.unit)})</option>`).join('');}
  function selectField(id,label,list,chosen){return `<label>${label}<select id="rd-${id}">${channelOptions(list,chosen)}</select></label>`;}
@@ -84,7 +84,7 @@ function rdMount(){
     if(type==='irCorrection')targets=channels.filter(c=>c.role==='potential');
     markup=selectField('target','Target channel',targets,$('y').value);
     const target=targets.find(c=>c.id===$('y').value)||targets[0],u=target?.unit||'selected unit';
-    if(type==='offset'){markup+=numericField('offset','Offset to subtract ('+esc(u)+')',0);note='A constant is subtracted; missing samples remain missing.';}
+    if(type==='offset'){markup+=`<label><span id="rd-offset-label">Offset to subtract (${esc(u)})</span><input id="rd-offset" type="number" step="any" value="0"></label>`;note='A constant is subtracted; missing samples remain missing.';}
     if(type==='linearBaseline'){markup+=selectField('reference-x','Baseline X channel',channels,$('x').value)+numericField('slope','Slope (target unit / X unit)',0)+numericField('intercept','Intercept (target unit)',0);note='Explicit baseline coefficients in canonical channel units; no automatic fit or interpolation.';}
     if(type==='normalizeArea'){markup+=numericField('area','Area (cm²)')+'<label>Area basis<select id="rd-basis"><option value="">Choose basis</option><option value="geometric">Geometric</option><option value="ECSA">ECSA</option></select></label>';note='Current in A divided by area; derived unit A/cm². Raw current remains unchanged.';}
     if(type==='irCorrection'){markup+=selectField('current','Signed current channel',channels.filter(c=>c.role==='current'))+numericField('resistance','Uncompensated resistance (Ω)')+numericField('prior','Already compensated fraction (0–1)');note='Einterface = Emeasured − I Ru (1 − prior fraction). Specify actual prior compensation; no reference conversion.';}
@@ -92,7 +92,7 @@ function rdMount(){
     if(type==='movingAverage')markup+=numericField('window','Odd window (samples)',3)+numericField('tolerance','Relative spacing tolerance',0.000001);
   }
   $('params').innerHTML=markup+`<p class="model-scope">${note}</p>`;
-  $('params').querySelectorAll('input,select').forEach(e=>e.oninput=()=>dropPending('Parameters changed. Preview again.'));
+  $('params').querySelectorAll('input,select').forEach(e=>e.oninput=()=>{dropPending('Parameters changed. Preview again.');if(e.id==='rd-target'&&$('offset-label'))$('offset-label').textContent='Offset to subtract ('+(view.channels.find(c=>c.id===e.value)?.unit||'selected unit')+')';});
  }
  function operation(){
   const type=$('operation').value;if(type==='selectRows')return {type,start:number('start')-1,endExclusive:number('end')};
@@ -112,7 +112,7 @@ function rdMount(){
   if(resetAxes||!axes.some(c=>c.id===y))y=axes.find(c=>c.role==='current'&&c.id!==x)?.id||axes.find(c=>c.id!==x).id;
   $('x').innerHTML=channelOptions(axes,x);$('y').innerHTML=channelOptions(axes,y);
   status('active',`${dataset.source.origin==='synthetic'?'Synthetic teaching data':'Experimental data'} · ${dataset.source.filename} · ${view.sourceLines.length} of ${dataset.source.records.length} acquisition records · ${view.recipe.length} applied operations`);
-  const details=[`Source SHA-256 (${dataset.source.hashBasis}): ${dataset.source.sha256}`,`Original columns: ${dataset.source.columns.join(' | ')}`,`Reference / calibration: ${dataset.metadata.potentialReference||'Not specified'}`,`Physical blank lines: ${dataset.source.skippedBlankLines.length}`,...dataset.warnings.map(w=>`${w.channel||'Dataset'}: ${w.kind}${w.count===undefined?'':' ('+w.count+')'}`)];
+  const details=[`Source SHA-256 (${dataset.source.hashBasis}): ${dataset.source.sha256}`,`Original columns: ${dataset.source.columns.map(c=>c.slice(0,100)+(c.length>100?'…':'')).join(' | ')}`,`Reference / calibration: ${dataset.metadata.potentialReference||'Not specified'}`,`Physical blank lines: ${dataset.source.skippedBlankLines.length}`,...dataset.warnings.map(w=>`${w.channel||'Dataset'}: ${w.kind}${w.count===undefined?'':' ('+w.count+')'}`)];
   $('provenance').innerHTML=details.map(t=>`<p class="model-scope">${esc(t)}</p>`).join('');
   $('recipe').innerHTML=view.recipe.map(op=>`<li><strong>${esc(opNames[op.type])}</strong> <small>${esc(JSON.stringify(op))}</small></li>`).join('')||'<li>No applied transformations.</li>';
   $('undo').disabled=!view.recipe.length;$('redo').disabled=!redo.length;$('apply').disabled=$('discard').disabled=!pending;buildOperation();draw();
@@ -163,5 +163,5 @@ function rdPlotGraphic(series,axes,comparison=null){
  const group=svg.querySelector('g[clip-path]');group.replaceChildren();
  const ns='http://www.w3.org/2000/svg',px=x=>67+(x-xmin)/(xmax-xmin)*497,py=y=>200-(y-ymin)/(ymax-ymin)*182;
  function add(s,secondary){if(!s)return;for(const seg of s.segments){const el=document.createElementNS(ns,seg.length===1?'circle':'polyline');el.setAttribute('stroke',secondary?'var(--accent)':'var(--green)');if(seg.length===1){el.setAttribute('cx',px(seg[0][0]));el.setAttribute('cy',py(seg[0][1]));el.setAttribute('r','2.3');el.setAttribute('fill',secondary?'var(--accent)':'var(--green)');}else{el.setAttribute('points',seg.map(([x,y])=>`${px(x)},${py(y)}`).join(' '));el.setAttribute('fill','none');el.setAttribute('stroke-width',secondary?'2.5':'3');if(secondary)el.setAttribute('stroke-dasharray','6 4');}group.append(el);}}
- add(comparison,true);add(series,false);return svg.outerHTML;
+ add(comparison,true);add(series,false);if(comparison){const legend=document.createElementNS(ns,'text');legend.setAttribute('x','300');legend.setAttribute('y','12');legend.setAttribute('text-anchor','middle');legend.textContent='Solid: active · Dashed: before';svg.append(legend);}return svg.outerHTML;
 }
