@@ -52,7 +52,7 @@ function rdResearchFigure(figure,compact=false){
  }
  // Vector legend is embedded in the SVG, including on exports.
  const legendRows=entries.length,extra=legendRows*19+15;svg.setAttribute('viewBox',`0 0 ${width} ${height+extra}`);
- entries.forEach((s,i)=>{const y=height+13+i*19;create('line',{x1:19,x2:49,y1:y-4,y2:y-4,stroke:s.color,'stroke-width':s.scatter?5:3,'stroke-linecap':s.scatter?'round':'butt','stroke-dasharray':s.scatter?'2 7':i%3===1?'7 4':i%3===2?'2 3':'none'});create('text',{x:56,y,'font-size':12},s.name.slice(0,compact?42:80));});
+ entries.forEach((s,i)=>{const y=height+13+i*19;create('line',{x1:19,x2:49,y1:y-4,y2:y-4,stroke:s.color,'stroke-width':s.scatter?5:3,'stroke-linecap':s.scatter?'round':'butt','stroke-dasharray':s.scatter?'2 7':i%3===1?'7 4':i%3===2?'2 3':'none'});create('text',{x:56,y,'font-size':12},svg,s.name.slice(0,compact?42:80));});
  const valid=entries.reduce((s,v)=>s+v.reduced.valid,0),missing=figure.series.reduce((s,v)=>s+v.x.length,0)-valid;
  return {svg,domain,xBack,yBack,L,valid,missing};
 }
