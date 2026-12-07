@@ -98,11 +98,12 @@ function boundedFit(observed,model,defs,opts={}){
 function impedance(f,params,model){
  positive(f,'Frequency (Hz)');const [rs,r,q,alpha=1]=params,w=2*Math.PI*f;
  if(model==='rs')return [rs,0];
+ if(model==='rcw'){const sigma=positive(alpha,'Warburg coefficient'),zre=positive(r,'Rct')+sigma/Math.sqrt(w),zim=-sigma/Math.sqrt(w),den=zre*zre+zim*zim,g=zre/den,b=-zim/den+w*positive(q,'Cdl'),d=g*g+b*b;return [finite(rs+g/d),finite(-b/d)];}
  positive(r,'Rct');positive(q,model==='cpe'?'CPE Q':'Cdl');const a=model==='cpe'?alpha:1;if(!(a>0&&a<=1))fail('CPE alpha must lie in (0,1].');
  const m=q*w**a,g=1/r+m*Math.cos(Math.PI*a/2),b=m*Math.sin(Math.PI*a/2),den=g*g+b*b;return [finite(rs+g/den),finite(-b/den)];
 }
 function eis(f,re,im,model,defs,weight='absolute'){
- check(f);check(re);check(im);if(f.length!==re.length||f.length!==im.length||f.length<6||f.length>3000||new Set(f).size<6||f.some(x=>x<=0))fail('Use 6–3000 distinct positive-frequency complete complex observations.');if(!['rs','rc','cpe'].includes(model)||!['absolute','modulus'].includes(weight))fail('Unsupported circuit or weighting.');
+ check(f);check(re);check(im);if(f.length!==re.length||f.length!==im.length||f.length<6||f.length>3000||new Set(f).size<6||f.some(x=>x<=0))fail('Use 6–3000 distinct positive-frequency complete complex observations.');if(!['rs','rc','cpe','rcw'].includes(model)||!['absolute','modulus'].includes(weight))fail('Unsupported circuit or weighting.');
  const expected=model==='rs'?1:model==='rc'?3:4;if(defs.length!==expected||defs.some(d=>d.lo<=0))fail('Specify positive circuit bounds.');if(model==='cpe'&&defs[3].hi>1)fail('CPE exponent ≤1.');
  const obs=f.flatMap((_,i)=>[re[i],im[i]]),weights=weight==='modulus'?f.flatMap((_,i)=>{const a=Math.hypot(re[i],im[i]);positive(a,'Impedance modulus for weighting');return [1/a,1/a];}):undefined;
  const fit=boundedFit(obs,p=>f.flatMap(v=>impedance(v,p,model)),defs,{weights});

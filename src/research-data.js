@@ -33,7 +33,8 @@ function tokenize(text,delimiter,skipLines=0){
  if(c===delimiter){pushField();continue;}if(c==='\n'){pushRow();line++;rowLine=line;continue;}if(closed)fail(`Unexpected character after quoted field at line ${line}.`);if(c==='"'){if(field.length)fail(`Unexpected quote at line ${line}.`);quoted=true;continue;}field+=c;}
  if(quoted)fail(`Unclosed quoted field at line ${rowLine}.`);if(row.length||field.length||closed)pushRow();return {records:output,skippedBlankLines};
 }
-function parse(text,{delimiter='auto',header=true,skipLines=0,decimal='.'}={}){
+function parse(text,{delimiter='auto',header=true,skipLines=0,decimal='.',format='generic',tableIndex=1}={}){
+ if(format==='mpt'||format==='gamry')return instrumentText(text,format,decimal,tableIndex);if(format!=='generic')fail('Unsupported instrument text format.');
  boundedText(text);if(typeof header!=='boolean'||!['.',','].includes(decimal))fail('Specify header and decimal format explicitly.');
  if(delimiter===','&&decimal===',')fail('Decimal comma requires semicolon or tab delimiter in this prototype.');
  let chosen=delimiter,records,skippedBlankLines;
@@ -43,6 +44,22 @@ function parse(text,{delimiter='auto',header=true,skipLines=0,decimal='.'}={}){
  if(records.length<(header?2:1))fail('No data rows.');const width=records[0].cells.length;for(const r of records)if(r.cells.length!==width)fail(`Line ${r.line}: expected ${width} columns, found ${r.cells.length}.`);
  const columns=header?records.shift().cells:Array.from({length:width},(_,i)=>`Column ${i+1}`);if(records.length>LIMIT.rows)fail('Row limit exceeded.');
  return freeze({columns,records,skippedBlankLines,settings:{delimiter:chosen,header,skipLines,decimal}});
+}
+function instrumentText(text,format,decimal,tableIndex){
+ boundedText(text);if(!['.',','].includes(decimal))fail('Choose decimal notation explicitly.');const lines=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').split('\n');
+ if(format==='mpt'){
+  if(!['EC-Lab ASCII FILE','BT-Lab ASCII FILE'].includes(lines[0].trim()))fail('EC-Lab ASCII magic line not found. Only decoded UTF-8 ASCII exports are supported.');
+  const m=lines[1]?.match(/^Nb header lines\s*:\s*(\d+)\s*$/),n=m?Number(m[1]):0;if(!Number.isInteger(n)||n<3||n>10001||n>=lines.length||!lines[n-1].includes('\t'))fail('Invalid EC-Lab header-line count or tabular column header.');
+  const parsed=parse(text,{delimiter:'\t',header:true,skipLines:n-1,decimal});return freeze({...parsed,settings:{...parsed.settings,format:'mpt'}});
+ }
+ if(lines[0].trim()!=='EXPLAIN')fail('Gamry Framework EXPLAIN text header not found.');
+ const tables=[];for(let i=1;i<lines.length;i++){const match=lines[i].match(/^([^\t]+)\tTABLE\t(\d+)\s*$/i);if(match)tables.push({line:i,name:match[1],count:Number(match[2])});}
+ if(!Number.isInteger(tableIndex)||tableIndex<1||tableIndex>tables.length)fail('Select a valid Gamry table index (found '+tables.length+' counted tables).');
+ const t=tables[tableIndex-1],unindent=s=>s.startsWith('\t')?s.slice(1):s,split=s=>unindent(s).split('\t');if(t.count<1||t.count>LIMIT.rows||t.line+2+t.count>=lines.length)fail('Invalid or truncated Gamry counted table.');
+ const names=split(lines[t.line+1]),units=split(lines[t.line+2]);if(names.length<2||names.length!==units.length||names.length>LIMIT.columns)fail('Gamry names/units row mismatch.');
+ const columns=names.map((n,i)=>n.trim()+' ['+units[i].trim()+']'),records=[];
+ for(let i=0;i<t.count;i++){const line=t.line+3+i,cells=split(lines[line]);if(cells.length!==names.length)fail('Gamry line '+(line+1)+': inconsistent table width.');records.push({line:line+1,cells});}
+ return freeze({columns,records,skippedBlankLines:[],settings:{format:'gamry',tableIndex,tableName:t.name,delimiter:'\t',header:true,skipLines:t.line+2,decimal}});
 }
 const NUM=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 function numeric(cell,decimal,line,column){let s=cell.trim();if(s==='')return null;if(decimal===','){if(s.includes('.'))fail(`Line ${line}, column ${column}: mixed decimal notation.`);s=s.replace(',','.');}if(!NUM.test(s)||!Number.isFinite(Number(s)))fail(`Line ${line}, column ${column}: invalid finite numeric value.`);return Number(s);}
