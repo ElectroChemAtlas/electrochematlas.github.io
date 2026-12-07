@@ -606,6 +606,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.goto(base+'knowledge-map/?focus=analysis%3Aeis')
         p.locator('#kg-open-resource').click()
         expect(p.locator('#ws-mode')).to_have_value('eis')
+        expect(p.locator('#rd-legacy-tab')).to_have_attribute('aria-pressed','true')
+        expect(p.locator('#ws-raw')).to_be_visible()
+        for suffix in ['', '?analysis=not-a-mode']:
+            p.goto(base+'research/'+suffix)
+            expect(p.locator('#rd-data-tab')).to_have_attribute('aria-pressed','true')
+            expect(p.locator('#ws-raw')).to_be_hidden()
         p.goto(base+'knowledge-map/?focus=source%3Asource-0')
         p.locator('#kg-open-resource').click()
         expect(p.locator('#source-0')).to_be_visible()
@@ -648,10 +654,13 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             settings={el.get_attribute('data-ec-setting'):el.inner_text() for el in result.locator('[data-ec-setting]').all()}
             assert settings and 'lo' in settings and 'hi' in settings
             mode={'cv-method':'cv','tafel-method':'tafel','diffusion':'chrono'}[lesson]
-            replay=p.context.new_page()
+            # Use the suite helper: browser.new_page owns a single-page context.
+            replay=new_test_page()
             try:
                 replay.goto(base+'research/?analysis='+mode)
                 expect(replay.locator('#ws-mode')).to_have_value(mode)
+                expect(replay.locator('#rd-legacy-tab')).to_have_attribute('aria-pressed','true')
+                expect(replay.locator('#ws-raw')).to_be_visible()
                 replay.locator('#ws-raw').fill(exported)
                 replay.locator('#ws-header').check()
                 for key,value in settings.items():
@@ -660,7 +669,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                 expect(replay.locator('#ws-analysis-output > p > strong').first).to_have_text(expected)
                 expect(replay.locator('#ws-export')).to_be_enabled()
             finally:
-                replay.close()
+                replay.context.close()
             for width in [360,390,768,1440]:
                 p.set_viewport_size({'width':width,'height':900})
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),('experimental case',lesson,width)
@@ -1074,6 +1083,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     expect(p.locator('[data-ec-results] .ec-case-result')).to_have_count(2)
     p.locator('[data-ec-window]').select_option('high')
     expect(p.locator('[data-ec-status]')).to_contain_text('Original data are unchanged')
+    p.goto(standalone+'#/research?analysis=tafel')
+    expect(p.locator('#rd-legacy-tab')).to_have_attribute('aria-pressed','true')
+    expect(p.locator('#ws-mode')).to_have_value('tafel')
+    expect(p.locator('#ws-raw')).to_be_visible()
+    p.locator('#ws-analyze').click()
+    expect(p.locator('#ws-export')).to_be_enabled()
     p.goto(standalone+'#/learn/potential?open=guided-investigation')
     p.locator('[data-foundation-load="two-electron"]').click()
     expect(p.locator('#model [name=n]')).to_have_value('2')

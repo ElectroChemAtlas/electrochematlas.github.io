@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import {readFileSync as read} from "node:fs";
 const env=vm.createContext({});
-for(const file of ["science","models","content","field","curriculum","illustrations","data","research","research-data","research-analysis","research-methods","research-workspace","research-tasks","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
+for(const file of ["science","models","content","field","curriculum","illustrations","data","research","research-data","research-analysis","research-methods","research-workspace","research-tasks","ir-tafel","ir-tafel-ui","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
 const s=vm.runInContext("({cExperiments,cCases,wsDefaults,wsSim,wsAnalyze,wsCell,cCorrosion,cLocal,cOptical,cXrdPeaks,cDetector,cSpectralMapExport,F,R,libMethods,page})",env);
 const p=id=>s.wsDefaults(s.cExperiments.find(e=>e.id===id));
 const near=(a,b,tol=1e-10)=>assert.ok(Math.abs(a-b)<=tol,a+" != "+b);

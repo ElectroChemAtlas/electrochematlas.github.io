@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";import vm from "node:vm";import {readFileSync as read} from "node:fs";
-const e=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","research-data","research-analysis","research-methods","research-workspace","research-tasks","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
+const e=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","research-data","research-analysis","research-methods","research-workspace","research-tasks","ir-tafel","ir-tafel-ui","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
 const s=vm.runInContext("({libMaterials,libMethods,libRefs,libDiagnostics,libMapData,topics,models,libMethodModels,libMath,libMethodFigure,libArticleNavigation,assignedTopicRefs,modelSourceRefs,sources,page,titleFor})",e);
 test("Scientific library records have unique IDs, valid lesson links, and source assignments",()=>{
  assert.equal(s.libMaterials.length,13);assert.equal(s.libMethods.length,15);
