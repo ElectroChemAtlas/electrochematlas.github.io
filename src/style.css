@@ -1116,3 +1116,6 @@ footer a{overflow-wrap:anywhere}
 #rd-data .ws-layout>div{min-width:0}
 #rd-data .plot{width:100%;height:auto;max-width:100%;display:block}
 #rd-data #rd-plot p{margin-block:5px}
+
+#rd-data .plot text{font-size:13px}
+#rd-data .plot[viewBox='0 0 340 270'] text{font-size:14px}

@@ -27,7 +27,7 @@ function rdMount(){
  const names={time:'Time',potential:'Potential',current:'Current',currentDensity:'Current density',frequency:'Frequency',impedanceReal:'Re Z',impedanceImag:'Im Z',wavelength:'Wavelength',wavenumber:'Wavenumber',bindingEnergy:'Binding energy',diffractionAngle:'Diffraction angle',intensity:'Intensity',mass:'Mass',coordinate:'Coordinate',gasSignal:'Gas signal',auxiliary:'Auxiliary',charge:'Charge'};
  const opNames={offset:'Constant offset',linearBaseline:'Linear baseline',normalizeArea:'Area normalization',irCorrection:'Signed iR correction',integrateCurrent:'Integrate current',movingAverage:'Centered moving average',selectRows:'Select acquisition interval'};
  const roleName=c=>names[c.role]||c.role;
- let bytes=null,fileName='',fileText='',fileReady=false,fileRequest=0,stage=null,generation=0,dataset=null,view=null,pending=null,redo=[],activeBytes=null;
+ let bytes=null,fileName='',fileText='',fileReady=false,fileRequest=0,stage=null,generation=0,dataset=null,view=null,pending=null,redo=[],activeBytes=null,compactDrawn=null;
  const switchTab=legacy=>{ $('data').hidden=legacy;$('legacy').hidden=!legacy;$('data-tab').setAttribute('aria-pressed',String(!legacy));$('legacy-tab').setAttribute('aria-pressed',String(legacy)); };
  $('data-tab').onclick=()=>switchTab(false);$('legacy-tab').onclick=()=>switchTab(true);
  // wsMountAnalysis runs first so virtual-lab transfer remains discoverable.
@@ -119,7 +119,7 @@ function rdMount(){
   $('undo').disabled=!view.recipe.length;$('redo').disabled=!redo.length;$('apply').disabled=$('discard').disabled=!pending;buildOperation();draw();
  }
  function draw(){
-  if(!view)return;$('svg').disabled=true;try{
+  if(!view)return;$('svg').disabled=true;const compact=$('plot').clientWidth>0&&$('plot').clientWidth<450;compactDrawn=compact;try{
    const next=pending||view,old=pending?view:atlasData.rawView(dataset),x=$('x').value,y=$('y').value;
    if(x===y)throw Error('Select distinct X and Y channels.');
    const get=(v,id)=>v.channels.find(c=>c.id===id),a=get(next,x),b=get(next,y),ax=get(old,x),by=get(old,y);
@@ -128,8 +128,8 @@ function rdMount(){
    let markup=`<p class="model-scope">${pending?'Preview — not applied':view.recipe.length?'Applied data':'Raw mapped data'} · ${main.valid} finite pairs; ${main.missing} missing pairs. Acquisition order preserved. Display reduction keeps extrema; CSV uses all rows.</p>`;
    if(!main.valid)throw Error('No finite X/Y pairs in this selection. Choose other channels.');
    const comparison=(pending||view.recipe.length)&&before.valid;
-   if(comparison&&same){markup+='<p class="model-scope">Solid green: active/preview; dashed orange: '+(pending?'previous applied':'original mapped')+' trace.</p>'+rdPlotGraphic(main,[label(a),label(b)],before);}
-   else{markup+=rdPlotGraphic(main,[label(a),label(b)]);if(comparison&&!same)markup+='<p class="model-scope">Different dimensions or normalization bases; before trace shown separately.</p>'+rdPlotGraphic(before,[label(ax),label(by)]);}
+   if(comparison&&same){markup+='<p class="model-scope">Solid green: active/preview; dashed orange: '+(pending?'previous applied':'original mapped')+' trace.</p>'+rdPlotGraphic(main,[label(a),label(b)],before,compact);}
+   else{markup+=rdPlotGraphic(main,[label(a),label(b)],null,compact);if(comparison&&!same)markup+='<p class="model-scope">Different dimensions or normalization bases; before trace shown separately.</p>'+rdPlotGraphic(before,[label(ax),label(by)],null,compact);}
    $('plot').innerHTML=markup;$('svg').disabled=false;
   }catch(e){status('plot',e.message);}
  }
@@ -143,6 +143,7 @@ function rdMount(){
  $('csv-export').onclick=()=>{if(!view)return;const head=['source_line',...view.channels.map(c=>`${c.id}_${c.role}_${c.unit}${c.normalizationBasis?'_'+c.normalizationBasis:''}`)];const csv=[head.join(','),...view.sourceLines.map((l,i)=>[l,...view.channels.map(c=>c.values[i]??'')].join(','))].join('\n');wsDownload('atlas-processed.csv',csv);};
  $('recipe-export').onclick=()=>{if(!view)return;const {rawText,records,...source}=dataset.source;wsDownload('atlas-recipe.json',JSON.stringify({atlasVersion:ATLAS_VERSION,schemaVersion:dataset.schemaVersion,datasetId:dataset.id,source,metadata:dataset.metadata,warnings:dataset.warnings,recipe:view.recipe},null,2),'application/json');};
  $('svg').onclick=()=>{const svg=$('plot').querySelector('svg');if(svg)wsDownload('atlas-research-trace.svg',plotExportSVG(svg),'image/svg+xml');};
+ if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>{if(!root.isConnected){observer.disconnect();return;}const w=$('plot').clientWidth;if(view&&w>0&&(w<450)!==compactDrawn)draw();});observer.observe($('plot'));}
 }
 
 function rdPlotSeries(xs,ys){
@@ -154,15 +155,16 @@ function rdPlotSeries(xs,ys){
  return {segments,valid,missing};
 }
 
-function rdPlotGraphic(series,axes,comparison=null){
+function rdPlotGraphic(series,axes,comparison=null,compact=false){
  // Reuse shared plot axes and palette. Replace its continuous polylines with
  // gap-aware acquisition-order segments; don't expose incompatible legacy controls.
  const points=series.segments.flat(),other=comparison?.segments.flat(),tmp=document.createElement('div');
- tmp.innerHTML=graph({points,axes},other?.length?{points:other}:null);
+ const layout=compact?{width:340,height:270,pad:85,right:23,top:24,bt:62,ticks:3}:null;
+ tmp.innerHTML=graph({points,axes,layout},other?.length?{points:other}:null);
  const svg=tmp.firstElementChild,domain=JSON.parse(svg.dataset.domain),[xmin,xmax,ymin,ymax]=domain;
  svg.removeAttribute('data-plot');svg.removeAttribute('data-domain');svg.setAttribute('aria-label',`${axes[1]} versus ${axes[0]}; ${series.valid} finite acquisition pairs and ${series.missing} missing pairs. Full numeric CSV available for the applied dataset; a preview is not applied.`);
  const group=svg.querySelector('g[clip-path]');group.replaceChildren();
- const ns='http://www.w3.org/2000/svg',px=x=>67+(x-xmin)/(xmax-xmin)*497,py=y=>200-(y-ymin)/(ymax-ymin)*182;
+ const ns='http://www.w3.org/2000/svg',pad=layout?.pad??67,top=layout?.top??18,width=layout?.width??600,height=layout?.height??260,bt=layout?.bt??60,right=layout?.right??36,px=x=>pad+(x-xmin)/(xmax-xmin)*(width-pad-right),py=y=>height-bt-(y-ymin)/(ymax-ymin)*(height-bt-top);
  function add(s,secondary){if(!s)return;for(const seg of s.segments){const el=document.createElementNS(ns,seg.length===1?'circle':'polyline');el.setAttribute('stroke',secondary?'var(--accent)':'var(--green)');if(seg.length===1){el.setAttribute('cx',px(seg[0][0]));el.setAttribute('cy',py(seg[0][1]));el.setAttribute('r','2.3');el.setAttribute('fill',secondary?'var(--accent)':'var(--green)');}else{el.setAttribute('points',seg.map(([x,y])=>`${px(x)},${py(y)}`).join(' '));el.setAttribute('fill','none');el.setAttribute('stroke-width',secondary?'2.5':'3');if(secondary)el.setAttribute('stroke-dasharray','6 4');}group.append(el);}}
- add(comparison,true);add(series,false);if(comparison){const legend=document.createElementNS(ns,'text');legend.setAttribute('x','300');legend.setAttribute('y','12');legend.setAttribute('text-anchor','middle');legend.textContent='Solid: active · Dashed: before';svg.append(legend);}return svg.outerHTML;
+ add(comparison,true);add(series,false);if(comparison){const legend=document.createElementNS(ns,'text');legend.setAttribute('x',String(width/2));legend.setAttribute('y','12');legend.setAttribute('text-anchor','middle');legend.textContent='Solid: active · Dashed: before';svg.append(legend);}return svg.outerHTML;
 }
