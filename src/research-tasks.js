@@ -34,7 +34,7 @@ function rdResearchFigure(figure,compact=false){
  if(!entries.length)throw Error('No finite drawable pairs; nonpositive logarithmic or missing values remain gaps.');
  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
  for(const s of entries)for(const seg of s.reduced.segments)for(const [x,y] of seg){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
- const L=compact?{width:360,height:300,pad:92,right:32,top:25,bt:64,ticks:3,equalAspect:!!figure.equalAspect&&!figure.logX&&!figure.logY}:{width:680,height:365,pad:120,right:45,top:25,bt:68,ticks:5,equalAspect:!!figure.equalAspect&&!figure.logX&&!figure.logY};
+ const L=compact?{width:360,height:320,pad:116,right:32,top:25,bt:64,ticks:3,equalAspect:!!figure.equalAspect&&!figure.logX&&!figure.logY}:{width:680,height:365,pad:120,right:45,top:25,bt:68,ticks:5,equalAspect:!!figure.equalAspect&&!figure.logX&&!figure.logY};
  const label=[figure.axes[0]+(figure.logX?' · log scale':''),figure.axes[1]+(figure.logY?' · log scale':'')];
  const tmp=document.createElement('div');tmp.innerHTML=graph({points:[[x0,y0],[x1,y1]],axes:label,layout:L},null,false,{logX:false,logY:false,xRange:figure.xRange||null,yRange:figure.yRange||null});
  const svg=tmp.firstElementChild,domain=JSON.parse(svg.dataset.domain),[a,b,c,d]=domain,{width,height,pad,right,top,bt}=L,px=x=>pad+(x-a)/(b-a)*(width-pad-right),py=y=>height-bt-(y-c)/(d-c)*(height-bt-top),group=svg.querySelector('g[clip-path]');
@@ -45,7 +45,7 @@ function rdResearchFigure(figure,compact=false){
  svg.querySelectorAll('.plot-y-tick').forEach((el,i)=>el.textContent=fmt(yBack(c+(d-c)*i/(L.ticks-1))));
  svg.removeAttribute('data-plot');svg.removeAttribute('data-domain');svg.setAttribute('class','plot ra-chart');svg.setAttribute('tabindex','0');svg.setAttribute('aria-label',`${figure.title}. ${label[1]} versus ${label[0]}. Arrow keys inspect coordinates; full data export available.`);
  group.replaceChildren();
- for(const [i,s] of entries.entries()){
+ for(const [i,s] of [...entries.entries()].sort((a,b)=>Number(!!a[1].scatter)-Number(!!b[1].scatter))){
   let path='',markers='';for(const seg of s.reduced.segments){if(s.scatter||seg.length===1){for(const [x,y] of seg){const u=px(x),v=py(y);markers+=`M${u-1.6} ${v}h3.2`;}}else path+=seg.map(([x,y],j)=>(j?'L':'M')+px(x)+' '+py(y)).join('');}
   if(path)create('path',{d:path,stroke:s.color,'stroke-width':2.5,fill:'none','stroke-dasharray':i%3===1?'7 4':i%3===2?'2 3':'none','stroke-linejoin':'round'},group);
   if(markers)create('path',{d:markers,stroke:s.color,'stroke-width':3.5,'stroke-linecap':'round',fill:'none'},group);

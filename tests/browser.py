@@ -201,6 +201,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         for width in [360,390,768,1440]:
             rp.set_viewport_size({'width':width,'height':900})
             assert rp.evaluate('document.documentElement.scrollWidth <= innerWidth'),('integrated research',width)
+            for svg in rp.locator('#ra-fit-output svg.ra-chart').all():
+                assert svg.evaluate('''svg=>{const title=svg.querySelector('text[transform]');const a=title.getBoundingClientRect();return [...svg.querySelectorAll('.plot-y-tick')].every(t=>{const b=t.getBoundingClientRect();return a.right<=b.left+.75||a.bottom<=b.top+.75||a.top>=b.bottom-.75})}'''),('research y-axis overlap',width)
             if i==0 and width in [360,1440]:
                 for theme in ['light','dark']:
                     rp.locator('html').evaluate('(el,theme)=>el.dataset.theme=theme',theme)

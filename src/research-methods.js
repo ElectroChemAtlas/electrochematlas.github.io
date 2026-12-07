@@ -12,7 +12,7 @@ function rdAnalysis(view,kind,cfg){
  const metric=(name,value,unit='',uncertainty=null)=>summary.push({name,value,unit,uncertainty});
  const linear=(x,y,axes,slopeUnit,origin=false)=>{
   const f=R.linear(x,y,{origin});metric('Slope',f.slope,slopeUnit,f.slopeCI95);metric('Intercept',f.intercept,axes[1],f.interceptCI95);metric('R²',f.r2);metric('Residual RMSE',f.rmse,axes[1]);metric('n',f.n);
-  plots.push(chart('Data and linear fit',axes,[traces(x,y,'Observed',true),traces(x,f.prediction,'Fit',true)]),chart('Residuals',[axes[0],'Residual · '+axes[1]],[traces(x,f.residual,'Observed − fit',true)]));
+  const endpoints=[Math.min(...x),Math.max(...x)],unit=axes[1].match(/\(([^()]*)\)$/)?.[1];plots.push(chart('Data and linear fit',axes,[traces(x,y,'Observed',true),traces(endpoints,endpoints.map(v=>f.intercept+f.slope*v),'Fit')]),chart('Residuals',[axes[0],unit?'Residual ('+unit+')':'Residual (Y units)'],[traces(x,f.residual,'Observed − fit',true)],{caption:'Residuals retain the units of '+axes[1]+'.'}));
   details={n:f.n,df:f.df,slopeSE:f.slopeSE,interceptSE:f.interceptSE,slopeInterceptCovariance:f.covariance,origin:f.origin,weight:'ordinary unweighted least squares'};
   warnings.push('Conditional 95% Student-t intervals assume independent, homoscedastic residuals and an appropriate model; samples in a trace may be correlated. Intervals are not independent experimental reproducibility.');
   headers=['source_line','transformed_x','observed_y','fitted_y','residual_y'];rows=x.map((v,i)=>[lines[i],v,y[i],f.prediction[i],f.residual[i]]);return f;
