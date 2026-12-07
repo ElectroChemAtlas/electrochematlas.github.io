@@ -7,7 +7,7 @@ import { join, relative } from "node:path";
 import vm from "node:vm";
 import {createHash} from "node:crypto";
 import {buildIcons} from "./build-icons.mjs";
-const files = ["science", "models", "content", "field", "curriculum", "illustrations", "data", "research", "home", "library", "advanced", "render", "client"];
+const files = ["science", "models", "content", "field", "curriculum", "illustrations", "data", "research", "research-data", "research-workspace", "home", "library", "advanced", "render", "client"];
 const logo = read("assets/logo.svg", "utf8").trim();
 const favicon = "data:image/svg+xml," + encodeURIComponent(logo);
 const licenseBanner = "/*\n" + read("LICENSE", "utf8") + "\nEducational content: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Brand assets and separately designated PWA, research workspace and homepage design and new library and advanced workspace files excluded. See LICENSING.md and RIGHTS.md.\n*/\n";
