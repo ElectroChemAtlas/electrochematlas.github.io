@@ -356,21 +356,21 @@ function mpMolecule(k,x,y,ads=false){
  for(const [a,dx,dy] of g){const X=x+dx,Y=y+dy,r=a==="O"?10:7;svg+='<circle cx="'+X+'" cy="'+Y+'" r="'+r+'" fill="'+(a==="O"?"#b63434":"#afc9ec")+'" stroke="#456273" stroke-width=".8"/><text x="'+X+'" y="'+(Y+3)+'" text-anchor="middle" fill="'+(a==="O"?"#fff":"#182c46")+'" font-size="9" font-weight="bold">'+a+'</text>';}
  return svg;
 }
-function mpSVG(row,medium){
- const side=(state,inventory,x,heading)=>{
-  let s='<g transform="translate('+x+' 0)"><rect x="2" y="3" width="216" height="207" rx="8" fill="#f8faf8" stroke="#9caaa3"/><text x="110" y="21" font-size="13" font-weight="bold" text-anchor="middle">'+heading+'</text>';
+function mpSVG(row,medium,stacked=false){
+ const side=(state,inventory,x,y,heading)=>{
+  let s='<g transform="translate('+x+' '+y+')"><rect x="2" y="3" width="216" height="207" rx="8" fill="#f8faf8" stroke="#9caaa3"/><text x="110" y="21" font-size="13" font-weight="bold" text-anchor="middle">'+heading+'</text>';
   const list=Object.entries(state).flatMap(([k,n])=>Array(n).fill(k));
   list.forEach((k,i)=>{const X=list.length===1?110:65+90*i;s+='<rect x="'+(X-22)+'" y="94" width="44" height="25" rx="5" fill="#a0adbf" stroke="#456273"/><text x="'+X+'" y="111" text-anchor="middle" font-size="11">'+(k==="*"?"free *":"site")+'</text>'+mpMolecule(k,X,68,true);});
   s+='<path d="M17 130H203" stroke="#9caaa3"/><text x="110" y="143" text-anchor="middle" font-size="10">Electrolyte / gas / electrons</text>';
   const bulk=Object.entries(inventory).filter(([k])=>!mpSpecies[k][3]);bulk.forEach(([k,n],i)=>{const X=110+(i-(bulk.length-1)/2)*65;s+=mpMolecule(k,X,170)+'<text x="'+X+'" y="200" text-anchor="middle" font-size="11">'+(n===1?"":n+" × ")+esc(k)+'</text>';});return s+'</g>';
  };
- return '<svg xmlns="http://www.w3.org/2000/svg" class="mp-diagram" viewBox="0 0 464 215" role="img" aria-label="'+esc(row.eq)+'; schematic before and after states, '+medium+'"><title>'+esc(row.eq)+'</title><g font-family="system-ui,sans-serif" fill="#20362b">'+side(row.before,row.left,0,"Before")+side(row.after,row.right,244,"After")+'<text x="232" y="110" font-size="23" text-anchor="middle">→</text></g></svg>';
+ return '<svg xmlns="http://www.w3.org/2000/svg" class="'+(stacked?"mp-diagram mp-diagram-stacked":"mp-diagram")+'" viewBox="'+(stacked?"0 0 220 450":"0 0 464 215")+'" role="img" aria-label="'+esc(row.eq)+'; schematic before and after states, '+medium+'"><title>'+esc(row.eq)+'</title><g font-family="system-ui,sans-serif" fill="#20362b">'+side(row.before,row.left,0,0,"Before")+side(row.after,row.right,stacked?0:244,stacked?238:0,"After")+(stacked?'<text x="110" y="231" font-size="23" text-anchor="middle" fill="#456273">↓</text>':'<text x="232" y="110" font-size="23" text-anchor="middle" fill="#456273">→</text>')+'</g></svg>';
 }
 function mpInventory(s){return Object.entries(s).map(([k,n])=>(n===1?"":n+" × ")+k).join(", ");}
 function mpRender(id,path,m,i){
  const t=mpTrace(id,path,m),r=t.rows[i];if(!r)throw Error("Unsupported step");
  const signed=(n,k)=>Math.abs(n)+" "+k+" "+(n<0?"consumed":n>0?"produced":"net");
- return '<p class="meta">Step '+(i+1)+' of '+t.rows.length+' · '+esc(wsMechanisms[id].paths.find(p=>p.id===path).label)+'</p><h3>'+esc(r.name)+'</h3>'+mpSVG(r,m)+chemEq(r.eq)+'<p class="model-scope">Surface before: '+esc(mpInventory(r.before))+'; after: '+esc(mpInventory(r.after))+'. Icons are schematic species, not coordinates or trajectories. Bonds are not calculated bond orders.</p><p><strong>Cumulative net bookkeeping:</strong> '+esc(["e⁻","H⁺","OH⁻"].map(k=>signed(r.net[k]||0,k)).join("; "))+'</p>'+chemEq(mpEquation(r.net))+'<p><strong>Complete pathway:</strong></p>'+chemEq(t.overall)+'<p class="model-scope">'+(i===t.rows.length-1?"Cycle complete: all "+t.sites+" site(s) regenerated.":"Surface inventory: "+t.sites+" conserved site(s).")+'</p>';
+ return '<p class="meta">Step '+(i+1)+' of '+t.rows.length+' · '+esc(wsMechanisms[id].paths.find(p=>p.id===path).label)+'</p><h3>'+esc(r.name)+'</h3>'+mpSVG(r,m)+mpSVG(r,m,true)+chemEq(r.eq)+'<p class="model-scope">Surface before: '+esc(mpInventory(r.before))+'; after: '+esc(mpInventory(r.after))+'. Icons are schematic species, not coordinates or trajectories. Bonds are not calculated bond orders.</p><p><strong>Cumulative net bookkeeping:</strong> '+esc(["e⁻","H⁺","OH⁻"].map(k=>signed(r.net[k]||0,k)).join("; "))+'</p>'+chemEq(mpEquation(r.net))+'<p><strong>Complete pathway:</strong></p>'+chemEq(t.overall)+'<p class="model-scope">'+(i===t.rows.length-1?"Cycle complete: all "+t.sites+" site(s) regenerated.":"Surface inventory: "+t.sites+" conserved site(s).")+'</p>';
 }
 function mpContext(id,url){
  const d=wsMechanisms[id];return '<p class="model-scope">'+esc(d.note)+'</p><p>Related: '+d.links.map(([r,l])=>'<a href="'+url(r)+'">'+esc(l)+'</a>').join(' · ')+'</p><details><summary>Scientific basis and limitations</summary><p>Formal stoichiometric teaching paths; no kinetics, activation barriers, probabilities, surface charge distribution or material-specific predictions. Independent scientific review pending.</p><ul>'+d.sources.map(([label,href])=>'<li><a href="'+href+'">'+esc(label)+'</a></li>').join("")+'</ul></details>';

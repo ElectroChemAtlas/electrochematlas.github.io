@@ -252,10 +252,22 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             p.locator('#mp-reaction').select_option('orr-chemistry');p.locator('#mp-path').select_option('dissociative')
             assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
             if i==0 and width in [360,1440]:
-                p.locator('.mechanism-player').screenshot(path=f'screenshots/mechanism-{width}.png')
-                p.locator('html').evaluate("el=>el.dataset.theme='dark'")
-                p.locator('.mechanism-player').screenshot(path=f'screenshots/mechanism-dark-{width}.png')
                 p.locator('html').evaluate("el=>el.dataset.theme='light'")
+                assert p.locator('html').get_attribute('data-theme')=='light'
+                assert p.locator('.mp-diagram-stacked').is_visible()==(width<=620)
+                assert p.locator('.mp-diagram:not(.mp-diagram-stacked)').is_visible()==(width>620)
+                p.locator('.mechanism-player').screenshot(path=f'screenshots/mechanism-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+                p.locator('html').evaluate("el=>el.dataset.theme='dark'")
+                assert p.locator('html').get_attribute('data-theme')=='dark'
+                p.locator('.mechanism-player').screenshot(path=f'screenshots/mechanism-dark-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+                p.locator('html').evaluate("el=>el.dataset.theme='light'")
+                p.goto(base+'surface-explorer/')
+                p.locator('html').evaluate("el=>el.dataset.theme='light'")
+                for structure,facet in [('BCC','110'),('HCP','0001')]:
+                    p.locator('#adv-structure').select_option(structure);p.locator('#adv-facet').select_option(facet)
+                    p.locator('#adv-depth').select_option('3');p.locator('#adv-tilt').fill('65')
+                    p.locator('.adv-grid').first.screenshot(path=f'screenshots/surface-{structure}-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+                p.goto(base+'mechanism-library/')
         p.goto(base+'explore/rrde/');p.locator('#preset').select_option(index=1);assert '85.60%' in p.locator('.readout').inner_text()
         p.locator('[name=ring]').fill('-1');assert p.locator('[role=alert]').is_visible()
         p.locator('#reset').click();assert '66.67%' in p.locator('.readout').inner_text()

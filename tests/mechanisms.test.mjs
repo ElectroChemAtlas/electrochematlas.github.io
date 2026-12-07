@@ -15,7 +15,7 @@ for(const [id,path,e,sites] of cases)for(const m of ["acid","alkaline"])test(id+
   assert.deepEqual(s.mpSum(r.left),s.mpSum(r.right));
   assert.equal(s.mpSum(r.before)[3],sites);
   if(i)assert.deepEqual(r.before,t.rows[i-1].after);
-  assert.match(s.mpSVG(r,m),/<svg.*role="img"/);
+  assert.match(s.mpSVG(r,m),/<svg.*role="img"/);assert.match(s.mpSVG(r,m,true),/viewBox="0 0 220 450"/);assert.match(s.mpSVG(r,m,true),/translate\(0 238\)/);
  }
  if(id==="orr-chemistry")assert.equal(t.net[m==="acid"?"H⁺":"OH⁻"],m==="acid"?e:path==="peroxide"?1:4);
  if(id==="oer")assert.equal(t.net[m==="acid"?"H⁺":"OH⁻"],m==="acid"?4:-4);
