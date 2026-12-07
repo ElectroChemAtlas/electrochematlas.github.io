@@ -63,6 +63,211 @@ function wsKineticCV(id,p,exp){
  const summary=(surface?"Dimensionless rate ks RT/(nFv) = "+finite.kappa.toPrecision(4)+". Full-conversion charge nFAΓ = "+(finite.capacity*1e6).toPrecision(5)+" µC. ":"Nicholson parameter ψ = "+finite.psi.toPrecision(4)+" (equal D); reversible Randles–Ševčík peak magnitude "+peak(p.scan,p.area,p.conc,p.diff,p.n,p.temperature).toPrecision(5)+" mA. ")+peakText+" Numerical Δt = "+finite.dt.toPrecision(4)+" s.";
  return {rows,points:rows.map(r=>[r[1],r[3]]),comparison:rows.map(r=>[r[1],r[4]]),summary,transfer:rows.map(r=>[r[0],r[1],r[3]]),mode:"cv",columns:exp.columns,axes:exp.axes};
 }
+
+// Phase C3–C7: original synthetic teaching experiments in the reserved research workspace.
+// None of the example spectra or maps is a measurement or a material-specific prediction.
+Object.assign(wsFields,{
+ caSlope:["Anodic Tafel slope (mV/dec)",60,30,200],ccSlope:["Cathodic Tafel magnitude (mV/dec)",120,30,200],
+ corrJ:["Corrosion current density at mixed potential (µA/cm²)",10,.1,1000],
+ corrE:["Mixed potential (V, chosen reference)",-.25,-.6,.6],
+ passive:["Illustrative anodic current cap (µA/cm²; 0 disables)",0,0,5000],
+ molMass:["Dissolving metal molar mass (g/mol)",55.845,20,250],
+ density:["Metal density (g/cm³)",7.87,1,25],
+ radiusNm:["Nominal wetted radius (nm)",150,20,1000],
+ activity:["Local activity contrast (%)",80,0,200],
+ wetting:["Wetted-radius variation (%)",20,0,50],
+ localJ:["Reference local current density (mA/cm²)",1,.01,100],
+ tiltDeg:["Transition dipole angle to surface normal (deg)",25,0,90],
+ opticalGain:["Illustrative intensity enhancement factor",3,1,20],
+ polarLeak:["s-channel leakage fraction",.05,0,.4],
+ bandRatio:["Second-state relative band strength",.7,0,2],
+ ramanCenter:["Reference Raman shift (cm⁻¹)",550,200,1600],
+ opticalC:["Total solution concentration (mM)",.1,.01,1],
+ pathCm:["Optical path length (cm)",.2,.01,1],
+ extinction:["Peak molar absorptivity (L mol⁻¹ cm⁻¹)",2000,100,10000],
+ xpsDepth:["Overlayer thickness (nm)",2,0,10],xpsLambda:["Effective attenuation length (nm)",2, .5,5],
+ emitAngle:["Emission angle from normal (deg)",35,0,75],
+ chargeShift:["Common referencing/charging shift (eV)",.4,-2,2],
+ xpsWidth:["Illustrative peak FWHM (eV)",1,.3,2],
+ lattice:["Cubic lattice parameter (Å)",3.9,3,5],
+ strainPct:["Uniform lattice strain (%)",.5,-3,3],
+ crystSize:["Coherent domain size (nm)",20,5,100],
+ instWidth:["Instrumental Gaussian FWHM (deg 2θ)",.12,.02,.5],
+ edgeShift:["Synthetic edge shift (eV)",2,-5,5],
+ edgeWidth:["Edge transition width (eV)",2,.5,5],
+ whiteLine:["Relative white-line amplitude",.6,0,2],
+ xasMix:["Second reference fraction (%)",35,0,100],
+ shellR:["Single-shell distance (Å)",2.5,1.5,4],shellN:["Effective coordination number",6,1,12],shellSigma:["Debye–Waller variance (Å²)",.005,.001,.02],shellMfp:["Constant effective mean free path (Å)",8,3,20],
+ flowMl:["Downstream optical-cell flow (mL/min)",1,.2,5],
+ pulseI:["Applied anodic current during pulse (mA)",.5,.05,5],
+ pulseTime:["Total observation time (s)",60,20,120],
+ dissolvePct:["Anodic charge assigned to dissolution (%)",20,0,100],
+ detectorTau:["Detector washout time constant (s)",4,.2,15],
+ detectorRecovery:["Detector recovery (%)",85,0,100],
+ initialFilm:["Initial rigid metal film mass (µg)",50,5,500]
+});
+const cRefs={
+ corrosion:[["Stern–Geary scope and polarization resistance","https://www.nationalacademies.org/read/26686/chapter/9"]],
+ seccm:[["SECCM practical tutorial","https://doi.org/10.1021/acsmeasuresciau.4c00091"]],
+ atr:[["Complementary surface-enhanced IR and Raman spectroscopy","https://doi.org/10.1038/s41467-022-30262-2"]],
+ pm:[["PM-IRRAS surface selection rules and molecular orientation","https://www.sciopen.com/article/10.61558/2993-074X.3528"]],
+ uv:[["IUPAC Beer–Lambert law","https://goldbook.iupac.org/terms/view/B00626"]],
+ xps:[["NIST practical XPS guide","https://doi.org/10.1116/1.5065501"]],
+ xrd:[["IUCr Bragg law","https://dictionary.iucr.org/Bragg%27s_law"]],
+ xas:[["Operando XAS guidelines","https://doi.org/10.1002/cmtd.202300027"]],
+ sync:[["Electrochemistry–mass spectrometry review","https://doi.org/10.1002/celc.202000442"],["Sauerbrey rigid-film sensitivity","https://pmc.ncbi.nlm.nih.gov/articles/PMC9672453/"]]
+};
+const cExperiment=(id,title,fields,lesson,model,axes,columns,scope,method,refs)=>({id,title,fields:[...fields,"noise"],lesson,model,axes,columns,scope,method,refs});
+const cExperiments=[
+ cExperiment("corrosion","C3.1 · Mixed-potential corrosion and passivation",["caSlope","ccSlope","corrJ","corrE","passive","molMass","density","n"],"mixed-potential","mixed-tafel",["Potential (V, chosen reference)","Net current density (µA/cm²)"],["E_V","anodic_uA_cm2","cathodic_signed_uA_cm2","net_uA_cm2","measured_uA_cm2","active_reference_net_uA_cm2"],"Independent anodic and cathodic Tafel branches referenced to a specified active mixed potential. Optional hard anodic cap is a phenomenological sensitivity exercise, not a passive-film kinetic model or pitting prediction. Stern–Geary applies to the uncapped active branches. Uniform dissolution conversion assumes all anodic current is metal oxidation with stated electron number, density and molar mass.",null,cRefs.corrosion),
+ cExperiment("seccm","C3.2 · SECCM local activity and wetting map",["radiusNm","activity","wetting","localJ"],"microscopy","microdisk",["Raster pixel index","Local current magnitude (pA)"],["pixel","x_um","y_um","intrinsic_j_mA_cm2","wetted_radius_nm","ideal_I_pA","measured_I_pA","constant_radius_I_pA"],"Synthetic 21 × 21 raster. Activity and wetting fields are separately prescribed, not calculated from a nanopipette transport model. Current = local geometric j × circular wetted area; no lateral diffusion, meniscus dynamics, topography feedback or double-barrel conductance model. Current contrast alone cannot identify intrinsic activity.","seccm",cRefs.seccm),
+ cExperiment("atr-seiras","C4.1 · ATR-SEIRAS potential-dependent difference spectrum",["center","shift","width","potential","amplitude","tiltDeg","opticalGain","bandRatio"],"infrared","stark-tuning",["Wavenumber (cm⁻¹)","Illustrative absorbance"],["wavenumber_cm_1","reference","sample_ideal","sample_measured","difference"],"Two synthetic Gaussian surface bands with one-electron equilibrium occupancy, apparent linear tuning and cos² tilt weighting for a normal-field-dominated idealization. Enhancement is a user-defined multiplier, not an optical field calculation; no universal selection rule on rough films or molecular assignment is inferred.","atr-seiras",cRefs.atr),
+ cExperiment("pm-irras","C4.2 · PM-IRRAS polarization and orientation",["center","shift","width","potential","amplitude","tiltDeg","polarLeak"],"infrared","stark-tuning",["Wavenumber (cm⁻¹)","Illustrative differential response"],["wavenumber_cm_1","p_channel","s_channel","p_minus_s_ideal","p_minus_s_measured","reference_p_minus_s"],"Idealized normal dipole sensitivity in p and adjustable s leakage. The shown p−s response is a linear teaching proxy, not the actual normalized PM signal, transfer function or calibration. No fitted orientation is established from intensity alone.","pm-irras",cRefs.pm),
+ cExperiment("raman-sec","C4.3 · Raman spectroelectrochemistry",["ramanCenter","shift","width","potential","amplitude","bandRatio","opticalGain"],"spectroscopy","vibration-isotope",["Raman shift (cm⁻¹)","Illustrative Raman intensity (a.u.)"],["raman_shift_cm_1","reference_intensity","ideal_intensity","measured_intensity","difference"],"Two synthetic Gaussian Raman bands with independent state weights and apparent shifts; arbitrary intensity proportional to occupancy under fixed optical conditions. Raman probes polarizability changes, not IR dipole selection rules. Enhancement factor is illustrative; no Raman tensor, resonance or SERS electromagnetic calculation.","raman",cRefs.atr),
+ cExperiment("uvvis-nir","C4.4 · UV–Vis/NIR redox spectroelectrochemistry",["potential","opticalC","pathCm","extinction","bandRatio"],"uvvis","beer-lambert",["Wavelength (nm)","Absorbance"],["wavelength_nm","reference_absorbance","ideal_absorbance","measured_absorbance","oxidized_fraction","reduced_fraction"],"Two homogeneous noninteracting soluble redox states, total concentration fixed, one-electron equilibrium occupancy at 298.15 K and arbitrary Gaussian extinction spectra near 480 and 950 nm. Beer–Lambert additive absorbance; no scattering, gradients, optical saturation correction or molecular assignments.","uvvis",cRefs.uv),
+ cExperiment("xps-spectrum","C5.1 · XPS attenuation and energy referencing",["xpsDepth","xpsLambda","emitAngle","chargeShift","xpsWidth"],"xps","xps-attenuation",["Binding energy (eV)","Synthetic intensity (a.u.)"],["binding_energy_eV","uncoated_reference","substrate_component","overlayer_component","ideal_total","measured_total"],"Two fictional Gaussian singlets with a common energy shift, substrate attenuation exp(−d/(λ cosθ)), complementary overlayer proxy 1−attenuation, equal sensitivity in this toy model. Not a real-element spectrum, quantitative overlayer fit, spin-orbit model or chemical-state assignment; no inelastic background.","xps",cRefs.xps),
+ cExperiment("xrd-pattern","C5.2 · FCC XRD strain and broadening",["lattice","strainPct","crystSize","instWidth"],"xrd","bragg",["2θ (deg)","Synthetic intensity (a.u.)"],["two_theta_deg","unstrained_reference","strained_ideal","measured_intensity"],"Cubic FCC allowed 111, 200, 220, 311, 222 reflections at Cu Kα nominal λ=1.5406 Å. Uniform lattice strain shifts d spacings; Scherrer size broadening plus Gaussian instrumental width in quadrature. Illustrative fixed reflection heights, no structure-factor intensity refinement, texture, Kα doublet or strain distribution.","xrd",cRefs.xrd),
+ cExperiment("xas-edge","C5.3 · XAS normalized edge and reference mixing",["edgeShift","edgeWidth","whiteLine","xasMix"],"xas",null,["Energy relative to nominal edge (eV)","Normalized synthetic absorption"],["relative_energy_eV","reference_A","reference_B","ideal_mixture","measured_mixture"],"Phenomenological logistic absorption edge plus Gaussian white line for two fictional references. Linear mixing of normalized absorption assumes identical edge normalization and no self-absorption. Not ab initio XANES/EXAFS; no oxidation-state calibration, coordination number, bond-length fit or elemental identification.","xas",cRefs.xas),
+ cExperiment("exafs-shell","C5.4 · EXAFS single-shell sensitivity",["shellR","shellN","shellSigma","shellMfp"],"xas",null,["k (Å⁻¹)","Illustrative χ(k)"],["k_A_inv","reference_chi","ideal_chi","measured_chi"],"Single-scattering-inspired one-shell expression with constant effective scattering amplitude, phase and mean free path. χ(k) scales as N/(kR²) exp(−2σ²k²−2R/λ) sin(2kR). Reference N=6, R=2.5 Å, σ²=0.005 Å², λ=8 Å. No element-specific scattering factors, multiple scattering, Fourier-transform fitting, or bond-length/coordination inference from real data.","xas",cRefs.xas),
+ cExperiment("operando-sync","C6 · Synchronized current, EQCM, DEMS and ICP-MS",["area","pulseI","pulseTime","dissolvePct","detectorTau","detectorRecovery","initialFilm","molMass","n","flowMl","pathCm","extinction"],"eqcm-method","eqcm",["Time (s)","Current (mA)"],["time_end_s","current_ideal_mA","current_measured_mA","dissolution_current_mA","OER_current_mA","charge_C","metal_lost_ug","O2_formed_nmol","EQCM_normalized_shift_Hz","ICP_detected_rate_ng_s","DEMS_detected_rate_nmol_s","ICP_recovered_ng","DEMS_recovered_nmol","ICP_pending_ng","DEMS_pending_nmol","downstream_optical_absorbance"],"Prescribed anodic pulse with charge partition between metal dissolution and four-electron OER. Thin rigid uniform film; no other mass exchange. Ideal Sauerbrey response with nominal 17.7 ng cm⁻² Hz⁻¹. First-order detector residence/response and fixed recovery; rates are bin averages, cumulative inventories at bin ends. An optional fictional downstream optical absorbance is computed from recovered metal flux at a stated flow and absorptivity; this is a homogeneous Beer–Lambert proxy, not a metal-specific spectrum. No real instrument calibration, gas fragmentation, simultaneous hardware feasibility or catalyst kinetics is implied.","dems",cRefs.sync)
+];
+wsExperiments.push(...cExperiments);
+function cIsExperiment(id){return cExperiments.some(e=>e.id===id);}
+function cGaussian(x,c,w){return Math.exp(-4*Math.LN2*((x-c)/w)**2);}
+function cFraction(E){return 1/(1+Math.exp(F*E/(R*298.15)));}
+function cCorrosion(p){
+ const ja=E=>p.corrJ*10**((E-p.corrE)*1000/p.caSlope),jc=E=>-p.corrJ*10**(-(E-p.corrE)*1000/p.ccSlope),an=E=>p.passive?Math.min(ja(E),p.passive):ja(E);
+ let lo=p.corrE-2,hi=p.corrE+2;
+ for(let i=0;i<80;i++){const m=(lo+hi)/2;if(an(m)+jc(m)>0)hi=m;else lo=m;}
+ const E=(lo+hi)/2,j=an(E),B=(p.caSlope*p.ccSlope)/(Math.LN10*(p.caSlope+p.ccSlope))*1e-3;
+ const rate=j*1e-6*p.molMass/(p.n*F*p.density)*10*365.25*86400;
+ return {ja,jc,an,E,j,B,Rp:B/(p.corrJ*1e-6),rate};
+}
+function cLocal(p,x,y){
+ const intrinsic=p.localJ*(1+p.activity/100*Math.exp(-((x-.65)**2+(y-.45)**2)/.045));
+ const radius=p.radiusNm*(1+p.wetting/100*Math.sin(2*Math.PI*x)*Math.cos(2*Math.PI*y));
+ return {intrinsic,radius,I:intrinsic*Math.PI*(radius*1e-7)**2*1e9,ref:intrinsic*Math.PI*(p.radiusNm*1e-7)**2*1e9};
+}
+function cOptical(id,p,x,E){
+ const red=cFraction(E),ox=1-red,g=cGaussian,theta=p.tiltDeg*Math.PI/180;
+ if(id==="atr-seiras")return p.amplitude*p.opticalGain*Math.cos(theta)**2*(red*g(x,p.center+p.shift*E,p.width)+p.bandRatio*ox*g(x,p.center-65+p.shift*E,p.width));
+ if(id==="pm-irras"){
+  const band=p.amplitude*red*g(x,p.center+p.shift*E,p.width);
+  return [band*Math.cos(theta)**2,band*p.polarLeak*Math.sin(theta)**2];
+ }
+ if(id==="raman-sec")return p.amplitude*p.opticalGain*(red*g(x,p.ramanCenter+p.shift*E,p.width)+p.bandRatio*ox*g(x,p.ramanCenter+70+p.shift*E,p.width));
+ return p.opticalC*1e-3*p.pathCm*p.extinction*(ox*g(x,480,100)+p.bandRatio*red*g(x,950,180));
+}
+function cOpticalX(id,p){return id==="uvvis-nir"?wsLin(350,1200,426):id==="raman-sec"?wsLin(p.ramanCenter-180,p.ramanCenter+180,361):wsLin(p.center-180,p.center+180,361);}
+function cXrdPeaks(p,strain){
+ return [3,4,8,11,12].map((h,i)=>{
+  const d=p.lattice*(1+strain/100)/Math.sqrt(h),s=1.5406/(2*d);
+  if(s>=1)return null;
+  const t=Math.asin(s),width=Math.hypot(p.instWidth,.9*.15406/(p.crystSize*Math.cos(t))*180/Math.PI);
+  return {angle:2*t*180/Math.PI,width,height:[1,.5,.32,.25,.12][i]};
+ }).filter(Boolean);
+}
+function cDetector(state,input,dt,tau){
+ const a=-Math.expm1(-dt/tau),newState=state*(1-a)+input*tau*a;
+ // Output is mass-balanced bin average (input is already recovery-adjusted).
+ return {state:newState,output:(state+input*dt-newState)/dt};
+}
+function cSync(p){
+ const N=400,dt=p.pulseTime/N,rec=p.detectorRecovery/100;
+ let Q=0,m=0,o=0,im=0,io=0,icp=0,dems=0;
+ const rows=[];
+ for(let i=0;i<N;i++){
+  const t=(i+1)*dt,u=i>=N/4&&i<N/2?p.pulseI:0,jd=u*p.dissolvePct/100,jg=u-jd;
+  const massRate=jd*1e-3/(p.n*F)*p.molMass*1e9,gasRate=jg*1e-3/(4*F)*1e9;
+  Q+=u*dt/1000;m+=massRate*dt/1000;o+=gasRate*dt;
+  if(m>p.initialFilm+1e-9)throw Error("Prescribed dissolution exceeds initial film inventory; reduce current, pulse duration or dissolution fraction, or increase film mass.");
+  const a=cDetector(im,massRate*rec,dt,p.detectorTau),b=cDetector(io,gasRate*rec,dt,p.detectorTau);
+  im=a.state;io=b.state;icp+=a.output*dt;dems+=b.output*dt;
+  const cMolL=a.output*1e-9/p.molMass/(p.flowMl/60000),abs=p.extinction*p.pathCm*cMolL;
+  rows.push([t,u,u+p.pulseI*p.noise/100*wsNoise(i),jd,jg,Q,m,o,m*1000/(p.area*17.7),a.output,b.output,icp,dems,im,io,abs]);
+ }
+ return rows;
+}
+function cSim(id,p,exp){
+ let rows,primary,reference,summary,diagnostics={};
+ const noisy=(v,scale,i)=>v+scale*p.noise/100*wsNoise(i);
+ if(id==="corrosion"){
+  const a=cCorrosion(p),x=wsLin(p.corrE-.18,p.corrE+.18,361),scale=p.corrJ;
+  rows=x.map((E,i)=>{const j=a.an(E)+a.jc(E);return [E,a.an(E),a.jc(E),j,noisy(j,scale,i),a.ja(E)+a.jc(E)];});
+  primary=4;reference=5;diagnostics={corrosion:a};
+  summary="Mixed potential "+a.E.toFixed(4)+" V; anodic partial current "+a.j.toPrecision(4)+" µA/cm². Conditional uniform dissolution "+a.rate.toPrecision(4)+" mm/year. "+(p.passive?"Anodic cap enabled; active Stern–Geary reference only.":"Active Stern–Geary Rp = "+a.Rp.toPrecision(4)+" Ω cm².");
+ }else if(id==="seccm"){
+  rows=Array.from({length:441},(_,i)=>{const x=i%21/20,y=Math.floor(i/21)/20,a=cLocal(p,x,y);return [i,x,y,a.intrinsic,a.radius,a.I,noisy(a.I,cLocal(p,0,0).I,i),a.ref];});
+  primary=6;reference=7;summary="441 synthetic contact positions over 1 × 1 µm. Radius changes quadratically affect geometric current; compare apparent current and prescribed intrinsic activity.";
+ }else if(["atr-seiras","pm-irras","raman-sec","uvvis-nir"].includes(id)){
+  const x=cOpticalX(id,p),pm=id==="pm-irras",uv=id==="uvvis-nir",scale=uv?p.opticalC*1e-3*p.pathCm*p.extinction:p.amplitude*(p.opticalGain||1);
+  rows=x.map((v,i)=>{const a=cOptical(id,p,v,p.potential),b=cOptical(id,p,v,0);
+   if(pm){const d=a[0]-a[1];return [v,a[0],a[1],d,noisy(d,scale,i),b[0]-b[1]];}
+   const m=noisy(a,scale,i);return uv?[v,b,a,m,1-cFraction(p.potential),cFraction(p.potential)]:[v,b,a,m,m-b];});
+  primary=pm?4:3;reference=pm?5:1;summary="Equilibrium reduced fraction "+cFraction(p.potential).toFixed(4)+" at selected potential; dashed reference at E−E°′ = 0 V. All band positions and strengths are fictional.";
+ }else if(id==="xps-spectrum"){
+  const att=Math.exp(-p.xpsDepth/(p.xpsLambda*Math.cos(p.emitAngle*Math.PI/180)));
+  rows=wsLin(68,86,361).map((x,i)=>{const ref=cGaussian(x,72,p.xpsWidth),a=att*cGaussian(x,72+p.chargeShift,p.xpsWidth),b=(1-att)*cGaussian(x,77+p.chargeShift,p.xpsWidth),v=a+b;return [x,ref,a,b,v,noisy(v,1,i)];});
+  primary=5;reference=1;summary="Substrate attenuation I/I₀ = "+att.toFixed(4)+". Common energy-reference shift "+p.chargeShift.toFixed(2)+" eV is not a chemical shift.";
+ }else if(id==="xrd-pattern"){
+  const a=cXrdPeaks(p,0),b=cXrdPeaks(p,p.strainPct),int=(x,peaks)=>peaks.reduce((s,k)=>s+k.height*cGaussian(x,k.angle,k.width),0);
+  const xGrid=[...new Set([...wsLin(20,155,801),...a.concat(b).flatMap(k=>wsLin(k.angle-3*k.width,k.angle+3*k.width,41)).filter(x=>x>=20&&x<=155)])].sort((a,b)=>a-b);
+  rows=xGrid.map((x,i)=>{const v=int(x,b);return[x,int(x,a),v,noisy(v,1,i)];});
+  primary=3;reference=1;summary="First FCC reflection: "+b[0].angle.toFixed(3)+"° 2θ; FWHM "+b[0].width.toFixed(3)+"°. Positions follow Bragg law; heights are illustrative.";
+ }else if(id==="xas-edge"){
+  const edge=(x,s)=>1/(1+Math.exp(-(x-s)/p.edgeWidth))+p.whiteLine*cGaussian(x,s+6,5);
+  rows=wsLin(-25,65,451).map((x,i)=>{const a=edge(x,0),b=edge(x,p.edgeShift),fraction=p.xasMix/100,v=a*(1-fraction)+b*fraction;return [x,a,b,v,noisy(v,1+p.whiteLine,i)];});
+  primary=4;reference=1;summary="Prescribed mixture: "+p.xasMix+"% reference B; edge shift is a fictional input, not an oxidation-state estimate.";
+ }else if(id==="exafs-shell"){
+  const chi=(k,N,d,s,l)=>.5*N/(k*d*d)*Math.exp(-2*s*k*k-2*d/l)*Math.sin(2*k*d);
+  rows=wsLin(2,14,481).map((k,i)=>{const a=chi(k,6,2.5,.005,8),v=chi(k,p.shellN,p.shellR,p.shellSigma,p.shellMfp);return[k,a,v,noisy(v,1,i)];});
+  primary=3;reference=1;summary="Illustrative one-shell oscillation: distance changes phase, disorder damps high-k amplitude, and coordination scales amplitude; these effects are not unique fitting constraints.";
+ }else if(id==="operando-sync"){
+  rows=cSync(p);primary=2;reference=1;
+  const a=rows.at(-1),q=a[5],closed=F*(p.n*a[6]*1e-6/p.molMass+4*a[7]*1e-9);
+  summary="Anodic charge "+(q*1e3).toFixed(3)+" mC; metal lost "+a[6].toFixed(3)+" µg; O₂ formed "+a[7].toFixed(3)+" nmol. Faradaic model closure "+(100*closed/q).toFixed(4)+"%. Finite detector washout leaves pending inventory.";
+ }else throw Error("Unknown Phase C experiment");
+ if(rows.some(r=>r.length!==exp.columns.length||r.some(v=>!Number.isFinite(v))))throw Error("Nonfinite or inconsistent synthetic data");
+ const points=rows.map(r=>[r[0],r[primary]]),comparison=rows.map(r=>[r[0],r[reference]]);
+ return {rows,points,comparison,summary,transfer:rows.map(r=>[r[0],r[primary],r[reference]]),mode:"overlay",columns:exp.columns,axes:exp.axes,diagnostics};
+}
+function cMap(values,title,unit,w=21,h=21){
+ const lo=Math.min(...values),hi=Math.max(...values),span=hi-lo||1;
+ const cells=values.map((v,i)=>{const q=(v-lo)/span,fill="hsl("+(220-185*q).toFixed(1)+" 66% "+(32+27*q).toFixed(1)+"%)";return '<rect x="'+(28+i%w*250/w)+'" y="'+(22+Math.floor(i/w)*220/h)+'" width="'+(250/w+.2)+'" height="'+(220/h+.2)+'" fill="'+fill+'"><title>'+esc(v.toPrecision(4)+" "+unit)+'</title></rect>';}).join("");
+ return '<svg class="c-map" viewBox="0 0 310 280" role="img" aria-label="'+esc(title+"; low "+lo.toPrecision(3)+" high "+hi.toPrecision(3)+" "+unit)+'"><title>'+esc(title)+'</title><rect width="310" height="280" rx="8" fill="#f7faf8"/>'+cells+'<g font-size="10" fill="#20362b"><text x="28" y="13">'+esc(title)+'</text><text x="28" y="258">min '+lo.toPrecision(3)+'</text><text x="278" y="258" text-anchor="end">max '+hi.toPrecision(3)+'</text><text x="153" y="273" text-anchor="middle">'+esc(unit+" · independent color scale")+'</text></g></svg>';
+}
+function cDiagnostics(exp,p,r){
+ const id=exp.id,rows=r.rows,plot=(x,a,b=null,ax=exp.axes)=>wsPlot(rows.map(v=>[v[x],v[a]]),ax,b===null?null:rows.map(v=>[v[x],v[b]]));
+ let h="";
+ if(id==="corrosion"){
+  h='<h3>Evans diagram (partial current magnitudes)</h3>'+wsPlot(rows.map(v=>[Math.log10(v[1]),v[0]]),["log₁₀ |j| (µA/cm²)","Potential (V)"],rows.map(v=>[Math.log10(-v[2]),v[0]]))+'<p class="model-scope">Solid anodic; dashed cathodic. Their intersection defines the mixed potential. Zero net current does not imply zero dissolution.</p>';
+ }else if(id==="seccm"){
+  h='<h3>Spatial contrast</h3><div class="c-map-grid">'+cMap(rows.map(v=>v[6]),"Apparent current","pA")+cMap(rows.map(v=>v[3]),"Prescribed local activity","mA/cm²")+cMap(rows.map(v=>v[4]),"Wetted radius","nm")+'</div><p class="model-scope">Raster left to right; first row at top. Each panel has its own numerical color scale. The full coordinate/current/area dataset is in CSV.</p>';
+ }else if(["atr-seiras","pm-irras","raman-sec","uvvis-nir"].includes(id)){
+  const pm=id==="pm-irras",uv=id==="uvvis-nir";
+  h=pm?'<h3>Separate polarization channels</h3>'+plot(0,1,2,["Wavenumber (cm⁻¹)","Illustrative intensity"]):'<h3>Sample minus reference</h3>'+wsPlot(rows.map(v=>[v[0],v[3]-v[1]]),[exp.axes[0],uv?"Δ absorbance":"Difference (model units)"]);
+  const xs=cOpticalX(id,p).filter((_,i)=>i%8===0),es=wsLin(-.2,.2,21),val=es.flatMap(E=>xs.map(x=>{const a=cOptical(id,p,x,E);return pm?a[0]-a[1]:a;}));
+  h+='<h3>Potential-dependent ideal spectral map</h3>'+cMap(val,"E − E°′: −0.2 V (top) to +0.2 V (bottom)","model signal",xs.length,es.length)+'<p class="model-scope">Horizontal axis: '+esc(exp.axes[0])+' from '+xs[0].toFixed(0)+' to '+xs.at(-1).toFixed(0)+'. This noiseless overview is not part of the selected-potential CSV; export the map separately.</p><button type="button" id="c-map-export">Export spectral map CSV</button>';
+ }else if(id==="xps-spectrum")h='<h3>Model components</h3>'+plot(0,2,3,["Binding energy (eV)","Intensity (a.u.)"])+'<p class="model-scope">Solid substrate, dashed overlayer; equal-sensitivity toy components.</p>';
+ else if(id==="xas-edge")h='<h3>Reference spectra used for mixing</h3>'+plot(0,1,2,exp.axes);
+ else if(id==="operando-sync"){
+  h='<h3>Faradaic partial currents</h3>'+plot(0,3,4,["Time (s)","Current (mA)"])+'<p class="model-scope">Solid dissolution; dashed OER.</p><h3>EQCM · normalized frequency shift</h3>'+plot(0,8,null,["Time (s)","Δf/n (Hz)"])+'<h3>ICP-MS · recovered metal flux</h3>'+plot(0,9,null,["Time (s)","Detected metal (ng/s)"])+'<h3>DEMS · recovered O₂ flux</h3>'+plot(0,10,null,["Time (s)","Detected O₂ (nmol/s)"])+'<h3>Downstream optical absorbance proxy</h3>'+plot(0,15,null,["Time (s)","Absorbance"])+'<h3>Integrated charge and detector inventory</h3>'+plot(0,5,null,["Time (s)","Anodic charge (C)"])+'<p class="model-scope">Remaining detector inventory is exported, not silently counted as recovered product. The ideal channels share the same simulated clock; real synchronized instrumentation needs independently calibrated time response.</p>';
+ }
+ return h;
+}
+function cSpectralMapExport(id,p){
+ const keys=Object.keys(p),rows=wsLin(-.2,.2,21).flatMap(E=>cOpticalX(id,p).map(x=>{const a=cOptical(id,p,x,E);return [E,x,Array.isArray(a)?a[0]-a[1]:a];}));
+ return wsCSV(["E_relative_V",id==="uvvis-nir"?"wavelength_nm":"wavenumber_cm_1","ideal_signal",...keys.map(k=>"parameter_"+k)],rows.map(r=>[...r,...keys.map(k=>p[k])]));
+}
+const cCases=[
+ {id:"corrosion",title:"C7 · Open circuit is not zero corrosion",changes:{passive:3},question:"At the mixed potential, does zero net current establish zero metal dissolution?",choices:["Yes, because net current is zero.","No, anodic and cathodic partial currents can cancel."],answer:1,explain:"Mixed potential balances opposing partial currents; the dissolution rate is conditional on the anodic metal-oxidation fraction."},
+ {id:"seccm",title:"C7 · Separate wetting from activity",changes:{activity:0,wetting:40},question:"Can a nonuniform current map establish heterogeneous intrinsic activity?",choices:["Yes, every high-current pixel is more active.","No, variable wetted area alone produces contrast."],answer:1,explain:"Compare calibrated footprint and current density with morphology; the model here has uniform intrinsic activity."},
+ {id:"atr-seiras",title:"C7 · Orientation versus surface population",changes:{tiltDeg:75},question:"Does a smaller band necessarily imply lower coverage?",choices:["No, orientation and optical response also change intensity.","Yes, all IR intensities directly report coverage."],answer:0,explain:"Normal dipole weighting changes the signal without changing occupancy. Independent optical and surface controls are required."},
+ {id:"xps-spectrum",title:"C7 · Charging versus chemical shift",changes:{chargeShift:1.5},question:"Do common shifts in both peaks prove chemical transformation?",choices:["Yes, any peak shift proves a new chemical state.","No, common referencing or charging can shift both."],answer:1,explain:"Check energy reference and charging controls before assigning chemical states."},
+ {id:"operando-sync",title:"C7 · Detector recovery and Faradaic closure",changes:{detectorTau:12,detectorRecovery:65},question:"Does incomplete recovered O₂ necessarily mean poor OER selectivity?",choices:["No, delay and incomplete recovery reduce collected signal.","Yes, measured gas always equals generated gas."],answer:0,explain:"Compare charge, formed product, recovered inventory and remaining detector inventory; calibration and blanks are required."}
+];
+function cCaseMarkup(){return '<details class="c-training"><summary>Guided virtual experiments · C7</summary><p>Load a synthetic scenario, inspect the curves and choose an interpretation. Export or transfer the same trace to the research workspace.</p><label>Scenario<select id="c-case">'+cCases.map((v,i)=>'<option value="'+i+'">'+esc(v.title)+'</option>').join("")+'</select></label><button type="button" id="c-case-load">Load scenario</button><div id="c-case-question" aria-live="polite"></div></details>';}
+
 function wsDefaults(exp){return Object.fromEntries(exp.fields.map(k=>[k,wsFields[k][1]]));}
 function wsValidate(exp,p){for(const k of exp.fields){const [, ,lo,hi,step]=wsFields[k];if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi||(step===1&&!Number.isInteger(p[k])))throw Error("Check "+wsFields[k][0]+": allowed "+lo+" to "+hi);}}
 function wsLin(a,b,n=201){return Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));}
@@ -70,6 +275,7 @@ function wsNoise(i,channel=0){return .67*Math.sin(i*12.9898+channel*31.7)+.33*Ma
 function wsSim(id,p){
  const exp=wsExperiments.find(x=>x.id===id);if(!exp)throw Error("Unknown experiment");wsValidate(exp,p);
  if(wsIsKineticCV(id))return wsKineticCV(id,p,exp);
+ if(cIsExperiment(id))return cSim(id,p,exp);
  let rows,points,comparison,summary,transfer,mode,columns=exp.columns;
  if(id==="cv"){
   const raw=reversibleSweep(p.scan,p.area,p.conc,p.diff,p.n,298.15,250);
@@ -118,7 +324,7 @@ function wsSim(id,p){
  return {rows,points,comparison,summary,transfer,mode,columns,axes:exp.axes};
 }
 function wsCSV(headers,rows){return headers.join(",")+"\n"+rows.map(r=>r.map((x,i)=>headers.at(-1)==="valid_1"&&r.at(-1)===0&&(i===5||i===6)?"":Object.is(x,-0)?"-0":String(x)).join(",")).join("\n");}
-function wsDownload(name,body,type="text/csv"){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([body],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+function wsDownload(name,body,type="text/csv"){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([body],{type}));a.href=u;a.download=name;a.hidden=true;document.body.appendChild(a);try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}}
 function wsTable(headers,rows,limit=8){return '<div class="tablewrap"><table><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.slice(0,limit).map(r=>'<tr>'+r.map(x=>'<td>'+esc(Number(x).toPrecision(5))+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';}
 function wsPlot(points,axes,comparison=null,domains={}){
  // Conventional two-product RRDE estimates have meaningful fixed physical scales.
@@ -128,7 +334,13 @@ function wsPlot(points,axes,comparison=null,domains={}){
 function wsSample(p){const step=Math.max(1,Math.ceil(p.length/1500));return p.filter((_,i)=>i%step===0||i===p.length-1);}
 // Original Atlas cell artwork, 2026. Reserved new schematic expression; see RIGHTS.md.
 // Conceptual cross-sections, not assembly diagrams or instrument-specific optical layouts.
+function cSyncFigure(){
+ const text=(x,y,t)=>'<text x="'+x+'" y="'+y+'" font-size="12" text-anchor="middle" fill="#20362b">'+esc(t)+'</text>';
+ const rect=(x,y,w,h,t)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="#e1ece7" stroke="#79948a"/>'+text(x+w/2,y+h/2+4,t);
+ return '<svg class="ws-cell" viewBox="0 0 480 380" role="img" aria-label="Conceptual synchronized current, EQCM, liquid and gas detector channels"><title>Synchronized synthetic channels</title><rect width="480" height="380" rx="8" fill="#f7faf8"/><g font-family="system-ui,sans-serif">'+rect(125,20,230,50,"Potentiostat / common clock")+rect(132,112,216,68,"Electrochemical cell / EQCM")+rect(20,236,132,48,"Liquid detector")+rect(174,236,132,48,"Optical proxy")+rect(328,236,132,48,"Gas detector")+'<g stroke="#39775e" stroke-width="2.5" fill="none"><path d="M240 70V112M180 180V207H86V236M240 180V236M300 180V207H394V236M86 284V316H240M240 284V316M394 284V316H240"/></g>'+rect(125,316,230,42,"Aligned synthetic dataset")+text(240,198,"separate ideal response channels")+'</g></svg>';
+}
 function wsCell(id,p){
+ const newer=cExperiments.find(e=>e.id===id);if(id==="operando-sync")return cSyncFigure();if(newer&&newer.method){const methods=typeof libMethods!=="undefined"?libMethods:[];const m=methods.find(v=>v[0]===newer.method);if(m)return libMethodFigure(m[3],m[0]);}
  const rotating=["rde","rrde"].includes(id),ring=id==="rrde",optic=id==="ir";
  const label=ring?"Rotating ring–disk electrochemical cell":rotating?"Rotating disk electrochemical cell":optic?"Electrochemical cell with conceptual optical interrogation":"Three-electrode electrochemical cell";
  const we="#287b62",re="#a65c18",ce="#506a8c",rc="#8c4e86",ink="#233e37";
@@ -178,7 +390,7 @@ function wsCell(id,p){
  else s+=txt(240,364,"WE: reaction · RE: potential · CE: current path",12,ink,500);
  return s+'</g></svg>';
 }
-function wsLabMarkup(url){return '<section class="panel" id="virtual-workspace"><p class="notice">Synthetic experiments, not material-specific predictions or laboratory operating instructions. Every model has an explicit physical domain.</p><label>Experiment<select id="ws-experiment">'+wsExperiments.map(e=>'<option value="'+e.id+'">'+esc(e.title)+'</option>').join("")+'</select></label><div class="ws-layout"><div><div id="ws-cell"></div><p class="model-scope">Conceptual cell geometry, not to scale or an instrument setup guide.</p><div id="ws-lab-fields" class="data-fields"></div><div class="ws-buttons"><button id="ws-reset">Reset parameters</button><button id="ws-run">Run experiment</button></div><p id="ws-scope" class="model-scope"></p></div><div class="ws-results" aria-live="polite"><div id="ws-lab-output"></div><div class="ws-buttons"><button id="ws-lab-export" disabled>Export full synthetic CSV</button><button id="ws-send" disabled>Analyze this trace</button></div><p id="ws-links"></p></div></div></section><h2>Reading and validation</h2><p>Start from the linked article and its assumptions, compare ideal and perturbed traces, export the parameters with the synthetic dataset, then select an appropriate analysis interval.</p>'+wsReferenceMarkup();}
+function wsLabMarkup(url){return '<section class="panel" id="virtual-workspace"><p class="notice">Synthetic experiments, not material-specific predictions or laboratory operating instructions. Every model has an explicit physical domain.</p><label>Experiment<select id="ws-experiment">'+wsExperiments.map(e=>'<option value="'+e.id+'">'+esc(e.title)+'</option>').join("")+'</select></label>'+cCaseMarkup()+'<div class="ws-layout"><div><div id="ws-cell"></div><p class="model-scope">Conceptual cell geometry, not to scale or an instrument setup guide.</p><div id="ws-lab-fields" class="data-fields"></div><div class="ws-buttons"><button id="ws-reset">Reset parameters</button><button id="ws-run">Run experiment</button></div><p id="ws-scope" class="model-scope"></p></div><div class="ws-results" aria-live="polite"><div id="ws-lab-output"></div><div class="ws-buttons"><button id="ws-lab-export" disabled>Export full synthetic CSV</button><button id="ws-send" disabled>Analyze this trace</button></div><p id="ws-links"></p></div></div></section><h2>Reading and validation</h2><p>Start from the linked article and its assumptions, compare ideal and perturbed traces, export the parameters with the synthetic dataset, then select an appropriate analysis interval.</p>'+wsReferenceMarkup();}
 // Advanced analysis supports fixed numeric columns and original acquisition order.
 // A malformed or out-of-domain row is never silently coerced to zero.
 const wsModes={
@@ -310,12 +522,15 @@ function wsMountLab(url){
    last=wsSim(exp.id,params);el("cell").innerHTML=wsCell(exp.id,params);
    el("lab-output").innerHTML='<h2>Synthetic response</h2><p><strong>'+esc(last.summary)+'</strong></p><p class="model-scope">Solid green: '+(exp.id==="rrde"?"disk current; dashed orange: ring current (same mA scale).":wsIsKineticCV(exp.id)?"finite-rate synthetic measured current; dashed orange: reversible Faradaic reference, without charging/noise.":"perturbed response; dashed orange: ideal/reference response.")+'</p>'+wsPlot(last.points,last.axes,last.comparison)+wsLabDiagnostics(exp,params,last);
    el("lab-export").disabled=false;el("send").disabled=false;
+   const map=document.getElementById("c-map-export");if(map)map.onclick=()=>wsDownload("atlas-synthetic-"+exp.id+"-spectral-map.csv",cSpectralMapExport(exp.id,params));
   }catch(e){invalidate();el("lab-output").textContent=e.message;}
  }
  function setup(){exp=wsExperiments.find(e=>e.id===select.value);el("lab-fields").innerHTML=exp.fields.map(k=>{const [label,v,lo,hi,step]=wsFields[k];return '<label>'+esc(label)+'<input type="number" name="'+k+'" min="'+lo+'" max="'+hi+'" step="'+(step||"any")+'" value="'+v+'"></label>';}).join("");
-  el("scope").textContent=exp.scope;el("links").innerHTML='<a href="'+url("learn/"+exp.lesson)+'">Related lesson</a> · <a href="'+url("explore/"+exp.model)+'">Underlying model</a>';
+  el("scope").textContent=exp.scope;el("links").innerHTML='<a href="'+url("learn/"+exp.lesson)+'">Related lesson</a>'+(exp.model?' · <a href="'+url("explore/"+exp.model)+'">'+(cIsExperiment(exp.id)?"Related quantitative model":"Underlying model")+'</a>':"")+(exp.method?' · <a href="'+url("characterization/"+exp.method)+'">Method overview</a>':"")+(exp.refs?'<p>'+exp.refs.map(([label,href])=>'<a href="'+href+'">'+esc(label)+'</a>').join(' · ')+'</p>':'');
   el("lab-fields").querySelectorAll("input").forEach(i=>i.oninput=invalidate);run();}
- select.onchange=setup;el("reset").onclick=setup;el("run").onclick=run;setup();
+ select.onchange=()=>{setup();const q=document.getElementById("c-case-question");if(q)q.textContent="";};el("reset").onclick=setup;el("run").onclick=run;setup();
+ const cases=document.getElementById("c-case"),question=document.getElementById("c-case-question");
+ document.getElementById("c-case-load").onclick=()=>{const v=cCases[Number(cases.value)];select.value=v.id;setup();for(const [k,value] of Object.entries(v.changes))el("lab-fields").querySelector('[name="'+k+'"]').value=value;run();question.innerHTML='<p><strong>'+esc(v.question)+'</strong></p>'+v.choices.map((choice,i)=>'<button type="button" data-choice="'+i+'">'+esc(choice)+'</button>').join("")+'<p class="model-scope" id="c-case-feedback"></p>';question.querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{document.getElementById("c-case-feedback").textContent=(Number(b.dataset.choice)===v.answer?"Correct. ":"Not quite. ")+v.explain;});};
  el("lab-export").onclick=()=>{if(!last)return;const keys=Object.keys(params);wsDownload("atlas-synthetic-"+exp.id+".csv",wsCSV([...last.columns,...keys.map(k=>"parameter_"+k)],last.rows.map(r=>[...r,...keys.map(k=>params[k])])));};
  el("send").onclick=()=>{if(!last)return;
   // Navigate directly for the offline edition; hosted pages use session storage for
@@ -569,6 +784,7 @@ const legacyReactionSectionV05=reactionSection;
 reactionSection=function(id,url){const html=legacyReactionSectionV05(id);return html.replace('<h2 id="mechanism">Reaction mechanism and pathways</h2>','<h2 id="mechanism">Reaction mechanism and pathways</h2>'+wsMechanismMarkup(id,url));};
 
 function wsLabDiagnostics(exp,p,result){
+ if(cIsExperiment(exp.id))return cDiagnostics(exp,p,result);
  let html="";
  if(wsIsKineticCV(exp.id)){
   const surface=exp.id==="cv-surface-kinetic",t=r=>surface?r[8]:r[0],frac=surface?"Immobilized Red fraction":"Surface Red concentration / total";

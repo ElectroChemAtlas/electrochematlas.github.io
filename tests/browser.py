@@ -18,12 +18,17 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         Thread(target=server.serve_forever,daemon=True).start()
         servers.append(server)
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None,args=['--no-sandbox'])
-    p=browser.new_page(service_workers='block')
     errors=[]; externals=[]
-    p.on('pageerror',lambda err:errors.append(str(err)))
-    p.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
-    p.on('request',lambda req:externals.append(req.url) if req.url.startswith('http') and '127.0.0.1' not in req.url else None)
+    def new_test_page():
+        page=browser.new_page(service_workers='block',accept_downloads=True)
+        page.on('pageerror',lambda err:errors.append(str(err)))
+        page.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
+        page.on('request',lambda req:externals.append(req.url) if req.url.startswith('http') and '127.0.0.1' not in req.url else None)
+        return page
+    p=None
     for i,server in enumerate(servers):
+        if p is not None:p.context.close()
+        p=new_test_page()
         base=f'http://127.0.0.1:{server.server_port}/'+('electrochem-atlas/' if i else '')
         for file in sorted((here/'dist').rglob('index.html')):
             route=file.parent.relative_to(here/'dist').as_posix()
@@ -247,6 +252,47 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             p.locator('#ws-analyze').click()
             assert 'Cathodic charge' in p.locator('#ws-analysis-output').inner_text()
             p.goto(base+'virtual-lab/')
+        for experiment in ['corrosion','seccm','atr-seiras','pm-irras','raman-sec','uvvis-nir','xps-spectrum','xrd-pattern','xas-edge','exafs-shell','operando-sync']:
+            # Isolate each real browser download from previous documents/download quotas.
+            # The guided case below separately verifies in-page experiment switching.
+            p.context.close()
+            p=new_test_page()
+            p.set_viewport_size({'width':1440,'height':900})
+            p.goto(base+'virtual-lab/')
+            print(f'Phase C browser: scope={i}, experiment={experiment}',flush=True)
+            p.locator('#ws-experiment').select_option(experiment)
+            assert p.locator('#ws-lab-output .plot').first.is_visible(),experiment
+            assert p.locator('#ws-lab-output table').count()==0
+            assert p.locator('#ws-cell svg').count()==1
+            assert p.locator('#ws-lab-export').is_enabled() and p.locator('#ws-send').is_enabled()
+            p.locator('#ws-lab-export').evaluate("el=>el.scrollIntoView({block:'center',inline:'nearest'})")
+            with p.expect_download() as save:p.locator('#ws-lab-export').click()
+            assert save.value.suggested_filename=='atlas-synthetic-'+experiment+'.csv'
+            assert len(Path(save.value.path()).read_text().splitlines())>80
+            if experiment=='seccm':assert p.locator('.c-map-grid .c-map').count()==3
+            if experiment in ['atr-seiras','pm-irras','raman-sec','uvvis-nir']:
+                assert p.locator('.c-map').count()==1
+                p.locator('#c-map-export').evaluate("el=>el.scrollIntoView({block:'center',inline:'nearest'})")
+                with p.expect_download() as save:p.locator('#c-map-export').click()
+                assert save.value.suggested_filename=='atlas-synthetic-'+experiment+'-spectral-map.csv'
+                assert len(Path(save.value.path()).read_text().splitlines())>7000
+            if experiment=='operando-sync':assert '100.0000%' in p.locator('#ws-lab-output').inner_text()
+            if i==0 and experiment in ['corrosion','seccm','atr-seiras','xrd-pattern','operando-sync']:
+                for width in [360,1440]:
+                    p.set_viewport_size({'width':width,'height':900})
+                    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(experiment,width)
+                    p.locator('html').evaluate("el=>el.dataset.theme='light'")
+                    p.locator('#virtual-workspace').screenshot(path=f'screenshots/phase-c-{experiment}-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+        p.locator('.c-training summary').click()
+        p.locator('#c-case').select_option('1');p.locator('#c-case-load').click()
+        assert p.locator('#ws-experiment').input_value()=='seccm' and p.locator('[name=activity]').input_value()=='0'
+        p.locator('[data-choice="1"]').click();assert 'Correct.' in p.locator('#c-case-feedback').inner_text()
+        p.locator('#ws-send').click();expect(p.locator('h1')).to_have_text('Advanced experimental data analysis')
+        assert p.locator('#ws-mode').input_value()=='overlay'
+        assert 'Synthetic trace transferred' in p.locator('#ws-origin').inner_text()
+        p.locator('#ws-analyze').click()
+        assert p.locator('#ws-analysis-output .plot').first.is_visible()
+        p.goto(base+'virtual-lab/')
         p.locator('#ws-experiment').select_option('rrde')
         nplot=p.locator('#rrde-apparent-n .plot')
         assert nplot.locator('.plot-y-tick').all_text_contents()==['2','2.5','3','3.5','4']

@@ -8,7 +8,7 @@ An independent scientific education project maintained by [Dr. Pouya Hosseini](h
 
 ## Version 0.8.0 — B1/B3 release candidate
 
-79 teaching articles across 14 chapter headings, 80 quantitative tools, 20 general reaction modules (aqueous electrocatalysis, selected nonaqueous and mediator systems, and metal deposition), 15 learning paths, 50 teaching protocols and expanded diagnostics/glossary. Earlier route IDs are preserved. The fictional Pd exercise remains optional. Mechanisms and models are educational drafts, not independently reviewed. The catalog also includes 13 material profiles, 15 characterization profiles, 17 virtual experiments across the two laboratory workspaces, and eight advanced analysis modes. See [the audit](AUDIT.md) and [release notes](RELEASE_NOTES.md) for release scope and validation status.
+79 teaching articles across 14 chapter headings, 80 quantitative tools, 20 general reaction modules (aqueous electrocatalysis, selected nonaqueous and mediator systems, and metal deposition), 15 learning paths, 50 teaching protocols and expanded diagnostics/glossary. Earlier route IDs are preserved. The fictional Pd exercise remains optional. Mechanisms and models are educational drafts, not independently reviewed. The catalog also includes 13 material profiles, 15 characterization profiles, 28 virtual experiments across the two laboratory workspaces, and eight advanced analysis modes. See [the audit](AUDIT.md) and [release notes](RELEASE_NOTES.md) for release scope and validation status.
 
 ## Run locally
 
@@ -83,3 +83,6 @@ Ten reaction families, 19 selectable formal pathways and 31 supported pathway/me
 
 ### Phase C1/C2 development candidate
 Two finite-rate voltammetry experiments in the integrated virtual laboratory: planar equal-diffusivity semi-infinite transport with implicit Butler–Volmer flux (C1), and noninteracting immobilized redox with finite first-order surface rate constant (C2). Compare against reversible references; inspect interfacial fraction, signed charge, peak separation where resolved, export complete time series/parameters and transfer synthetic traces to local CV analysis. Candidate not deployed. No validated material-specific predictions or independent scientific review.
+
+### Phase C3–C7 integrated laboratory candidate
+Eleven new experiments, 19 in the integrated lab and 28 across both lab workspaces. Includes mixed-potential corrosion, SECCM wetting/activity maps, ATR-SEIRAS, PM-IRRAS, Raman, UV–Vis/NIR, XPS, FCC XRD, XAS edge mixing, illustrative EXAFS and synchronized current/EQCM/DEMS/ICP-MS/downstream optical response. Five guided scenarios link synthetic predictions and diagnostic reasoning to CSV and research overlay analysis. Models are bounded educational idealizations, not measured spectra or material-specific predictions. No raw numerical previews; full CSV and separate potential-dependent spectral-map CSV exports remain available. Exact-head tests and visual inspection required before release; independent scientific review remains pending.
