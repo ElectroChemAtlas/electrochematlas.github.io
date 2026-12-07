@@ -803,7 +803,8 @@ function mpValidatePath(id,p,medium){
 for(const [id,d] of Object.entries(wsMechanisms))for(const p of d.paths)for(const m of mpMedia(p))mpTrace(id,p.id,m);
 function mpMolecule(k,x,y,ads=false){
  const g=mpSpecies[k][4],b=mpSpecies[k][5];
- const extent=g.length?Math.max(...g.map(a=>Math.abs(a[1]))):0,scale=ads?1:Math.min(1,24/(extent+10));
+ const extent=axis=>Math.max(1,...g.map(a=>Math.abs(a[axis])+(a[0]==="H"?7:10)+1));
+ const scale=ads?1:Math.min(1,24/extent(1),17/extent(2));
  if(k==="e⁻")return '<text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" fill="#263e6c" font-weight="bold">e⁻</text>';
  let svg=ads&&g.length?'<path d="M'+x+' '+(y+26)+'L'+x+' '+y+'" stroke="#456273" stroke-width="2.5"/>':"";
  for(const [i,j] of b)svg+='<path d="M'+(x+g[i][1])+' '+(y+g[i][2])+'L'+(x+g[j][1])+' '+(y+g[j][2])+'" stroke="#456273" stroke-width="3"/>';
@@ -811,14 +812,17 @@ function mpMolecule(k,x,y,ads=false){
  return scale===1?svg:'<g transform="translate('+x+' '+y+') scale('+scale+') translate('+(-x)+' '+(-y)+')">'+svg+'</g>';
 }
 function mpSVG(row,medium,stacked=false){
+ const bulkEntries=inventory=>Object.entries(inventory).filter(([k])=>!mpSpecies[k][3]);
+ const rows=inventory=>Math.max(1,Math.ceil(bulkEntries(inventory).length/3));
+ const panelHeight=207+64*(Math.max(rows(row.left),rows(row.right))-1);
  const side=(state,inventory,x,y,heading)=>{
-  let s='<g transform="translate('+x+' '+y+')"><rect x="2" y="3" width="216" height="207" rx="8" fill="#f8faf8" stroke="#9caaa3"/><text x="110" y="21" font-size="13" font-weight="bold" text-anchor="middle">'+heading+'</text>';
+  let s='<g transform="translate('+x+' '+y+')"><rect x="2" y="3" width="216" height="'+panelHeight+'" rx="8" fill="#f8faf8" stroke="#9caaa3"/><text x="110" y="21" font-size="13" font-weight="bold" text-anchor="middle">'+heading+'</text>';
   const list=Object.entries(state).flatMap(([k,n])=>Array(n).fill(k));if(!list.length)s+='<text x="110" y="76" font-size="12" text-anchor="middle">No surface state assumed</text>';
   list.forEach((k,i)=>{const X=list.length===1?110:65+90*i;s+='<rect x="'+(X-22)+'" y="94" width="44" height="25" rx="5" fill="#a0adbf" stroke="#456273"/><text x="'+X+'" y="111" text-anchor="middle" font-size="11">'+(k==="*"?"free *":"site")+'</text>'+mpMolecule(k,X,68,true);});
-  s+='<path d="M17 130H203" stroke="#9caaa3"/><text x="110" y="143" text-anchor="middle" font-size="10">Electrolyte / gas / electrons</text>';
-  const bulk=Object.entries(inventory).filter(([k])=>!mpSpecies[k][3]);bulk.forEach(([k,n],i)=>{const X=110+(i-(bulk.length-1)/2)*65;s+=mpMolecule(k,X,170)+'<text x="'+X+'" y="200" text-anchor="middle" font-size="11">'+(n===1?"":n+" × ")+esc(k)+'</text>';});return s+'</g>';
+  s+='<path d="M17 130H203" stroke="#9caaa3"/><text class="mp-bulk-heading" x="110" y="143" text-anchor="middle" font-size="10">Electrolyte / gas / electrons</text>';
+  const bulk=bulkEntries(inventory);bulk.forEach(([k,n],i)=>{const r=Math.floor(i/3),count=Math.min(3,bulk.length-3*r),X=110+(i%3-(count-1)/2)*65,Y=170+64*r;s+='<g class="mp-bulk-species"><g class="mp-bulk-molecule">'+mpMolecule(k,X,Y)+'</g><text class="mp-bulk-label" x="'+X+'" y="'+(Y+30)+'" text-anchor="middle" font-size="11">'+(n===1?"":n+" × ")+esc(k)+'</text></g>';});return s+'</g>';
  };
- return '<svg xmlns="http://www.w3.org/2000/svg" class="'+(stacked?"mp-diagram mp-diagram-stacked":"mp-diagram")+'" viewBox="'+(stacked?"0 0 220 450":"0 0 464 215")+'" role="img" aria-label="'+esc(row.eq)+'; schematic before and after states, '+medium+'"><title>'+esc(row.eq)+'</title><g font-family="system-ui,sans-serif" fill="#20362b">'+side(row.before,row.left,0,0,"Before")+side(row.after,row.right,stacked?0:244,stacked?238:0,"After")+(stacked?'<text x="110" y="231" font-size="23" text-anchor="middle" fill="#456273">↓</text>':'<text x="232" y="110" font-size="23" text-anchor="middle" fill="#456273">→</text>')+'</g></svg>';
+ return '<svg xmlns="http://www.w3.org/2000/svg" class="'+(stacked?"mp-diagram mp-diagram-stacked":"mp-diagram")+'" viewBox="'+(stacked?"0 0 220 "+(2*panelHeight+36):"0 0 464 "+(panelHeight+8))+'" role="img" aria-label="'+esc(row.eq)+'; schematic before and after states, '+medium+'"><title>'+esc(row.eq)+'</title><g font-family="system-ui,sans-serif" fill="#20362b">'+side(row.before,row.left,0,0,"Before")+side(row.after,row.right,stacked?0:244,stacked?panelHeight+31:0,"After")+(stacked?'<text x="110" y="'+(panelHeight+24)+'" font-size="23" text-anchor="middle" fill="#456273">↓</text>':'<text x="232" y="'+(panelHeight/2+6)+'" font-size="23" text-anchor="middle" fill="#456273">→</text>')+'</g></svg>';
 }
 function mpInventory(s){return Object.entries(s).map(([k,n])=>(n===1?"":n+" × ")+k).join(", ")||"not specified";}
 function mpRender(id,path,m,i){
