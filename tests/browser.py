@@ -370,6 +370,24 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('#mp-reaction').select_option('co2rr');p.locator('#mp-path').select_option('formic-acid')
         p.locator('#mp-next').click()
         if i==0:p.locator('#mp-output').screenshot(path='screenshots/mechanism-formic-acid.png',style='header {visibility:hidden!important}',animations='disabled')
+        assert p.locator('#mp-reaction option').count()==20
+        for reaction,path,medium,steps in [('chloride-oxidation','hydrolysis','acid',1),('formic-oxidation','indirect-co','acid',3),('co-reduction','ethanol','acid',1),('ammonia-oxidation','nitrate','alkaline',1),('urea-oxidation','carbonate','alkaline',1),('sulfite-oxidation','oxygen','aqueous',1),('quinone-redox','two-electron','aprotic',2),('aprotic-oxygen','disproportionation','aprotic',5),('copper-deposition','cu1-sequence','aqueous',2),('iodide-redox','association-sequence','aqueous',2)]:
+            p.locator('#mp-reaction').select_option(reaction);p.locator('#mp-path').select_option(path)
+            assert p.locator('#mp-medium').input_value()==medium
+            for _ in range(steps-1):p.locator('#mp-next').click()
+            assert p.locator('#mp-next').is_disabled()
+            assert ('Cycle complete' if reaction=='formic-oxidation' else 'Net product sequence complete') in p.locator('#mp-output').inner_text()
+            if i==0 and reaction in ['quinone-redox','aprotic-oxygen','formic-oxidation']:
+                for width in [360,1440]:
+                    p.set_viewport_size({'width':width,'height':900})
+                    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                    p.locator('.mechanism-player').screenshot(path=f'screenshots/b3-{reaction}-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+        p.locator('#mp-reaction').select_option('quinone-redox');p.locator('#mp-path').select_option('two-electron')
+        p.locator('#mp-energetics').evaluate('el=>el.open=true')
+        assert 'Supply every' in p.locator('#mp-energy-result').inner_text()
+        p.locator('[data-mp-energy=dU]').fill('0.5');p.locator('[data-mp-energy=step0]').fill('-0.3');p.locator('[data-mp-energy=step1]').fill('0.7')
+        assert '1.400' in p.locator('#mp-energy-result').inner_text()
+        p.locator('#mp-reaction').select_option('orr-chemistry')
         p.emulate_media(reduced_motion='reduce');p.reload()
         assert p.locator('#mp-play').is_disabled()
         p.emulate_media(reduced_motion='no-preference')

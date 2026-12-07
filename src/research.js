@@ -847,11 +847,32 @@ function mpEnergy(id,path,m,p){
 function mpEnergySVG(r){
  const min=Math.min(...r.g),max=Math.max(...r.g),pad=Math.max(.15,(max-min)*.1),lo=min-pad,hi=max+pad;
  const y=v=>172-(v-lo)/(hi-lo)*134,x=i=>54+i*284/(r.g.length-1);
- return '<svg class="mp-energy-svg" viewBox="0 0 392 212" role="img" aria-label="Relative CHE state free energies in eV; no activation barriers"><title>Relative free energy, eV per written reaction</title><rect width="392" height="212" fill="#f8faf8" rx="8"/><g fill="#20362b" font-size="10" font-family="system-ui,sans-serif"><text x="12" y="16">G (eV)</text><path d="M38 27V180H365" fill="none" stroke="#667b70"/>'+[lo,(lo+hi)/2,hi].map(v=>'<text x="35" y="'+(y(v)+3)+'" text-anchor="end">'+v.toFixed(2)+'</text>').join("")+r.g.slice(1).map((v,i)=>'<path d="M'+(x(i)+15)+' '+y(r.g[i])+'L'+(x(i+1)-15)+' '+y(v)+'" stroke="#7b9188" stroke-dasharray="3 4" fill="none"/>').join("")+r.g.map((v,i)=>'<path d="M'+(x(i)-15)+' '+y(v)+'H'+(x(i)+15)+'" stroke="#225d45" stroke-width="3"/><text x="'+x(i)+'" y="'+(y(v)-6)+'" text-anchor="middle">'+v.toFixed(2)+'</text><text x="'+x(i)+'" y="197" text-anchor="middle">'+(i+1)+'</text>').join("")+'</g></svg>';
+ return '<svg class="mp-energy-svg" viewBox="0 0 392 212" role="img" aria-label="Relative state free energies in eV; no activation barriers"><title>Relative free energy, eV per written reaction</title><rect width="392" height="212" fill="#f8faf8" rx="8"/><g fill="#20362b" font-size="10" font-family="system-ui,sans-serif"><text x="12" y="16">G (eV)</text><path d="M38 27V180H365" fill="none" stroke="#667b70"/>'+[lo,(lo+hi)/2,hi].map(v=>'<text x="35" y="'+(y(v)+3)+'" text-anchor="end">'+v.toFixed(2)+'</text>').join("")+r.g.slice(1).map((v,i)=>'<path d="M'+(x(i)+15)+' '+y(r.g[i])+'L'+(x(i+1)-15)+' '+y(v)+'" stroke="#7b9188" stroke-dasharray="3 4" fill="none"/>').join("")+r.g.map((v,i)=>'<path d="M'+(x(i)-15)+' '+y(v)+'H'+(x(i)+15)+'" stroke="#225d45" stroke-width="3"/><text x="'+x(i)+'" y="'+(y(v)-6)+'" text-anchor="middle">'+v.toFixed(2)+'</text><text x="'+x(i)+'" y="197" text-anchor="middle">'+(i+1)+'</text>').join("")+'</g></svg>';
 }
+// Optional thermodynamic bookkeeping for user-provided step energies, not inferred DFT data.
+function mpUserEnergy(id,path,m,p){
+ const t=mpTrace(id,path,m),g=[0],delta=[],labels=["Start"];
+ if(!Number.isFinite(p.dU)||Math.abs(p.dU)>3)throw Error("Potential offset must be finite and within ±3 V");
+ for(const [i,r] of t.rows.entries()){
+  const value=p["step"+i];if(!Number.isFinite(value)||Math.abs(value)>50)throw Error("Supply every step energy at the same reference potential (±50 eV).");
+  const e=(r.right["e⁻"]||0)-(r.left["e⁻"]||0),v=value-e*p.dU;
+  delta.push(v);g.push(g.at(-1)+v);labels.push("Step "+(i+1));
+ }
+ return {g,delta,labels,user:true};
+}
+function mpUserEnergyFields(id,path,m){
+ const t=mpTrace(id,path,m);
+ return '<p class="model-scope">No matched free-energy profile for this pathway and representation. An automatically calculated energy diagram is deliberately withheld. You may instead supply independently justified step reaction free energies at one common reference potential, composition and temperature. For potential offset ΔU, ΔG(ΔU)=ΔG(0)−νe ΔU in eV per written event, with νe positive for electrons released. This assumes fixed other chemical potentials and no explicit field, coverage or double-layer response. It is not a DFT or kinetic model.</p><div class="mp-energy-fields"><label>Potential offset ΔU (V)<input type="number" step="0.05" min="-3" max="3" value="0" data-mp-energy="dU"></label>'+t.rows.map((r,i)=>'<label>Step '+(i+1)+' · '+esc(r.name)+' (eV)<input type="number" step="0.01" min="-50" max="50" placeholder="Enter source value" data-mp-energy="step'+i+'"></label>').join("")+'</div><div id="mp-energy-result" aria-live="polite"></div><p class="model-scope">No default energies or common equilibrium potential are assumed. For a purely chemical step νe=0. Do not mix energies referenced to different reaction inventories, pH or potential scales.</p>';
+}
+const mpIconSpecies={"no3rr":"NO₃⁻","nrr":"N₂","alcohol-oxidation":"C₂H₅OH","chloride-oxidation":"Cl₂","co-oxidation":"CO","formic-oxidation":"HCOOH","co-reduction":"CO","ammonia-oxidation":"NH₃","urea-oxidation":"CH₄N₂O","sulfite-oxidation":"SO₃²⁻","quinone-redox":"C₆H₄O₂","aprotic-oxygen":"Li₂O₂","copper-deposition":"Cu","iodide-redox":"I₃⁻"};
+function mpCardIcon(id){
+ const k=mpIconSpecies[id];if(!k)return atlasIcon("Reactions");
+ return '<svg class="mp-card-icon" viewBox="0 0 80 46" role="img" aria-label="'+esc(k)+'"><title>'+esc(k)+'</title>'+mpMolecule(k,40,23)+'</svg>';
+}
+
 function mpEnergyFields(id,path,m,url){
  const s=mpEnergySpec[id+"/"+path];
- if(!s||m!=="acid")return '<p class="model-scope">No matched free-energy profile for this pathway and representation. An energy diagram is deliberately withheld.</p>';
+ if(!s||m!=="acid")return mpUserEnergyFields(id,path,m);
  const input=(k,l,v,lo,hi)=>'<label>'+esc(l)+'<input type="number" step="0.05" min="'+lo+'" max="'+hi+'" value="'+v+'" data-mp-energy="'+k+'"></label>';
  return '<p>Illustrative user-adjustable energies, 298.15 K, unit standard activities and H₂ fugacity, potential vs RHE. Free energies are relative to the start in eV per written reaction event. '+esc(s.note)+' No activation barriers, kinetics, measured onset or material-specific prediction.</p><div class="mp-energy-fields">'+input("U","Potential U (V vs RHE)",s.U,-1,3)+s.fields.map(f=>input(...f)).join("")+'</div><div id="mp-energy-result" aria-live="polite"></div><p><a href="'+url("explore/"+s.model)+'">Open original CHE model</a> · <a href="'+s.ref+'">CHE scientific basis</a></p>';
 }
@@ -881,7 +902,7 @@ function wsMountMechanism(url){
   if(choices.length)el("compare-path").onchange=compare;compare();
   const ec=el("energy-controls");ec.innerHTML=mpEnergyFields(id,path(),medium(),url);
   const fields=[...ec.querySelectorAll("[data-mp-energy]")],res=el("energy-result");
-  if(res){const update=()=>{try{res.innerHTML=mpEnergyOutput(mpEnergy(id,path(),medium(),Object.fromEntries(fields.map(e=>[e.dataset.mpEnergy,e.value.trim()===""?NaN:Number(e.value)]))));}catch(e){res.textContent=e.message;}};for(const e of fields)e.oninput=update;update();}
+  if(res){const update=()=>{try{const input=Object.fromEntries(fields.map(e=>[e.dataset.mpEnergy,e.value.trim()===""?NaN:Number(e.value)]));res.innerHTML=mpEnergyOutput(Object.hasOwn(input,"dU")?mpUserEnergy(id,path(),medium(),input):mpEnergy(id,path(),medium(),input));}catch(e){res.textContent=e.message;}};for(const e of fields)e.oninput=update;update();}
  };
  const reset=()=>{stop();i=0;draw();aux();};const setMedia=()=>{const old=medium(),p=wsMechanisms[id].paths.find(x=>x.id===path());el("medium").innerHTML=mpOptionMedia(p);if(mpMedia(p).includes(old))el("medium").value=old;};el("path").onchange=()=>{setMedia();reset();};el("medium").onchange=reset;el("reset").onclick=reset;
  if(el("reaction"))el("reaction").onchange=()=>{id=el("reaction").value;root.dataset.reaction=id;el("path").innerHTML=wsMechanisms[id].paths.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join("");el("context").innerHTML=mpContext(id,url);setMedia();reset();};
