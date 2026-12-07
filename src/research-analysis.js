@@ -28,7 +28,22 @@ function linear(x,y,{origin=false}={}){
  const slope=dx.reduce((s,v,i)=>s+v*dy[i],0)/sxx,intercept=origin?0:my-slope*mx,pred=x.map(v=>origin?slope*v:my+slope*(v-mx)),residual=y.map((v,i)=>v-pred[i]),sse=residual.reduce((s,v)=>s+v*v,0),ym=mean(y),sst=y.reduce((s,v)=>s+(v-ym)**2,0),variance=sse/(n-k);
  const slopeSE=Math.sqrt(variance/sxx),interceptSE=origin?null:Math.sqrt(variance*(1/n+mx*mx/sxx)),cov=origin?null:-mx*variance/sxx,t=t95(n-k);
  [slope,intercept,sse,variance,slopeSE].forEach(v=>finite(v,'Regression result'));
- return {n,df:n-k,slope,intercept,slopeSE,interceptSE,covariance:cov,slopeCI95:[slope-t*slopeSE,slope+t*slopeSE],interceptCI95:origin?null:[intercept-t*interceptSE,intercept+t*interceptSE],r2:sst>0?1-sse/sst:null,rmse:Math.sqrt(sse/n),prediction:pred,residual,origin};
+ return {n,df:n-k,slope,intercept,slopeSE,interceptSE,covariance:cov,slopeCI95:[slope-t*slopeSE,slope+t*slopeSE],interceptCI95:origin?null:[intercept-t*interceptSE,intercept+t*interceptSE],r2:sst>0?1-sse/sst:null,rmse:Math.sqrt(sse/n),prediction:pred,residual,origin,centerX:mx,centerY:my,centerVariance:origin?0:variance/n,slopeVariance:variance/sxx,residualVariance:variance,intervalMultiplier:t,weightMode:'OLS'};
+}
+function weightedLinear(x,y,sigma,{origin=false}={}){
+ check(x);check(y);check(sigma);const n=x.length,k=origin?1:2;if(n!==y.length||n!==sigma.length||n<=k||sigma.some(v=>v<=0))fail('Weighted regression requires matched finite pairs and strictly positive standard uncertainties.');
+ const scale=Math.min(...sigma),w=sigma.map(s=>(scale/s)**2),W=w.reduce((s,v)=>s+v,0);if(w.some(v=>v<1e-24))fail('Uncertainty range is too large for this implementation.');
+ const mx=origin?0:x.reduce((s,v,i)=>s+w[i]*v,0)/W,my=origin?0:y.reduce((s,v,i)=>s+w[i]*v,0)/W,dx=x.map(v=>v-mx),dy=y.map(v=>v-my),sxx=dx.reduce((s,v,i)=>s+w[i]*v*v,0);
+ if(!(sxx>0&&Number.isFinite(sxx))||(!origin&&Math.sqrt(sxx/W)<=32*Number.EPSILON*Math.max(...x.map(Math.abs))))fail('Predictor has insufficient weighted numerical variation.');
+ const slope=dx.reduce((s,v,i)=>s+w[i]*v*dy[i],0)/sxx,intercept=origin?0:my-slope*mx,prediction=x.map(v=>my+slope*(v-mx)),residual=y.map((v,i)=>v-prediction[i]),chi2=residual.reduce((s,v,i)=>s+(v/sigma[i])**2,0),rmse=Math.sqrt(residual.reduce((s,v)=>s+v*v,0)/n);
+ const varianceScale=scale*scale;if(!(varianceScale>0&&Number.isFinite(varianceScale)))fail('Standard uncertainty scale is outside supported numerical range.');
+ const slopeVariance=varianceScale/sxx,centerVariance=origin?0:varianceScale/W,slopeSE=Math.sqrt(slopeVariance),interceptSE=origin?null:Math.sqrt(centerVariance+mx*mx*slopeVariance),covariance=origin?null:-mx*slopeVariance,z=1.959963984540054;
+ const ym=y.reduce((s,v,i)=>s+w[i]*v,0)/W,sst=y.reduce((s,v,i)=>s+w[i]*(v-ym)**2,0),sse=residual.reduce((s,v,i)=>s+w[i]*v*v,0);
+ [slope,intercept,chi2,rmse,slopeVariance,centerVariance,slopeSE,...(origin?[]:[interceptSE,covariance])].forEach(v=>finite(v,'Weighted regression result'));
+ return {n,df:n-k,slope,intercept,slopeSE,interceptSE,covariance,slopeCI95:[finite(slope-z*slopeSE),finite(slope+z*slopeSE)],interceptCI95:origin?null:[finite(intercept-z*interceptSE),finite(intercept+z*interceptSE)],r2:sst>0?1-sse/sst:null,rmse,prediction,residual,origin,centerX:mx,centerY:my,centerVariance,slopeVariance,residualVariance:null,intervalMultiplier:z,weightMode:'known absolute sigma',chi2,reducedChi2:chi2/(n-k)};
+}
+function linearIntervals(f,x){
+ check(x);return x.map(v=>{const y=f.centerY+f.slope*(v-f.centerX),variance=f.centerVariance+(v-f.centerX)**2*f.slopeVariance,half=f.intervalMultiplier*Math.sqrt(variance),predHalf=f.residualVariance===null?null:f.intervalMultiplier*Math.sqrt(variance+f.residualVariance);return {x:v,mean:finite(y),confidence:[finite(y-half),finite(y+half)],prediction:predHalf===null?null:[finite(y-predHalf),finite(y+predHalf)]};});
 }
 function ratio(a,b,sa,sb,cov=0,floor=0){
  [a,b,sa,sb,cov,floor].forEach(v=>finite(v));if(sa<0||sb<0||floor<0||Math.abs(cov)>sa*sb+1e-15*Math.max(sa*sb,Number.MIN_VALUE)||Math.abs(b)<=floor)fail('Invalid covariance, standard uncertainties or near-zero denominator.');
@@ -146,5 +161,5 @@ async function openProject(text){
  const analyses=doc.analyses===undefined?{}:safeConfig(doc.analyses),plotSettings=doc.plotSettings===undefined?{}:safeConfig(doc.plotSettings);
  return {title:doc.title,notes:doc.notes,entries,analyses,plotSettings,softwareVersion:typeof doc.softwareVersion==='string'?doc.softwareVersion.slice(0,80):'unknown'};
 }
-return Object.freeze({F,stats,t95,linear,ratio,monotonic,integral,aligned,polynomial,filter,derivative,scanSegments,extraProcess,boundedFit,impedance,eis,peak,peakArea,peaks,mixture,absorbance,xrd,rrde,projectText,openProject,PROJECT_LIMIT,MAX_DATASETS,workerSource:()=>researchEngine.toString()});
+return Object.freeze({F,stats,t95,linear,weightedLinear,linearIntervals,ratio,monotonic,integral,aligned,polynomial,filter,derivative,scanSegments,extraProcess,boundedFit,impedance,eis,peak,peakArea,peaks,mixture,absorbance,xrd,rrde,projectText,openProject,PROJECT_LIMIT,MAX_DATASETS,workerSource:()=>researchEngine.toString()});
 })();
