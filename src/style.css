@@ -1024,3 +1024,7 @@ footer a{overflow-wrap:anywhere}
 
 /* Phase C lab additions: chart/map focus, no raw preview tables. */
 .c-map-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.c-map{display:block;width:100%;height:auto;max-width:460px;margin:6px auto}.c-training{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:8px}.c-training summary{cursor:pointer;font-weight:650}.c-training button{margin:6px 6px 0 0}.c-training select{max-width:100%}#ws-cell .lib-instrument{width:100%;height:auto;display:block}@media(max-width:620px){.c-map-grid{grid-template-columns:1fr}}
+
+/* B3 full reaction atlas: retain grid, use compact new molecular SVG icons. */
+.mp-card-icon{width:64px;height:40px;flex-shrink:0;display:block;font-family:system-ui,sans-serif}.mp-energy-fields label{min-width:0;overflow-wrap:anywhere}.mp-energy-fields input{max-width:100%}
+@media(max-width:700px){.mp-card-icon{width:50px;height:34px}}

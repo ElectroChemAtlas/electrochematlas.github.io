@@ -79,6 +79,10 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert p.locator('#ws-lab-output table').count()==0
         p.locator('#ws-send').click();p.locator('#ws-analyze').click()
         assert p.locator('#ws-analysis-output .plot').first.is_visible()
+        p.goto(base+'mechanism-library/')
+        p.locator('#mp-reaction').select_option('quinone-redox');p.locator('#mp-path').select_option('two-electron')
+        assert p.locator('#mp-medium').input_value()=='aprotic'
+        p.locator('#mp-next').click();assert 'Net product sequence complete' in p.locator('#mp-output').inner_text()
         p.goto(base+'advanced-lab/');p.locator('#adv-experiment').select_option('xps');assert p.locator('#adv-output .plot').is_visible()
         p.goto(base+'materials/pd/');assert 'octahedral' in p.locator('main').inner_text()
         p.goto(base+'characterization/xps/');assert p.locator('math').count()==1
