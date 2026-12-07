@@ -1163,3 +1163,6 @@ footer a{overflow-wrap:anywhere}
 #it-workspace .science-figure svg{width:100%;max-width:480px;display:block;margin:auto}
 #it-workspace .it-table:last-child{margin-bottom:0}
 @media(max-width:620px){#it-workspace .it-panel{padding:12px 11px}#it-workspace .it-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#it-workspace .it-metrics>div{padding:10px 8px}#it-workspace .it-fieldgrid{grid-template-columns:minmax(0,1fr)}#it-workspace .it-param>div{grid-template-columns:minmax(80px,.9fr) minmax(90px,1.1fr)}#it-workspace .it-legend{gap:4px 12px}}
+
+#it-workspace .it-legend label,#it-workspace .it-check{flex-direction:row;flex-wrap:nowrap;font-weight:400;justify-content:flex-start;align-items:center;text-align:left}
+#it-workspace .it-legend{align-items:center}

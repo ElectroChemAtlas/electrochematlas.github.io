@@ -54,6 +54,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         expect(tp.locator('h1')).to_have_text('Influence of iR Compensation on Tafel Analysis')
         expect(tp.locator('#it-main svg')).to_be_visible()
         assert tp.locator('#it-main svg g[clip-path] polyline').count()==4
+        assert [x.text_content() for x in tp.locator('#it-main svg .plot-x-tick').all()]==['0.01','0.1','1','10']
         assert tp.locator('#it-local svg g[clip-path] polyline').count()==3
         assert tp.locator('#it-drop svg g[clip-path] polyline').count()==3
         assert tp.locator('#it-heat svg [data-cell]').count()==676
@@ -119,7 +120,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         with tp.expect_download() as save:tp.locator('#it-sim-csv').click()
         assert len(save.value.path().read_text().splitlines())==483
         with tp.expect_download() as save:tp.locator('[data-it-export="main:svg"]').click()
-        assert 'Overpotential' in save.value.path().read_text()
+        exported=save.value.path().read_text()
+        assert 'Overpotential' in exported and 'data-it-export-legend' in exported and 'Partially compensated' in exported
         with tp.expect_download() as save:tp.locator('[data-it-export="main:png"]').click()
         assert save.value.path().read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
         Path('screenshots').mkdir(exist_ok=True)
