@@ -1123,3 +1123,46 @@ footer a{overflow-wrap:anywhere}
 #rd-data .rd-check input[type=checkbox]{width:auto;flex:none;margin:0}
 #rd-data button:disabled{opacity:.5;cursor:not-allowed}
 #rd-data #rd-recipe li>span{display:block;color:var(--muted);font-size:.875rem;overflow-wrap:anywhere}
+
+/* iR/Tafel specialist simulator: Atlas tokens and compact, responsive scientific workbench. */
+#it-workspace{min-width:0}
+#it-workspace [hidden]{display:none!important}
+#it-workspace .it-panel{min-width:0;padding:16px 18px;overflow-wrap:anywhere}
+#it-workspace .it-panel h2{margin-top:0;font-size:clamp(20px,2.4vw,27px)}
+#it-workspace .it-panel .it-panel{padding:10px 0;border:0;margin:10px 0}
+#it-workspace .it-fieldgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:13px;margin:12px 0;align-items:end}
+#it-workspace .it-param{min-width:0;display:grid;gap:7px}
+#it-workspace .it-param>div{display:grid;grid-template-columns:minmax(76px,1fr) minmax(70px,1fr);align-items:center;gap:10px}
+#it-workspace label,#it-workspace input,#it-workspace select{min-width:0;max-width:100%;box-sizing:border-box}
+#it-workspace input:not([type=checkbox]):not([type=range]),#it-workspace select{width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}
+#it-workspace input[type=range]{width:100%;accent-color:var(--green);margin:0;min-height:30px}
+#it-workspace .it-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0 12px}
+#it-workspace .it-legend label,#it-workspace .it-check{display:flex;align-items:center;gap:7px;font-size:.92rem;min-height:36px}
+#it-workspace input[type=checkbox]{width:auto;margin:0;flex:none;accent-color:var(--green)}
+#it-workspace .it-swatch{display:inline-block;width:25px;min-width:25px;border-top:3px var(--trace-style) var(--trace)}
+#it-workspace .it-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:10px;margin:12px 0}
+#it-workspace .it-metrics>div{border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:var(--bg);display:flex;flex-direction:column;gap:4px;min-width:0}
+#it-workspace .it-metrics>div>span{font-size:.82rem;color:var(--muted);line-height:1.35}
+#it-workspace .it-metrics strong{color:var(--green);font-size:clamp(1.12rem,2vw,1.52rem);font-variant-numeric:tabular-nums;line-height:1.2}
+#it-workspace .it-metrics small{font-size:.8rem;color:var(--muted)}
+#it-workspace .it-plot{min-width:0;margin:12px 0}
+#it-workspace .it-plot svg{display:block;width:100%;height:auto;max-width:100%;background:var(--surface)}
+#it-workspace .it-plot svg text{font:13px system-ui;fill:var(--ink)}
+#it-workspace .it-plot svg[viewBox^="0 0 340 "] text{font-size:14px}
+#it-workspace .it-cursor{min-height:2.7em;overflow-wrap:anywhere}
+#it-workspace .it-table{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:7px;margin:12px 0}
+#it-workspace .it-table table{border-collapse:collapse;min-width:100%;font-size:.84rem;font-variant-numeric:tabular-nums}
+#it-workspace .it-table th,#it-workspace .it-table td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+#it-workspace .it-table th:first-child{text-align:left}
+#it-workspace #it-comparison .it-last-row{background:var(--pale);font-weight:600}
+#it-workspace #it-status{min-height:1.5em;margin-top:8px}
+#it-workspace details>summary{cursor:pointer;min-height:34px}
+#it-workspace button:disabled{opacity:.5;cursor:not-allowed}
+#it-workspace .ws-buttons button{min-height:42px}
+#it-workspace .it-related{display:flex;flex-wrap:wrap;gap:12px 18px;margin-block:12px}
+#it-workspace .science-figure svg{width:100%;max-width:480px;display:block;margin:auto}
+#it-workspace .it-table:last-child{margin-bottom:0}
+@media(max-width:620px){#it-workspace .it-panel{padding:12px 11px}#it-workspace .it-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#it-workspace .it-metrics>div{padding:10px 8px}#it-workspace .it-fieldgrid{grid-template-columns:minmax(0,1fr)}#it-workspace .it-param>div{grid-template-columns:minmax(80px,.9fr) minmax(90px,1.1fr)}#it-workspace .it-legend{gap:4px 12px}}
+
+#it-workspace .it-legend label,#it-workspace .it-check{flex-direction:row;flex-wrap:nowrap;font-weight:400;justify-content:flex-start;align-items:center;text-align:left}
+#it-workspace .it-legend{align-items:center}

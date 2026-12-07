@@ -361,6 +361,7 @@ function mountModel(m) {
 }
 function searchResults(q) {
   const records = [
+    ["explore/ir-tafel","Influence of iR Compensation on Tafel Analysis","Interactive intrinsic, local and fitted slope comparison; residual resistance, geometry and current-density fitting window","Specialist simulator","ir iR compensation Tafel analysis slope ohmic uncompensated resistance electrolyte kinetics fitting measurement artifacts current density Butler Volmer"],
     ...Object.entries(wsMechanisms).map(([id,d])=>["learn/"+id,d.title+" molecular pathways",d.note,"Mechanism",d.paths.map(p=>p.label).join(" ")]),
     ...libMaterials.map(m=>["materials/"+m[0],m[2],m[5],"Material",m.join(" ")]),
     ...libMethods.map(m=>["characterization/"+m[0],m[1],m[4],"Characterization",m.join(" ")]),
@@ -516,7 +517,8 @@ function init() {
     searchResults(input.value);
     input.oninput = () => searchResults(input.value);
   }
-  if (route.startsWith("explore/") && tool(route.slice(8))) mountModel(tool(route.slice(8)));
+  if (route === "explore/ir-tafel") itMount(query);
+  else if (route.startsWith("explore/") && tool(route.slice(8))) mountModel(tool(route.slice(8)));
   if(route.startsWith("learn/")){
     const embedded=document.querySelector("[data-article-model]");
     if(embedded){

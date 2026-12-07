@@ -21,3 +21,6 @@ New protected project-specific additions are intended to be reserved where their
 
 ## Phase D candidate additions
 See RIGHTS.md for the provisional file-specific provenance and proposed reserved designation of src/research-data.js and src/research-workspace.js. Do not treat this draft as a new repository-wide license or as evidence of title to AI-assisted expression. Confirm any applicable rights and update the generated bundle notice at authorized publication; preserve historical MIT and CC BY 4.0 grants, test and maintenance terms, ordinary official-app use and statutory exceptions.
+
+### iR/Tafel specialist candidate
+See RIGHTS.md for provisional provenance and proposed file-specific designation of src/ir-tafel.js and src/ir-tafel-ui.js; confirm applicable rights before authorized publication. Existing grants are unaffected; no ownership of scientific equations or user data is implied.
