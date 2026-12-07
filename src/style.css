@@ -1009,3 +1009,6 @@ footer a{overflow-wrap:anywhere}
 
 /* B3 original molecular diagrams; fixed high-contrast palette also exports legibly. */
 .mp-diagram{display:block;width:100%;max-width:680px;height:auto;margin:12px auto}.mechanism-player .ws-buttons label{min-width:0;max-width:100%}.mechanism-player select{max-width:100%}.mechanism-player #mp-output{min-width:0;overflow-wrap:anywhere}.mechanism-player .chemical-equation{white-space:normal;overflow-wrap:anywhere}
+
+/* B3 phone view: stack the two states to keep atom/species labels readable. */
+.mp-diagram.mp-diagram-stacked{display:none;max-width:320px}.mp-diagram-stacked text{font-weight:500}@media(max-width:620px){.mechanism-player .mp-diagram:not(.mp-diagram-stacked){display:none}.mechanism-player .mp-diagram-stacked{display:block}}

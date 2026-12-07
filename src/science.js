@@ -1,6 +1,6 @@
 // Inputs use the units in the public parameter names and the model catalog.
 // Common transport calculations use cm, seconds, mol/cm³, and amperes.
-const ATLAS_VERSION = "0.7.1";
+const ATLAS_VERSION = "0.8.0";
 const F = 96485.33212,
   R = 8.314462618;
 function positive(x, label) {

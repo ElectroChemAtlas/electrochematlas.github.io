@@ -1,3 +1,22 @@
+# ElectroChem Atlas v0.8.0 — release candidate
+
+Status: release preparation; not yet merged or deployed under v0.8.0. Integrated baseline main commit: b8f94ad605469d513b2b8951bee3922f89c500a1 (PR #12 merged by maintainer; B1 PR #11 already merged). The historical stable/v0.7.1 snapshot remains unchanged.
+
+## Scope
+- Ideal FCC/BCC (111), (100), (110) and ideal HCP basal (0001): layer spacing versus conventional plane spacing, density, nearest-neighbor distance and ideal coordination. No relaxed or material-specific structure is inferred.
+- Nine separate formal ORR/OER/HER/HOR pathways, each in acid and alkaline representations, with explicit species metadata, surface continuity, conserved sites, molecular SVG, cumulative stoichiometry and selected-state SVG export.
+- Existing lessons, numerical models, protocols, navigation, standalone edition and PWA preserved. Formal pathways are not proof of a microscopic mechanism; independent scientific review remains pending.
+- Synchronize runtime/footer, package, lock, citation and analysis JSON version to 0.8.0. Historical license grants remain unchanged.
+- Improve visual review coverage and mobile readability (see candidate commits and audit).
+
+## Release gates
+Exact-head dependency, syntax, unit, build, Chromium and offline CI; inspect corrected desktop/mobile screenshots; maintainer approval, production workflow and public version verification. No independent review, formal tag, stable v0.8.0 snapshot or public deployment is claimed before verification. Further crystallography and broad material-library expansion remain deferred. B3 expansion precedes C/D/E.
+
+---
+
+## Historical v0.7.1 candidate notes (retained for traceability)
+The following notes describe the pre-release state at the time they were written. v0.7.1 was subsequently merged and deployed via workflow 47697322723.
+
 # ElectroChem Atlas v0.7.1 — release candidate notes
 
 Status: candidate only; not merged, tagged, published or deployed. Baseline: v0.7.0, commit d68856554d7865ed8a120b7207598ecdf6f8106a. Draft PR #10. No stable branch or formal GitHub release was found at the start of this development sequence; do not imply otherwise.
