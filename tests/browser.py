@@ -48,6 +48,98 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                     from urllib.parse import urlsplit,unquote
                     local=unquote(urlsplit(u[len(base):]).path).strip('/')
                     assert (here/'dist'/local/'index.html').is_file() or (here/'dist'/local).is_file(),u
+        # Specialist iR/Tafel simulator: live controls, plots, exports, links and both host scopes.
+        tp=new_test_page()
+        tp.goto(base+'explore/ir-tafel/')
+        expect(tp.locator('h1')).to_have_text('Influence of iR Compensation on Tafel Analysis')
+        expect(tp.locator('#it-main svg')).to_be_visible()
+        assert tp.locator('#it-main svg g[clip-path] polyline').count()==4
+        assert tp.locator('#it-local svg g[clip-path] polyline').count()==3
+        assert tp.locator('#it-drop svg g[clip-path] polyline').count()==3
+        assert tp.locator('#it-heat svg [data-cell]').count()==676
+        tp.locator('#it-f').fill('100')
+        expect(tp.locator('#it-insight')).to_contain_text('fitted slope is 35 mV/dec')
+        tp.locator('#it-f-slider').fill('0')
+        expect(tp.locator('#it-f')).to_have_value('0')
+        expect(tp.locator('#it-insight')).to_contain_text('0% compensation')
+        tp.locator('#it-reset').click()
+        expect(tp.locator('#it-f')).to_have_value('90')
+        tp.locator('#it-geom-apply').evaluate('el=>el.closest("details").open=true')
+        tp.locator('#it-geom-apply').click()
+        assert abs(float(tp.locator('#it-A').input_value())-.2827433388230814)<1e-10
+        tp.locator('#it-focus').click()
+        assert tp.locator('#it-main svg g[clip-path] polyline').count()==3
+        tp.locator('#it-main-zoom').click()
+        assert float(tp.locator('#it-vx0').input_value())>.01
+        tp.locator('#it-main-auto').click()
+        assert abs(float(tp.locator('#it-vx0').input_value())-.01)<1e-10
+        tp.locator('#it-drop-scale').select_option('linear')
+        assert 'log scale' not in tp.locator('#it-drop svg').get_attribute('aria-label')
+        tp.locator('#it-drop-scale').select_option('log')
+        for mode,term in [('fj','Analytical local'),('ar','Regression-derived'),('jr','Analytical local'),('fr','Regression-derived')]:
+            tp.locator('#it-heat-mode').select_option(mode)
+            expect(tp.locator('#it-heat-caption')).to_contain_text(term)
+        tp.locator('#it-heat svg').focus();tp.keyboard.press('ArrowRight')
+        expect(tp.locator('#it-heat-cursor')).to_contain_text('slope error')
+        tp.locator('#it-tol-source').select_option('probe')
+        tp.locator('#it-probe').fill('1')
+        expect(tp.locator('#it-tolerance')).to_contain_text('Minimum compensation')
+        tp.locator('#it-hi').fill('0.01')
+        expect(tp.locator('#it-status')).to_contain_text('Previous valid plots')
+        expect(tp.locator('#it-json')).to_be_disabled()
+        tp.locator('#it-reset').click()
+        tp.locator('#it-preset').select_option('transition')
+        expect(tp.locator('#it-b')).to_have_value('30')
+        assert 'intrinsic kinetics remain fixed' in tp.locator('#it-insight').inner_text().lower()
+        tp.locator('#it-reset').click()
+        tp.locator('#it-focus').click()
+        tp.locator('#it-main svg').scroll_into_view_if_needed()
+        # Pointer movement on the fit boundary updates the selected interval.
+        handle=tp.locator('#it-main [data-it-handle="lo"]')
+        box=handle.bounding_box();x=box['x']+box['width']/2;y=box['y']+box['height']/2
+        old=float(tp.locator('#it-lo').input_value())
+        tp.mouse.move(x,y);tp.mouse.down();tp.mouse.move(x+18,y,steps=3);tp.mouse.up()
+        assert float(tp.locator('#it-lo').input_value())>old
+        tp.locator('#it-reset').click()
+        tp.locator('#it-focus').click()
+        tp.locator('#it-share').click()
+        shared=tp.locator('#it-share-url').input_value()
+        assert 'f=90' in shared and 'b=35' in shared
+        tp.goto(shared)
+        expect(tp.locator('#it-f')).to_have_value('90')
+        tp.locator('#it-focus').click()
+        tp.locator('#it-comparison-csv').scroll_into_view_if_needed()
+        with tp.expect_download() as save:tp.locator('#it-comparison-csv').click()
+        rows=save.value.path().read_text().splitlines()
+        assert len(rows)==9 and 'fitted_slope_mV_dec' in rows[0]
+        tp.locator('#it-json').evaluate('el=>el.closest("details").open=true')
+        with tp.expect_download() as save:tp.locator('#it-json').click()
+        data=json.loads(save.value.path().read_text())
+        assert data['origin']=='synthetic' and data['fit']['n']==241 and data['fit']['freeIntercept']
+        with tp.expect_download() as save:tp.locator('#it-sim-csv').click()
+        assert len(save.value.path().read_text().splitlines())==483
+        with tp.expect_download() as save:tp.locator('[data-it-export="main:svg"]').click()
+        assert 'Overpotential' in save.value.path().read_text()
+        with tp.expect_download() as save:tp.locator('[data-it-export="main:png"]').click()
+        assert save.value.path().read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
+        Path('screenshots').mkdir(exist_ok=True)
+        for width in [360,390,768,1440]:
+            tp.set_viewport_size({'width':width,'height':900})
+            if width in [360,390]:expect(tp.locator('#it-main svg')).to_have_attribute('viewBox','0 0 340 294')
+            if width==1440:expect(tp.locator('#it-main svg')).to_have_attribute('viewBox','0 0 640 320')
+            assert tp.evaluate('document.documentElement.scrollWidth <= innerWidth'),('iR/Tafel',width)
+            for chart in tp.locator('#it-workspace .it-chart:visible').all():
+                assert chart.evaluate("svg=>{const a=svg.querySelector('text[transform]').getBoundingClientRect();return [...svg.querySelectorAll('.plot-y-tick')].every(t=>{const b=t.getBoundingClientRect();return a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5})}"),width
+            if i==0 and width in [360,1440]:
+                for theme in ['light','dark']:
+                    tp.locator('html').evaluate('(el,theme)=>el.dataset.theme=theme',theme)
+                    for panel in ['main-panel','local-panel','drop-panel','sensitivity-panel','heat','metrics','cell']:
+                        tp.locator('#it-'+panel).screenshot(path=f'screenshots/ir-tafel-{panel}-{theme}-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+        tp.goto(base+'search/?q=ir+compensation+tafel')
+        expect(tp.locator('#results a[href*="explore/ir-tafel"]').first).to_be_visible()
+        tp.goto(base+'learn/ohmic/')
+        assert tp.locator('a[href*="explore/ir-tafel"]').count()>0
+        tp.context.close()
         # Isolate real research downloads from the existing regression context.
         dp=new_test_page()
         dp.goto(base+'research/')
@@ -586,6 +678,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     expect(p.locator('#lib-map-select')).to_have_value('rotation')
     p.goto(standalone+'#/knowledge-map?focus=not-a-lesson')
     expect(p.locator('#lib-map-select')).to_have_value('interface')
+    p.goto(standalone+'#/explore/ir-tafel?f=100')
+    expect(p.locator('#it-main svg')).to_be_visible()
+    expect(p.locator('#it-insight')).to_contain_text('fitted slope is 35 mV/dec')
     assert not errors,errors
     assert not externals,externals
     browser.close()
