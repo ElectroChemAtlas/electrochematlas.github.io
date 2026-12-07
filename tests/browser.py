@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         base=f'http://127.0.0.1:{server.server_port}/'+('electrochem-atlas/' if i else '')
         # Retired case is absent from both the published site and the generated offline application.
         assert not (here/'dist/learn/pd-case/index.html').exists()
-        for asset in ['assets/atlas.js','offline.html','sw.js']:
+        for asset in ['assets/atlas.js','offline.html','sw.js',*[str(x.relative_to(here/'dist')) for x in (here/'dist').rglob('index.html')]]:
             body=(here/'dist'/asset).read_text()
             for removed in ['pd-case','Peroxide yield above 100%','Pd appears to give two electrons','Seven controls for an apparent two-electron result']:
                 assert removed not in body,(asset,removed)
@@ -59,6 +59,33 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                     from urllib.parse import urlsplit,unquote
                     local=unquote(urlsplit(u[len(base):]).path).strip('/')
                     assert (here/'dist'/local/'index.html').is_file() or (here/'dist'/local).is_file(),u
+        # Curriculum filters share the existing lesson registry, including old chapter anchors.
+        p.goto(base+'learn/')
+        total=p.locator('[data-lesson-id]').count()
+        assert total==78
+        expect(p.locator('#curriculum-status')).to_contain_text(f'{total} of {total} lessons')
+        p.locator('#curriculum-subject').select_option('foundations')
+        p.locator('#curriculum-level').select_option('foundations')
+        p.locator('#curriculum-query').fill('electrochemical potential')
+        expect(p.locator('[data-lesson-id="electrochemical-potential"]')).to_be_visible()
+        expect(p.locator('[data-lesson-id="xps"]')).not_to_be_visible()
+        p.locator('#curriculum-query').fill('no-such-lesson-9876')
+        expect(p.locator('#curriculum-status')).to_contain_text('No matching lessons')
+        p.evaluate("location.hash='chapter-10'")
+        expect(p.locator('#chapter-10')).to_have_attribute('open','')
+        expect(p.locator('#curriculum-query')).to_have_value('')
+        p.locator('#curriculum-query').fill('CO2RR')
+        expect(p.locator('[data-lesson-id="co2rr"]')).to_be_visible()
+        p.locator('#curriculum-reset').click()
+        for width in [360,390,768,1440]:
+            p.set_viewport_size({'width':width,'height':900})
+            p.locator('#curriculum-subject').select_option('kinetics-transport')
+            assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+            if i==0:
+                Path('screenshots').mkdir(exist_ok=True)
+                p.screenshot(path=f'screenshots/curriculum-{width}.png',full_page=True,animations='disabled')
+        p.set_viewport_size({'width':1280,'height':900})
+        p.locator('#curriculum-reset').click()
         # Specialist iR/Tafel simulator: live controls, plots, exports, links and both host scopes.
         tp=new_test_page()
         tp.goto(base+'explore/ir-tafel/')

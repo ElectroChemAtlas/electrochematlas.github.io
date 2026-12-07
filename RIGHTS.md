@@ -52,3 +52,6 @@ The newly authored project-specific implementation files src/research-data.js an
 
 ## iR/Tafel development provenance (candidate)
 New AI-assisted project-specific files src/ir-tafel.js and src/ir-tafel-ui.js, creator/maintainer Dr. Pouya Hosseini. Proposed file-specific reserved designation follows existing prospective policy only insofar as the rights holder owns protectable expression; confirm scope and compatibility before authorized publication. Mathematical equations, physical principles, independently written implementations and user data are not claimed. Existing MIT/CC BY grants and ordinary official-app educational use, offline execution and exports are preserved. No retrospective license change.
+
+## Phase E first curriculum candidate provenance
+New original curriculum metadata and index/filter rendering additions in src/render.js, src/client.js and src/style.css, and new tests/curriculum.test.mjs and Phase E audit text, are identified as project-specific candidate contributions under the existing prospective policy to the extent protectable rights are held. No historical grant, third-party credit, repository visibility or educational use permission changes. No third-party artwork, dependency, external data or new source text introduced.

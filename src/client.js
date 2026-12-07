@@ -452,6 +452,31 @@ function mountAtlasDiscovery(){
   search.oninput=()=>{const q=search.value.trim().toLowerCase();if(q&&!saved)saved=groups.map(g=>g.open);let total=0;groups.forEach((g,i)=>{const cards=[...g.querySelectorAll(".protocol-card")];let count=0;cards.forEach(card=>{const show=!q||card.textContent.toLowerCase().includes(q)||g.querySelector("summary").textContent.toLowerCase().includes(q);card.hidden=!show;if(show)count++;});total+=count;g.hidden=count===0;g.querySelector(".group-count").textContent=count;if(q)g.open=count>0;else if(saved)g.open=saved[i];});if(!q)saved=null;status.textContent=total+" protocols"+(total?q?" matching your search.":" · Select a category to browse.":" · No matching protocols.");};
  }
 }
+function mountCurriculumIndex(){
+ const controls=document.getElementById("curriculum-controls");if(!controls)return;
+ const subject=document.getElementById("curriculum-subject"),level=document.getElementById("curriculum-level"),query=document.getElementById("curriculum-query"),reset=document.getElementById("curriculum-reset"),status=document.getElementById("curriculum-status");
+ const chapters=[...document.querySelectorAll("[data-curriculum-chapter]")];let saved=null;
+ const normalize=s=>s.normalize("NFKC").toLowerCase().replace(/−/g,"-");
+ const update=()=>{
+  const words=normalize(query.value).trim().split(/\s+/).filter(Boolean),active=subject.value!=="all"||level.value!=="all"||words.length>0;
+  if(active&&!saved)saved=chapters.map(c=>c.open);
+  let total=0;
+  chapters.forEach((chapter,i)=>{
+   let count=0;
+   for(const lesson of chapter.querySelectorAll("[data-lesson-id]")){
+    const show=(subject.value==="all"||chapter.dataset.curriculumSubject===subject.value)&&(level.value==="all"||lesson.dataset.learnLevel===level.value)&&words.every(w=>normalize(lesson.dataset.learnSearch).includes(w));
+    lesson.hidden=!show;if(show)count++;
+   }
+   chapter.hidden=count===0;chapter.querySelector("[data-curriculum-count]").textContent=count;total+=count;
+   if(active)chapter.open=count>0;else if(saved)chapter.open=saved[i];
+  });
+  if(!active)saved=null;
+  status.textContent=total+" of "+document.querySelectorAll("[data-lesson-id]").length+" lessons"+(total?active?" matching your filters.":" · Select a chapter to browse.":" · No matching lessons. Reset or try another search.");
+ };
+ subject.onchange=level.onchange=query.oninput=update;
+ reset.onclick=()=>{subject.value=level.value="all";query.value="";update();};
+ controls.hidden=false;update();
+}
 function openAtlasAnchor(anchor){
  if(!anchor)return;
  let dst=document.getElementById(anchor);
@@ -460,6 +485,7 @@ function openAtlasAnchor(anchor){
  if(dst.id.startsWith("protocol-")&&dst.closest(".protocol-card")){
   const q=document.getElementById("protocol-search");if(q&&q.value){q.value="";q.dispatchEvent(new Event("input",{bubbles:true}));}
  }
+ if(dst.matches("[data-curriculum-chapter]")&&document.getElementById("curriculum-reset"))document.getElementById("curriculum-reset").click();
  if(dst.tagName==="DETAILS")dst.open=true;
  for(let parent=dst.parentElement;parent;parent=parent.parentElement)if(parent.tagName==="DETAILS")parent.open=true;
  dst.scrollIntoView();
@@ -507,6 +533,7 @@ function init() {
   if (route === "knowledge-map") libMapMount(url,query);
   if (["surface-explorer","mechanism-library","advanced-lab","comparison"].includes(route)) advMount(route,url);
   mountAtlasDiscovery();
+  mountCurriculumIndex();
   mountFigureControls();
   if (route === "virtual-lab") wsMountLab(url);
   if (route === "research") { wsMountAnalysis(); rdMount(); }

@@ -29,6 +29,50 @@ const titleFor = (route) =>
         ? tool(route.slice(8))?.title
         : parts.find((x) => x.toLowerCase() === route) ||
           { search: "Search", paths: "Learning paths", rights: "Rights and attribution", "virtual-lab":"Virtual laboratory", research:"Research analysis", audit:"Scientific review register",materials:"Materials atlas",characterization:"Characterization atlas", "knowledge-map":"Knowledge map","surface-explorer":"Crystallographic surface explorer","mechanism-library":"Molecular mechanism library","advanced-lab":"Advanced virtual experiments",comparison:"Scientific comparison" }[route];
+// Phase E: one primary subject and explicitly assigned teaching level per existing lesson.
+// Levels are editorial recommendations, not assessment or scientific certification.
+const curriculumSubjects=[
+ ["foundations","Foundations",[1,2,3]],
+ ["kinetics-transport","Kinetics & transport",[4,5]],
+ ["methods","Electrochemical methods",[6]],
+ ["practice","Experimental design & research practice",[7,14]],
+ ["materials","Surface science & materials",[8]],
+ ["reactions","Electrocatalysis & reactions",[9]],
+ ["characterization","Characterization",[10]],
+ ["applications","Devices, corrosion & electroanalysis",[11,12,13]]
+];
+const curriculumLevels=[
+ ["foundations","Foundations","electron-balance cell potential reference-scale interface exchange diffusion rotation cv-method electrolytes faradaic water-stability electrochemical-potential ohmic potentiostat migration chronoamperometry coulometry capacity"],
+ ["advanced","Advanced Methods","collection tafel-method impedance area orr-chemistry orr-balance peroxide spectroscopy mixed-potential deposition adsorption double-layer-charging pcet microelectrodes cell-geometry surface-state nanoparticles oer her hor hpor co2rr no3rr nrr alcohol-oxidation xps xas infrared uvvis microscopy passivation nucleation battery devices supercapacitors sensors gcs-interface kl-method cpe-method warburg-method xrd eqcm-method chloride-oxidation co-oxidation formic-oxidation co-reduction ammonia-oxidation urea-oxidation sulfite-oxidation quinone-redox aprotic-oxygen copper-deposition iodide-redox"],
+ ["research","Research Practice","calibration validation rate-control electrocatalyst-metrics uncertainty data-processing"]
+];
+function curriculumRecords(){
+ const assigned=new Map();
+ for(const [key,label,ids] of curriculumLevels)for(const id of ids.split(" ")){
+  if(assigned.has(id))throw Error("Duplicate curriculum level: "+id);
+  assigned.set(id,[key,label]);
+ }
+ const records=topics.map(t=>{
+  const groups=curriculumSubjects.filter(g=>g[2].includes(t.ch)),level=assigned.get(t.id);
+  if(groups.length!==1||!level)throw Error("Unclassified lesson: "+t.id);
+  const reaction=reactionCatalog.find(r=>r[0]===t.id);
+  return {id:t.id,route:artPath(t.id),chapter:t.ch,subject:groups[0][0],level:level[0],levelLabel:level[1],title:t.title,objective:t.summary,prerequisites:prerequisites[t.id]||[],aliases:[t.id,chapters[t.ch-1],...(reaction||[])]};
+ });
+ if(assigned.size!==records.length||new Set(records.map(r=>r.id)).size!==records.length)throw Error("Stale or duplicate curriculum record");
+ return records;
+}
+function curriculumIndexMarkup(url){
+ const records=curriculumRecords();
+ const options=(groups,key)=>groups.map(g=>'<option value="'+g[0]+'">'+esc(g[1])+' ('+records.filter(r=>r[key]===g[0]).length+')</option>').join("");
+ return '<section id="curriculum-index" aria-label="Curriculum lesson index"><h2>Find a lesson</h2><p>Choose a subject and suggested study level. Each lesson remains directly accessible; levels describe a reading emphasis, not a qualification.</p>'+
+ '<div id="curriculum-controls" hidden><div class="curriculum-filters"><label>Subject<select id="curriculum-subject"><option value="all">All subjects ('+records.length+')</option>'+options(curriculumSubjects,"subject")+'</select></label><label>Study level<select id="curriculum-level"><option value="all">All levels ('+records.length+')</option>'+options(curriculumLevels,"level")+'</select></label><label>Search lessons<input id="curriculum-query" type="search" placeholder="Name, acronym or learning goal"></label><button id="curriculum-reset" type="button">Reset filters</button></div><p id="curriculum-status" class="catalog-status" role="status">'+records.length+' lessons · Select a chapter to browse.</p></div>'+
+ '<div class="chapgrid lower">'+chapters.map((name,i)=>{
+  const list=records.filter(r=>r.chapter===i+1),subject=curriculumSubjects.find(g=>g[2].includes(i+1))[0];
+  return '<details class="chapter" id="chapter-'+(i+1)+'" data-curriculum-chapter data-curriculum-subject="'+subject+'"><summary><span>'+String(i+1).padStart(2,"0")+'</span>'+esc(name)+' <small data-curriculum-count>'+list.length+'</small></summary>'+
+  list.map(r=>'<div class="curriculum-lesson" data-lesson-id="'+esc(r.id)+'" data-learn-level="'+r.level+'" data-learn-search="'+esc([r.title,r.objective,r.levelLabel,...r.aliases].join(" "))+'"><a href="'+url(r.route)+'"><strong>'+esc(r.title)+'</strong></a><small>'+esc(r.levelLabel)+'</small><p>'+esc(r.objective)+'</p></div>').join("")+'</details>';
+ }).join("")+'</div></section>';
+}
+
 function page(route, url) {
   const a = (r, s, cls = "") =>
     '<a class="' + cls + '" href="' + url(r) + '">' + s + "</a>";
@@ -80,13 +124,11 @@ function page(route, url) {
     body =
       heading(
         "LEARN",
-        "Chapters",
-        "Browse 14 chapters or follow a guided reading sequence.",
+        "Electrochemistry curriculum",
+        "Explore scientific subjects from foundations to research practice, or follow a guided reading sequence.",
       ) +
       a("paths", "Choose a learning path →", "solid") + libSectionLinks(url,[["materials","Materials atlas","Working-state chemistry and catalyst families","Lab"],["characterization","Characterization","Spectroscopy, microscopy and analytical probes","Research"],["knowledge-map","Knowledge map","Explore connected concepts","Paths"]]) +
-      '<div class="chapgrid lower">' +
-      chaptersUI +
-      "</div>";
+      curriculumIndexMarkup(url);
   else if (route==="materials"||route.startsWith("materials/"))
     body=heading("MATERIALS",route==="materials"?"Materials and catalyst atlas":esc(libMaterials.find(m=>m[0]===route.slice(10))[2]),"Structure, working-state chemistry, stability and experimental evidence.")+libMaterialPage(route==="materials"?null:route.slice(10),url);
   else if (route==="characterization"||route.startsWith("characterization/"))
@@ -144,13 +186,13 @@ function page(route, url) {
         .join("");
   } else if (route.startsWith("learn/")) {
     const t=article(route.slice(6)),d=reactionDetails[t.id],m=t.tool?tool(t.tool):topicToolsV03[t.id]?.length?tool(topicToolsV03[t.id][0]):null;
-    const refs=assignedTopicRefs(t);
+    const refs=assignedTopicRefs(t),education=curriculumRecords().find(r=>r.id===t.id);
     const toc=[["principle","Physical principles"],...(d?[["stoichiometry","Balanced reactions"],["mechanism","Mechanism & pathways"],...d.sections.map(([h],i)=>["reaction-"+i,h])]:[]),...(m?[["equations","Equations & symbols"],["interactive","Interactive exploration"]]:[]),["experiment","Experimental design"],["limits","Interpretation & artifacts"],["knowledge","Knowledge check"],["references","References"]];
     const routeAnchor=key=>url(route)+(url(route).startsWith("#/")?"?open=":"#")+key;
     const additional=[...new Set([...(d?.tools||[]),...(topicToolsV03[t.id]||[])])];
     const picker=additional.length&&m?'<label class="model-picker">Choose a scientific model<select id="article-model-picker">'+[...new Set([m.id,...additional])].map(id=>'<option value="'+esc(id)+'">'+esc(tool(id).title)+'</option>').join("")+'</select></label>':"";
     body=heading("CHAPTER "+String(t.ch).padStart(2,"0")+" / "+chapters[t.ch-1].toUpperCase(),t.title,t.summary)+
-    '<div class="meta">Teaching article · Independent scientific review pending · 6 Dec 2026</div><article><details class="article-toc" open><summary>On this page</summary><nav aria-label="Article contents">'+toc.map(([id,label])=>'<a href="'+routeAnchor(id)+'">'+esc(label)+'</a>').join("")+'</nav></details><h2 id="principle">Physical principles</h2><p>'+t.body+'</p>'+
+    '<div class="meta">Teaching article · '+esc(education.levelLabel)+' · Independent scientific review pending · 6 Dec 2026</div><article>'+(education.prerequisites.length&&!orrSequence.includes(t.id)?'<p class="pre">Suggested prerequisites · '+education.prerequisites.map(al).join(" · ")+'</p>':"")+'<details class="article-toc" open><summary>On this page</summary><nav aria-label="Article contents">'+toc.map(([id,label])=>'<a href="'+routeAnchor(id)+'">'+esc(label)+'</a>').join("")+'</nav></details><h2 id="principle">Physical principles</h2><p>'+t.body+'</p>'+
     (d?reactionSection(t.id,url):generalFigure(t.id))+
     (m?'<h2 id="equations">Equations and definitions</h2>'+typeset(m)+symbolTable(m.id)+'<p class="model-scope"><strong>Model assumptions.</strong> '+esc(m.scope)+'</p>':"")+
     '<section class="example">'+kicker("WORKED EXAMPLE")+'<p>'+t.example+'</p></section>'+
