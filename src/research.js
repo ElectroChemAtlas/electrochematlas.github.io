@@ -527,8 +527,9 @@ function wsAnalyze(mode,rows,p){
 function wsReferenceMarkup(){return '<ul class="ws-references"><li><a href="https://doi.org/10.1021/acs.jchemed.7b00361">Elgrishi et al., A Practical Beginner’s Guide to Cyclic Voltammetry (2018)</a></li><li><a href="https://doi.org/10.1021/ac60230a016">Nicholson (1965) — CV electrode-reaction kinetics</a></li><li><a href="https://doi.org/10.1016/S0022-0728(79)80075-3">Laviron (1979) — diffusionless potential-sweep voltammetry</a></li><li><a href="https://goldbook.iupac.org/terms/view/09140">IUPAC Gold Book — Levich equation</a></li><li><a href="https://doi.org/10.1021/acsmeasuresciau.2c00070">Lazanas and Prodromidis, Electrochemical Impedance Spectroscopy—A Tutorial (2023)</a></li></ul>';}
 function wsAnalysisMarkup(){return '<section class="panel" id="advanced-analysis"><p class="notice">Local numeric analysis; original input is retained. Synthetic examples are clearly labeled. Choose a physically justified analysis interval and inspect residuals. Not a replacement for validated research software.</p><label>Analysis module<select id="ws-mode">'+Object.entries(wsModes).map(([k,v])=>'<option value="'+k+'">'+esc(v.title)+'</option>').join("")+'</select></label><p id="ws-analysis-guide"></p><div class="data-fields" id="ws-analysis-fields"></div><div class="ws-buttons"><button id="ws-example">Load synthetic example</button><button id="ws-clear">Clear data</button></div><label><input id="ws-header" type="checkbox" checked> First row is a header</label><label>Local CSV file<input id="ws-file" type="file" accept=".csv,text/csv,text/plain"></label><label>Original numeric CSV<textarea id="ws-raw" rows="8" spellcheck="false"></textarea></label><p id="ws-origin" role="status"></p><div class="ws-buttons"><button id="ws-analyze">Analyze data</button><button id="ws-export" disabled>Export results CSV</button><button id="ws-report" disabled>Export settings and results</button><button id="ws-svg" disabled>Export SVG plot</button><button id="ws-png" disabled>Export PNG plot</button></div><div id="ws-analysis-output" aria-live="polite"></div></section>'+wsReferenceMarkup();}
 let wsTransfer=null,wsResearchTransfer=null; // One-time synthetic-only transfer; no experimental storage.
-function wsMountLab(url){
+function wsMountLab(url,query=null){
  const el=id=>document.getElementById("ws-"+id),select=el("experiment");if(!select)return;let last=null,params=null,exp;
+ const requested=query?.get("experiment");if(wsExperiments.some(e=>e.id===requested))select.value=requested;
  function invalidate(){last=null;el("lab-export").disabled=el("send").disabled=true;el("lab-output").textContent="Parameters changed. Run experiment to update results.";}
  function run(){
   try{params=Object.fromEntries(exp.fields.map(k=>{const v=el("lab-fields").querySelector('[name="'+k+'"]').value;return[k,v.trim()===""?NaN:Number(v)];}));
@@ -556,8 +557,9 @@ function wsMountLab(url){
   else {try{sessionStorage.setItem("atlas-synthetic-transfer",JSON.stringify(payload));location.href=url("research");}catch{el("lab-output").insertAdjacentHTML("beforeend",'<p>Browser session transfer unavailable. Export CSV or open the research workspace manually.</p>');}}
  };
 }
-function wsMountAnalysis(){
+function wsMountAnalysis(query=null){
  const el=id=>document.getElementById("ws-"+id),select=el("mode");if(!select)return;let result=null,settings=null,rawUsed="",origin="Empty",headerUsed=true;
+ const requested=query?.get("analysis");if(requested&&Object.hasOwn(wsModes,requested))select.value=requested;
  function invalidate(){result=null;for(const k of ["export","report","svg","png"])el(k).disabled=true;el("analysis-output").textContent="Input or settings changed. Analyze again.";}
  function setup(sample=true){const spec=wsModes[select.value];el("analysis-guide").textContent=spec.desc+" Required columns: "+spec.headers.join(", ")+".";
   el("analysis-fields").innerHTML=spec.fields.map(([k,label,v])=>'<label>'+esc(label)+'<input type="number" name="'+k+'" step="any" value="'+v+'"></label>').join("");

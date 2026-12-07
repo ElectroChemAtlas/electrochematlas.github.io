@@ -92,3 +92,6 @@ Editorial subject/level labels are suggested reading emphasis only. Existing sci
 
 ## Learning practice candidate
 Ten synthetic/idealized practice exercises reuse existing lesson references and scientific engines. Numerical benchmarks test Nernst shift, signed iR, Cottrell ratio, ideal RC frequency and charge-weighted energy; no new experimental data, algorithm validation claim or independent review. Reading marks are not competency assessment.
+
+## Typed knowledge discovery candidate
+Relationships index existing reading, model, method, catalog and source assignments; curated analysis/experiment context links are editorial teaching suggestions. They do not establish causal relationships, model applicability to a particular measured system or independent scientific review. Previously assigned citations are retained; source identities are not newly independently verified. Existing scientific engines unchanged.

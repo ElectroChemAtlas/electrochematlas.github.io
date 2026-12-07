@@ -53,3 +53,6 @@ See PHASE_E_STATUS.md for E1–E8 status and EDITORIAL_REDUNDANCY_REGISTER.md fo
 
 ## Learning experience candidate
 Existing learning paths gain optional local reading progress and canonical lesson practice; see PHASE_E_STATUS.md for verified scope and remaining educational work. Preserve pending editorial decisions.
+
+## Unified knowledge architecture candidate
+Extend the existing knowledge map with typed resource discovery, explicit reciprocal adjacency and stable reference/experiment links. See PHASE_E_STATUS.md for scope and remaining educational work. No unapproved editorial consolidation.

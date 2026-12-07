@@ -114,6 +114,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('#adv-comparison article').first.get_by_role('link',name='Read full profile').click()
         assert p.url.endswith('/characterization/xps/')
         assert p.locator('.lib-instrument').is_visible()
+        p.goto(base+'knowledge-map/?focus=equation%3Anernst')
+        p.locator('#kg-open-resource').click()
+        expect(p.locator('#equation-nernst')).to_have_attribute('open','')
+        p.goto(base+'knowledge-map/?focus=experiment%3Aeis')
+        p.locator('#kg-open-resource').click()
+        expect(p.locator('#ws-experiment')).to_have_value('eis')
         p.goto(base+'knowledge-map/?focus=rotation');assert p.locator('#lib-map-select').input_value()=='rotation'
         assert p.locator('.lib-map-center h2').inner_text()
         p.goto(base+'learn/quinone-redox/')

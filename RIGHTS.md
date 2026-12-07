@@ -58,3 +58,6 @@ New original curriculum metadata and index/filter rendering additions in src/ren
 
 ## Learning experience candidate provenance
 New original course metadata, reading-progress implementation, practice prompts and calculated Cottrell artwork in src/render.js, src/client.js, src/field.js, src/style.css and src/home.js, and learning tests, are project-specific candidate additions under the existing prospective policy to the extent rights are held. Historical grants, attribution and numerical export permissions remain unaffected. No new third-party dependencies or artwork.
+
+## Typed knowledge discovery candidate provenance
+New original registry, typed relationship metadata, discovery controls and navigation implementation in src/library.js, src/render.js, src/client.js and src/style.css, and associated tests, are project-specific additions under existing prospective policy to the extent rights are held. Existing scientific facts, citations, historical grants, original data export permissions and attribution remain unaffected.

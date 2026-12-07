@@ -572,11 +572,43 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.goto(base+'learn/rotation/')
         p.get_by_role('link',name='Explore this concept in the knowledge map').click()
         expect(p.locator('#lib-map-select')).to_have_value('rotation')
-        assert p.locator('.lib-map-center a').evaluate('a=>new URL(a.href).pathname').endswith('/learn/rotation/')
+        assert p.locator('#kg-open-resource').evaluate('a=>new URL(a.href).pathname').endswith('/learn/rotation/')
+        assert p.locator('#kg-share').evaluate('a=>new URL(a.href).searchParams.get("focus")')=='rotation'
+        for width in [360,390,768,1440]:
+            p.set_viewport_size({'width':width,'height':900})
+            assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),('knowledge-map',width)
+        p.locator('#kg-type').select_option('equation')
+        expect(p.locator('#kg-status')).to_contain_text('relationships displayed')
+        p.locator('#kg-reset').click()
         if i==0:
             for width in (360,1440):
                 p.set_viewport_size({'width':width,'height':900})
                 p.screenshot(path=f'screenshots/knowledge-map-{width}.png',full_page=True)
+        p.goto(base+'knowledge-map/?focus=ohmic')
+        p.locator('#kg-type').select_option('model')
+        expect(p.locator('#kg-status')).to_contain_text('relationships displayed')
+        assert p.locator('.kg-node').count()>0
+        assert p.locator('.kg-node').filter(has_text='Influence of iR Compensation on Tafel Analysis').count()>0
+        p.locator('#kg-query').fill('Nernst')
+        assert p.locator('#lib-map-select option[value="equation:nernst"]').count()==1
+        p.locator('#lib-map-select').select_option('equation:nernst')
+        p.locator('#kg-reset').click()
+        p.locator('#kg-open-resource').click()
+        expect(p.locator('#equation-nernst')).to_have_attribute('open','')
+        p.goto(base+'knowledge-map/?focus=experiment%3Acv')
+        p.locator('#kg-open-resource').click()
+        expect(p.locator('#ws-experiment')).to_have_value('cv')
+        p.goto(base+'virtual-lab/?experiment=not-real')
+        assert p.locator('#ws-experiment').input_value()=='cv'
+        p.goto(base+'knowledge-map/?focus=advanced%3Axps')
+        p.locator('#kg-open-resource').click()
+        expect(p.locator('#adv-experiment')).to_have_value('xps')
+        p.goto(base+'knowledge-map/?focus=analysis%3Aeis')
+        p.locator('#kg-open-resource').click()
+        expect(p.locator('#ws-mode')).to_have_value('eis')
+        p.goto(base+'knowledge-map/?focus=source%3Asource-0')
+        p.locator('#kg-open-resource').click()
+        expect(p.locator('#source-0')).to_be_visible()
         p.goto(base+'knowledge-map/?focus=not-a-lesson')
         assert p.locator('#lib-map-select').input_value()=='interface'
         p.goto(base+'materials/');assert p.locator('.material-grid .lib-card').count()==13
@@ -890,10 +922,16 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     p.get_by_role('link',name='Explore this concept in the knowledge map').click()
     expect(p.locator('#lib-map-select')).to_have_value('rotation')
     assert p.url.endswith('#/knowledge-map?focus=rotation')
-    p.locator('.lib-map-center a').click()
+    p.locator('#kg-open-resource').click()
     assert p.url.endswith('#/learn/rotation')
     p.go_back()
     expect(p.locator('#lib-map-select')).to_have_value('rotation')
+    p.goto(standalone+'#/knowledge-map?focus=equation%3Anernst')
+    p.locator('#kg-open-resource').click()
+    expect(p.locator('#equation-nernst')).to_have_attribute('open','')
+    p.goto(standalone+'#/knowledge-map?focus=experiment%3Aeis')
+    p.locator('#kg-open-resource').click()
+    expect(p.locator('#ws-experiment')).to_have_value('eis')
     p.goto(standalone+'#/knowledge-map?focus=not-a-lesson')
     expect(p.locator('#lib-map-select')).to_have_value('interface')
     p.goto(standalone+'#/explore/ir-tafel?f=100')

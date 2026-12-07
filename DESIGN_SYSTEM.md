@@ -40,3 +40,6 @@ Learn reuses existing chapter anchors, palette and grid. Eight subject options a
 
 ## Learning experience candidate
 Use native compact course disclosures, stable course deep links, optional reading marks, existing palette, 44 px controls, and focused practice sections inside canonical articles. Cottrell plot uses existing science.js values, axes and unit labels, accessible endpoint caption, no animation, deterministic variants. No new top-level route. Screenshot evidence required at 360/1440 widths; responsive checks at 360/390/768/1440; manually inspect before approval. Course user journey: Paths → first principles → mark reading → next lesson → resume. Research journey: existing lesson → related synthetic lab → existing Research workflow; no new transfer algorithm.
+
+## Typed knowledge map candidate
+Use focused resource search and native grouped relationship disclosures rather than a full-network hairball. Retain all legacy lesson focus keys, support share links and category filter, preserve green scientific identity and keyboard focus. Display relation direction, resource type and provenance as text, not color alone. Verify mobile/desktop screenshots and actual keyboard operation before approval.

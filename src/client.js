@@ -390,6 +390,7 @@ function searchResults(q) {
       "protocol-" + i,
     ]),
     ...studyCourses().map(c=>["paths",c.title,c.objective,"Learning path",c.lessons.join(" "),"course-"+c.id]),
+    ...kgSearchExtras(),
     ...trouble.map(([s, id, d], i) => [
       "analyze",
       s,
@@ -425,10 +426,9 @@ function searchResults(q) {
       " results</p>" +
       found
         .map(
-          ([r, s, d, c, , anchor]) =>
+          ([r, s, d, c, , anchor,params]) =>
             '<a class="row" href="' +
-            url(r) +
-            (anchor ? (single ? "?open=" : "#") + anchor : "") +
+            esc(kgURL({route:r,anchor,params},url)) +
             '"><div><strong>' +
             s +
             "</strong><p>" +
@@ -540,7 +540,8 @@ function openAtlasAnchor(anchor){
   const q=document.getElementById("protocol-search");if(q&&q.value){q.value="";q.dispatchEvent(new Event("input",{bubbles:true}));}
  }
  if(dst.matches("[data-curriculum-chapter]")&&document.getElementById("curriculum-reset"))document.getElementById("curriculum-reset").click();
- if(dst.id.startsWith("definition-")){const q=document.querySelector('[data-simple-filter="glossary-index"]');if(q&&q.value){q.value="";q.dispatchEvent(new Event("input",{bubbles:true}));}}
+ const index=dst.id.startsWith("definition-")?"glossary-index":dst.id.startsWith("equation-")?"equation-index":dst.id.startsWith("source-")?"source-index":null;
+ if(index){const q=document.querySelector('[data-simple-filter="'+index+'"]');if(q&&q.value){q.value="";q.dispatchEvent(new Event("input",{bubbles:true}));}}
  if(dst.tagName==="DETAILS")dst.open=true;
  for(let parent=dst.parentElement;parent;parent=parent.parentElement)if(parent.tagName==="DETAILS")parent.open=true;
  dst.scrollIntoView();
@@ -584,16 +585,16 @@ function init() {
       location.href = url("search") + "?q=" + encodeURIComponent(q);
     };
   });
-  if (route === "analyze"){mountDataWorkbench();libDiagnosticMount(url);}
+  if (route === "analyze"){mountDataWorkbench();libDiagnosticMount(url,query);}
   if (route === "knowledge-map") libMapMount(url,query);
-  if (["surface-explorer","mechanism-library","advanced-lab","comparison"].includes(route)) advMount(route,url);
+  if (["surface-explorer","mechanism-library","advanced-lab","comparison"].includes(route)) advMount(route,url,query);
   mountAtlasDiscovery();
   mountCurriculumIndex();
   mountStudyExercise();
   mountStudyProgress(query);
   mountFigureControls();
-  if (route === "virtual-lab") wsMountLab(url);
-  if (route === "research") { wsMountAnalysis(); rdMount(); }
+  if (route === "virtual-lab") wsMountLab(url,query);
+  if (route === "research") { wsMountAnalysis(query); rdMount(); }
   wsMountMechanism(url);
   if (route === "search") {
     let input = document.querySelector("input[name=q]");
