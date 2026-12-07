@@ -324,7 +324,7 @@ function wsSim(id,p){
  return {rows,points,comparison,summary,transfer,mode,columns,axes:exp.axes};
 }
 function wsCSV(headers,rows){return headers.join(",")+"\n"+rows.map(r=>r.map((x,i)=>headers.at(-1)==="valid_1"&&r.at(-1)===0&&(i===5||i===6)?"":Object.is(x,-0)?"-0":String(x)).join(",")).join("\n");}
-function wsDownload(name,body,type="text/csv"){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([body],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+function wsDownload(name,body,type="text/csv"){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([body],{type}));a.href=u;a.download=name;a.hidden=true;document.body.appendChild(a);try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}}
 function wsTable(headers,rows,limit=8){return '<div class="tablewrap"><table><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.slice(0,limit).map(r=>'<tr>'+r.map(x=>'<td>'+esc(Number(x).toPrecision(5))+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';}
 function wsPlot(points,axes,comparison=null,domains={}){
  // Conventional two-product RRDE estimates have meaningful fixed physical scales.
