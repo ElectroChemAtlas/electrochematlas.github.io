@@ -106,3 +106,6 @@ Registry tests validate exact coverage, unique IDs, non-orphan lessons, edge end
 
 ## Foundational lesson candidate
 Ten canonical records, twenty model scenario benchmarks, source assignment and knowledge graph, old anchors and checks preserved. Source verification limited to named definitions/identity and mathematical checks; full independent review pending. See PHASE_E_STATUS.md. Exact-head CI and actual screenshots required before integration.
+
+## Physical illustration candidate
+Test signed and limiting relations, scenario consistency, cursor sample identity, invalid-state clearing, picker behavior and offline interaction. Exact-head CI and manual screenshot inspection outstanding. Preserve original engines, content and pending editorial decisions.

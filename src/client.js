@@ -163,6 +163,35 @@ function mountPlotControls(){
  document.querySelectorAll("svg.plot[data-plot]").forEach(plotControls);
 }
 
+
+// Keep the teaching illustration independent of the model readout, graph, CSV,
+// baseline and numerical table. A visualization error must never hide a valid model result.
+function mountFoundationVisual(target,m){
+ const article=target.closest("[data-foundation-lesson]"),lesson=article?.dataset.foundationLesson,spec=foundationVisuals[lesson];
+ if(!spec||spec.model!==m.id)return null;
+ const panel=document.createElement("section");panel.className="fv-panel";panel.dataset.foundationVisual=lesson;panel.setAttribute("aria-label","Live physical illustration");
+ target.querySelector("#output").before(panel);
+ let cursor=200;
+ return {
+  update(p,result){
+   try{
+    const state=fvState(lesson,p,result);
+    panel.innerHTML=fvMarkup(state,cursor);
+    const scrub=panel.querySelector("[data-fv-scrub]");
+    if(scrub){scrub.oninput=()=>{
+     cursor=Number(scrub.value);
+     panel.querySelector("[data-fv-cv-plots]").innerHTML=fvCVPlots(state,cursor);
+     const summary=fvCursorSummary(state,cursor);
+     panel.querySelector("[data-fv-cursor-status]").textContent=summary;
+     scrub.setAttribute("aria-valuetext",summary);
+    };scrub.setAttribute("aria-valuetext",fvCursorSummary(state,cursor));}
+   }catch(e){panel.innerHTML='<p class="notice" role="status">Illustration unavailable for this model state. The numerical model below remains separate. '+esc(e.message)+'</p>';}
+  },
+  clear(){panel.innerHTML='<p class="model-scope">Correct the model parameters to update the physical illustration.</p>';},
+  reset(){cursor=200;}
+ };
+}
+
 function mountModel(m) {
   const target = document.querySelector("#model");
   target.innerHTML =
@@ -243,6 +272,7 @@ function mountModel(m) {
     container.append(slider);
     target.querySelector(".fields").after(container);
   }
+  const physicalVisual=mountFoundationVisual(target,m);
   let last, baseline=null;
   const isEnergy=["che","oer-che","her-che"].includes(m.id);
   function draw() {
@@ -307,6 +337,7 @@ function mountModel(m) {
           )
           .join("") +
         "</tbody></table></div></details>";
+      physicalVisual?.update(p,last);
       out.querySelector("#compare").onclick=()=>{baseline={points:last.points.map(row=>[...row]),axes:[...last.axes]};draw();};
       if(baseline)out.querySelector("#clear-baseline").onclick=()=>{baseline=null;draw();};
       out.querySelector("#csv").onclick = () => {
@@ -323,6 +354,7 @@ function mountModel(m) {
       };
     } catch (e) {
       last = null;
+      physicalVisual?.clear();
       out.innerHTML =
         '<p class="notice" role="alert">' + esc(e.message) + "</p>";
     }
@@ -332,6 +364,7 @@ function mountModel(m) {
   }
   target.querySelector("#reset").onclick = () => {
     baseline=null;
+    physicalVisual?.reset();
     defaults();
     if (target.querySelector("#preset"))
       target.querySelector("#preset").selectedIndex = 0;

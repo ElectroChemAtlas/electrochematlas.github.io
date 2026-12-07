@@ -46,3 +46,6 @@ Use focused resource search and native grouped relationship disclosures rather t
 
 ## Foundational lesson module contract v1
 Retain canonical article headings, anchors, model picker, native MathML and original exercise/CSV/plot controls. Add focused sections, accessible text derivation steps, two-column scenario and evidence cards (single column on mobile), native disclosure answers, explicit 44 px preset buttons, and a live status message. Module dispatch requires a registered renderer and mount hook where interactive; model-investigation uses complete validated parameter presets and the existing model. Test 360/390/768/1440, light/dark screenshots, standalone and offline. No new storage or research-data mutation.
+
+## Model-linked physical illustrations
+Use existing model inputs as the single control surface. Render a scoped view before the original numerical readout, with accessible descriptions, numeric rows, readable units, solid/dashed traces and signed locations. Native range for CV cursor, no animated playback or external graphics. Preserve numerical plot, CSV, baseline, model picker and original static figures. Responsive light/dark screenshot review required. Visual errors clear or isolate without suppressing numerical results.
