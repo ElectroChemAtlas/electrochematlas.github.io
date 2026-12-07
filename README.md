@@ -72,3 +72,6 @@ Shared scientific plots now offer manual ranges, zoom, logarithmic transforms fo
 Audit corrections, ideal FCC surface explorer, interactive oxygen adsorption geometry, nine additional synthetic teaching experiments and qualitative materials/reaction comparison. Independent scientific review pending. These extensions do not constitute a complete mechanistic or materials database.
 
 Advanced experiment exports contain both x and y values for comparison traces; impedance CSV also includes frequency. The reaction comparison reuses the established balanced equations and scientific context.
+
+### B3 development candidate (not a release)
+The mechanism library and four existing reaction lessons share a branch-aware molecular player with nine formal pathways, explicit species/site accounting, cumulative electron/proton/hydroxide bookkeeping and SVG snapshot export. See the scientific review register for scope and sources. This branch is based on v0.7.1; the separate B1 draft is not included. Candidate version metadata is intentionally unchanged pending release integration.

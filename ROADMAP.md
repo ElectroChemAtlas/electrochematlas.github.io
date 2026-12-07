@@ -30,3 +30,6 @@ Priority A implementation: RRDE, signed regression, numerical and export integri
 
 ## Next after v0.7.1: version 0.8
 Ideal, benchmarked FCC/BCC/HCP lattice and surface exploration, adsorption-site geometry, and balanced molecular reaction illustrations. Preserve ideal-vs-working-state distinctions. Expand material profiles with appropriate sources; do not generate material-specific Pourbaix predictions without validated thermodynamic datasets.
+
+## B3 — molecular mechanism candidate (independent of B1 draft)
+First increment: four reaction families, nine continuous formal pathways with acid/alkaline bookkeeping, original SVG and selected-state export. Preserve the separate B1 crystallography draft. Defer additional crystallography and broad material expansion. Pending: exact-head CI and screenshot inspection, independent scientific review, additional reactions and material-specific mechanisms; C/D/E follow validated release boundaries. Release version metadata remains at the production baseline until coordinated release authorization.
