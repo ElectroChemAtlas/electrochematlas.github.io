@@ -322,7 +322,7 @@ function rdTasksMount(root,api){
   const select=btn('dataset-select');select.innerHTML=option('','Choose active dataset')+list.map(q=>option(q.dataset.id,`${q.dataset.source.filename.slice(0,55)} · ${q.dataset.source.origin}`)).join('');select.value=e?.dataset.id||'';btn('remove-dataset').disabled=!e;
   for(const el of root.querySelectorAll('[data-ra-context]'))el.textContent=e?`${e.dataset.source.origin==='synthetic'?'Synthetic teaching data':'Experimental data'} · ${e.dataset.source.filename} · ${e.view.sourceLines.length} active rows · ${e.view.recipe.length} applied operations`:'No active dataset. Import data or load a matching synthetic example.';
   $('project-list').innerHTML=`<p class="model-scope">${list.length} / ${atlasResearch.MAX_DATASETS} datasets in memory</p>`+list.map(q=>`<div class="ra-project-entry"><strong>${esc(q.dataset.source.filename.slice(0,90))}</strong><small>${esc(q.dataset.source.origin)} · ${q.view.sourceLines.length} rows · ${q.view.recipe.length} transformations · ${esc(q.dataset.metadata.sampleId||'Sample ID unspecified')}</small></div>`).join('');
-  if(changed){state.key=key;state.registryKey=rk;fit.refresh();plot.refresh();stats.refresh();}
+  if(changed){if(rk!==state.registryKey)for(const rec of Object.values(state.records))if(rec.stats)rec.stats.verified=false;state.key=key;state.registryKey=rk;fit.refresh();plot.refresh();stats.refresh();}
   for(const task of ['plot','fit','spectra','stats'])btn(task+'-run').disabled=!e;for(const k of ['project-save','project-export','project-report'])btn(k).disabled=!list.length;
  }
  btn('dataset-select').onchange=()=>{const id=btn('dataset-select').value;if(id)api.activate(id);else refresh();};

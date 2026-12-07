@@ -151,7 +151,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         expect(rp.locator('#ra-fit-status')).to_contain_text('synthetic example loaded')
         rp.locator('#rd-fit-run').click()
         expect(rp.locator('#ra-fit-status')).to_contain_text('output rows')
-        assert rp.locator('#ra-fit-output svg.ra-chart').count()==2
+        rp.locator('#rd-fit-task').screenshot(path='screenshots/research-fit-first.png',animations='disabled')
+        assert rp.locator('#ra-fit-output svg.ra-chart').count()==2, rp.locator('#ra-fit-output').inner_text()
         tafel_id=rp.locator('#rd-dataset-select').input_value()
         with rp.expect_download() as save:rp.locator('#rd-fit-json').click()
         doc=json.loads(save.value.path().read_text())
@@ -161,7 +162,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         expect(rp.locator('#ra-fit-status')).to_contain_text('synthetic example loaded')
         rp.locator('#rd-fit-run').click()
         expect(rp.locator('#ra-fit-status')).to_contain_text('output rows',timeout=30000)
-        assert rp.locator('#ra-fit-output svg.ra-chart').count()==4
+        assert rp.locator('#ra-fit-output svg.ra-chart').count()==4, rp.locator('#ra-fit-output').inner_text()
         rp.locator('#rd-spectra-tab').click()
         rp.locator('#ra-spectra-method').select_option('peaks')
         rp.locator('#rd-spectra-example').click()
