@@ -506,7 +506,7 @@ function init() {
   mountAtlasDiscovery();
   mountFigureControls();
   if (route === "virtual-lab") wsMountLab(url);
-  if (route === "research") wsMountAnalysis();
+  if (route === "research") { wsMountAnalysis(); rdMount(); }
   wsMountMechanism(url);
   if (route === "search") {
     let input = document.querySelector("input[name=q]");
