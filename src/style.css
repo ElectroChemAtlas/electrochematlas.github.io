@@ -1100,19 +1100,19 @@ footer a{overflow-wrap:anywhere}
 /* Research workspace: shared palette, type and scientific chart tokens. */
 #rd-workspace [hidden]{display:none!important}
 #rd-workspace .rd-nav button[aria-pressed=true]{background:var(--pale);border-color:var(--green);color:var(--green);font-weight:700}
-#rd-workspace .rd-panel{padding-block:14px;min-width:0;overflow-wrap:anywhere}
-#rd-workspace .rd-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:12px 0}
-#rd-workspace label,#rd-workspace select,#rd-workspace input,#rd-workspace textarea{min-width:0;max-width:100%;box-sizing:border-box}
-#rd-workspace input:not([type=checkbox]),#rd-workspace select,#rd-workspace textarea{width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}
-#rd-workspace textarea{resize:vertical}
-#rd-workspace .rd-check{display:flex;align-items:center;gap:8px;align-self:end;padding-block:8px}
-#rd-workspace .rd-map-row{border-top:1px solid var(--line);padding-block:10px}
-#rd-workspace .rd-map-row>strong{display:block;color:var(--green);font-size:1.04rem}
-#rd-workspace .rd-map-row>small{display:block;color:var(--muted);overflow-wrap:anywhere}
-#rd-workspace #rd-params>label{display:block;margin:10px 0}
-#rd-workspace #rd-recipe{padding-inline-start:20px;max-height:18rem;overflow:auto}
-#rd-workspace #rd-recipe small{display:block;color:var(--muted);overflow-wrap:anywhere}
-#rd-workspace #rd-preview,#rd-workspace #rd-confirm{min-height:44px;margin-block:8px}
-#rd-workspace .ws-layout>div{min-width:0}
-#rd-workspace .plot{width:100%;height:auto;max-width:100%;display:block}
-#rd-workspace #rd-plot p{margin-block:5px}
+#rd-data .rd-panel{padding-block:14px;min-width:0;overflow-wrap:anywhere}
+#rd-data .rd-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:12px 0}
+#rd-data label,#rd-data select,#rd-data input,#rd-data textarea{min-width:0;max-width:100%;box-sizing:border-box}
+#rd-data input:not([type=checkbox]),#rd-data select,#rd-data textarea{width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}
+#rd-data textarea{resize:vertical}
+#rd-data .rd-check{display:flex;align-items:center;gap:8px;align-self:end;padding-block:8px}
+#rd-data .rd-map-row{border-top:1px solid var(--line);padding-block:10px}
+#rd-data .rd-map-row>strong{display:block;color:var(--green);font-size:1.04rem}
+#rd-data .rd-map-row>small{display:block;color:var(--muted);overflow-wrap:anywhere}
+#rd-data #rd-params>label{display:block;margin:10px 0}
+#rd-data #rd-recipe{padding-inline-start:20px;max-height:18rem;overflow:auto}
+#rd-data #rd-recipe small{display:block;color:var(--muted);overflow-wrap:anywhere}
+#rd-data #rd-preview,#rd-data #rd-confirm{min-height:44px;margin-block:8px}
+#rd-data .ws-layout>div{min-width:0}
+#rd-data .plot{width:100%;height:auto;max-width:100%;display:block}
+#rd-data #rd-plot p{margin-block:5px}
