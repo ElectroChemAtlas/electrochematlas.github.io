@@ -193,6 +193,19 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         rp.locator('#rd-plot-tab').click()
         rp.locator('#rd-plot-run').click()
         expect(rp.locator('#ra-plot-output svg.ra-chart').first).to_be_visible()
+        # Tight offset range must retain distinct numeric ticks; zoom/pan limits must survive project reopen.
+        rp.locator('#ra-plot-xmin').evaluate('el=>el.closest("details").open=true')
+        rp.locator('#ra-plot-xmin').fill('0.60001')
+        rp.locator('#ra-plot-xmax').fill('0.60009')
+        rp.locator('#rd-plot-run').click()
+        ticks=rp.locator('#ra-plot-output svg.ra-chart .plot-x-tick').all_text_contents()
+        assert len(ticks)>=3 and len(set(ticks))==len(ticks),ticks
+        rp.locator('#rd-plot-reset').click()
+        rp.locator('#rd-plot-zoom').click()
+        rp.locator('#rd-plot-right').click()
+        saved_bounds=[float(rp.locator('#ra-plot-'+k).input_value()) for k in ['xmin','xmax']]
+        assert saved_bounds[1]>saved_bounds[0] and saved_bounds[1]-saved_bounds[0]<0.12
+        if i==0:rp.locator('#rd-plot-task').screenshot(path='screenshots/research-plot-audit.png',animations='disabled',style='header {visibility:hidden!important}')
         rp.locator('#rd-projects-tab').click()
         rp.locator('#ra-project-title').fill('Phase D browser roundtrip')
         rp.locator('#ra-project-notes').fill('Local synthetic verification <script>no execution</script>')
@@ -203,6 +216,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         project_bytes=save.value.path().read_bytes()
         manifest=json.loads(project_bytes)
         assert len(manifest['datasets'])==4 and manifest['schemaVersion']==1
+        assert [manifest['plotSettings'][tafel_id][k] for k in ['xmin','xmax']]==saved_bounds
         rp.reload()
         rp.locator('#rd-projects-tab').click()
         expect(rp.locator('#ra-project-saved option').filter(has_text='Phase D browser roundtrip')).to_have_count(1)
@@ -210,6 +224,10 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         rp.locator('#rd-project-open').click()
         expect(rp.locator('#ra-project-status')).to_contain_text('Restored 4 verified datasets')
         rp.locator('#rd-dataset-select').select_option(tafel_id)
+        rp.locator('#rd-plot-tab').click()
+        assert [float(rp.locator('#ra-plot-'+k).input_value()) for k in ['xmin','xmax']]==saved_bounds
+        rp.locator('#rd-plot-run').click()
+        expect(rp.locator('#ra-plot-output svg.ra-chart').first).to_be_visible()
         rp.locator('#rd-fit-tab').click()
         rp.locator('#rd-fit-replay').click()
         expect(rp.locator('#ra-fit-status')).to_contain_text('output rows')
