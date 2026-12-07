@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {createHash} from 'node:crypto';
 const env=vm.createContext({crypto:globalThis.crypto,TextEncoder,TextDecoder});
-for(const f of ['research-data','research-workspace']) vm.runInContext(readFileSync(new URL('../src/'+f+'.js',import.meta.url),'utf8'),env);
+for(const f of ['research-data','research-analysis','research-methods','research-workspace','research-tasks']) vm.runInContext(readFileSync(new URL('../src/'+f+'.js',import.meta.url),'utf8'),env);
 const d=vm.runInContext('atlasData',env),plot=vm.runInContext('rdPlotSeries',env);
 const arr=a=>Array.from(a);
 const raw='t (ms),E (mV),I (mA)\n0,100,-2\n1000,200,-4\n2000,100,-6\n';

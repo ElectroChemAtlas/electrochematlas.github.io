@@ -56,6 +56,6 @@ test('30 mV/dec preset substantially increases apparent slope without changing b
  const q=m.presets.find(x=>x.id==='transition').p;assert.equal(q.b,30);assert.ok(m.fit(q).slope>45);
 });
 test('specialist route, native MathML and crosslinks render in shared Atlas',()=>{
- const e=vm.createContext({});for(const file of ['science','models','content','field','curriculum','illustrations','data','research','research-data','research-workspace','ir-tafel','ir-tafel-ui','home','library','advanced','render'])vm.runInContext(read('src/'+file+'.js','utf8'),e);
+ const e=vm.createContext({});for(const file of ['science','models','content','field','curriculum','illustrations','data','research','research-data','research-analysis','research-methods','research-workspace','research-tasks','ir-tafel','ir-tafel-ui','home','library','advanced','render'])vm.runInContext(read('src/'+file+'.js','utf8'),e);
  const h=vm.runInContext('page("explore/ir-tafel",r=>"/"+r+"/")',e);assert.match(h,/Influence of iR Compensation on Tafel Analysis/);assert.match(h,/id="it-main"/);assert.match(h,/<math display="block"/);assert.ok(!h.includes('>undefined<'));assert.match(vm.runInContext('page("learn/tafel-method",r=>"/"+r+"/")',e),/explore\/ir-tafel/);assert.match(vm.runInContext('page("explore",r=>"#\/"+r)',e),/#\/explore\/ir-tafel/);
 });
