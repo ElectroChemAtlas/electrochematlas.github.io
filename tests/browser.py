@@ -247,6 +247,37 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             p.locator('#ws-analyze').click()
             assert 'Cathodic charge' in p.locator('#ws-analysis-output').inner_text()
             p.goto(base+'virtual-lab/')
+        for experiment in ['corrosion','seccm','atr-seiras','pm-irras','raman-sec','uvvis-nir','xps-spectrum','xrd-pattern','xas-edge','exafs-shell','operando-sync']:
+            p.locator('#ws-experiment').select_option(experiment)
+            assert p.locator('#ws-lab-output .plot').first.is_visible(),experiment
+            assert p.locator('#ws-lab-output table').count()==0
+            assert p.locator('#ws-cell svg').count()==1
+            assert p.locator('#ws-lab-export').is_enabled() and p.locator('#ws-send').is_enabled()
+            with p.expect_download() as save:p.locator('#ws-lab-export').click()
+            assert save.value.suggested_filename=='atlas-synthetic-'+experiment+'.csv'
+            assert len(Path(save.value.path()).read_text().splitlines())>80
+            if experiment=='seccm':assert p.locator('.c-map-grid .c-map').count()==3
+            if experiment in ['atr-seiras','pm-irras','raman-sec','uvvis-nir']:
+                assert p.locator('.c-map').count()==1
+                with p.expect_download() as save:p.locator('#c-map-export').click()
+                assert len(Path(save.value.path()).read_text().splitlines())>7000
+            if experiment=='operando-sync':assert '100.0000%' in p.locator('#ws-lab-output').inner_text()
+            if i==0 and experiment in ['corrosion','seccm','atr-seiras','xrd-pattern','operando-sync']:
+                for width in [360,1440]:
+                    p.set_viewport_size({'width':width,'height':900})
+                    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(experiment,width)
+                    p.locator('html').evaluate("el=>el.dataset.theme='light'")
+                    p.locator('#virtual-workspace').screenshot(path=f'screenshots/phase-c-{experiment}-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+        p.locator('.c-training summary').click()
+        p.locator('#c-case').select_option('1');p.locator('#c-case-load').click()
+        assert p.locator('#ws-experiment').input_value()=='seccm' and p.locator('[name=activity]').input_value()=='0'
+        p.locator('[data-choice="1"]').click();assert 'Correct.' in p.locator('#c-case-feedback').inner_text()
+        p.locator('#ws-send').click();expect(p.locator('h1')).to_have_text('Advanced experimental data analysis')
+        assert p.locator('#ws-mode').input_value()=='overlay'
+        assert 'Synthetic trace transferred' in p.locator('#ws-origin').inner_text()
+        p.locator('#ws-analyze').click()
+        assert p.locator('#ws-analysis-output .plot').first.is_visible()
+        p.goto(base+'virtual-lab/')
         p.locator('#ws-experiment').select_option('rrde')
         nplot=p.locator('#rrde-apparent-n .plot')
         assert nplot.locator('.plot-y-tick').all_text_contents()==['2','2.5','3','3.5','4']

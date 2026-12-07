@@ -73,6 +73,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert p.locator('.kinetic-cv-diagnostics .plot').count()==2
             with p.expect_download() as save:p.locator('#ws-lab-export').click()
             assert save.value.suggested_filename=='atlas-synthetic-'+experiment+'.csv'
+        for experiment in ['seccm','atr-seiras','xrd-pattern','operando-sync']:
+            p.locator('#ws-experiment').select_option(experiment)
+            assert p.locator('#ws-lab-output .plot').first.is_visible()
+            assert p.locator('#ws-lab-output table').count()==0
+        p.locator('#ws-send').click();p.locator('#ws-analyze').click()
+        assert p.locator('#ws-analysis-output .plot').first.is_visible()
         p.goto(base+'advanced-lab/');p.locator('#adv-experiment').select_option('xps');assert p.locator('#adv-output .plot').is_visible()
         p.goto(base+'materials/pd/');assert 'octahedral' in p.locator('main').inner_text()
         p.goto(base+'characterization/xps/');assert p.locator('math').count()==1

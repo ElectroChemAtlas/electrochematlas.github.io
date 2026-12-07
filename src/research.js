@@ -124,7 +124,7 @@ const cExperiments=[
  cExperiment("atr-seiras","C4.1 · ATR-SEIRAS potential-dependent difference spectrum",["center","shift","width","potential","amplitude","tiltDeg","opticalGain","bandRatio"],"infrared","stark-tuning",["Wavenumber (cm⁻¹)","Illustrative absorbance"],["wavenumber_cm_1","reference","sample_ideal","sample_measured","difference"],"Two synthetic Gaussian surface bands with one-electron equilibrium occupancy, apparent linear tuning and cos² tilt weighting for a normal-field-dominated idealization. Enhancement is a user-defined multiplier, not an optical field calculation; no universal selection rule on rough films or molecular assignment is inferred.","atr-seiras",cRefs.atr),
  cExperiment("pm-irras","C4.2 · PM-IRRAS polarization and orientation",["center","shift","width","potential","amplitude","tiltDeg","polarLeak"],"infrared","stark-tuning",["Wavenumber (cm⁻¹)","Illustrative differential response"],["wavenumber_cm_1","p_channel","s_channel","p_minus_s_ideal","p_minus_s_measured","reference_p_minus_s"],"Idealized normal dipole sensitivity in p and adjustable s leakage. The shown p−s response is a linear teaching proxy, not the actual normalized PM signal, transfer function or calibration. No fitted orientation is established from intensity alone.","pm-irras",cRefs.pm),
  cExperiment("raman-sec","C4.3 · Raman spectroelectrochemistry",["ramanCenter","shift","width","potential","amplitude","bandRatio","opticalGain"],"spectroscopy","vibration-isotope",["Raman shift (cm⁻¹)","Illustrative Raman intensity (a.u.)"],["raman_shift_cm_1","reference_intensity","ideal_intensity","measured_intensity","difference"],"Two synthetic Gaussian Raman bands with independent state weights and apparent shifts; arbitrary intensity proportional to occupancy under fixed optical conditions. Raman probes polarizability changes, not IR dipole selection rules. Enhancement factor is illustrative; no Raman tensor, resonance or SERS electromagnetic calculation.","raman",cRefs.atr),
- cExperiment("uvvis-nir","C4.4 · UV–Vis/NIR redox spectroelectrochemistry",["potential","opticalC","pathCm","extinction","bandRatio"],"uvvis","beer-lambert",["Wavelength (nm)","Absorbance"],["wavelength_nm","reference_absorbance","ideal_absorbance","measured_absorbance","oxidized_fraction","reduced_fraction"],"Two homogeneous noninteracting soluble redox states, total concentration fixed, one-electron equilibrium occupancy at 298.15 K and arbitrary Gaussian extinction spectra near 480 and 950 nm. Beer–Lambert additive absorbance; no scattering, gradients, optical saturation correction or molecular assignments.",null,cRefs.uv),
+ cExperiment("uvvis-nir","C4.4 · UV–Vis/NIR redox spectroelectrochemistry",["potential","opticalC","pathCm","extinction","bandRatio"],"uvvis","beer-lambert",["Wavelength (nm)","Absorbance"],["wavelength_nm","reference_absorbance","ideal_absorbance","measured_absorbance","oxidized_fraction","reduced_fraction"],"Two homogeneous noninteracting soluble redox states, total concentration fixed, one-electron equilibrium occupancy at 298.15 K and arbitrary Gaussian extinction spectra near 480 and 950 nm. Beer–Lambert additive absorbance; no scattering, gradients, optical saturation correction or molecular assignments.","uvvis",cRefs.uv),
  cExperiment("xps-spectrum","C5.1 · XPS attenuation and energy referencing",["xpsDepth","xpsLambda","emitAngle","chargeShift","xpsWidth"],"xps","xps-attenuation",["Binding energy (eV)","Synthetic intensity (a.u.)"],["binding_energy_eV","uncoated_reference","substrate_component","overlayer_component","ideal_total","measured_total"],"Two fictional Gaussian singlets with a common energy shift, substrate attenuation exp(−d/(λ cosθ)), complementary overlayer proxy 1−attenuation, equal sensitivity in this toy model. Not a real-element spectrum, quantitative overlayer fit, spin-orbit model or chemical-state assignment; no inelastic background.","xps",cRefs.xps),
  cExperiment("xrd-pattern","C5.2 · FCC XRD strain and broadening",["lattice","strainPct","crystSize","instWidth"],"xrd","bragg",["2θ (deg)","Synthetic intensity (a.u.)"],["two_theta_deg","unstrained_reference","strained_ideal","measured_intensity"],"Cubic FCC allowed 111, 200, 220, 311, 222 reflections at Cu Kα nominal λ=1.5406 Å. Uniform lattice strain shifts d spacings; Scherrer size broadening plus Gaussian instrumental width in quadrature. Illustrative fixed reflection heights, no structure-factor intensity refinement, texture, Kα doublet or strain distribution.","xrd",cRefs.xrd),
  cExperiment("xas-edge","C5.3 · XAS normalized edge and reference mixing",["edgeShift","edgeWidth","whiteLine","xasMix"],"xas",null,["Energy relative to nominal edge (eV)","Normalized synthetic absorption"],["relative_energy_eV","reference_A","reference_B","ideal_mixture","measured_mixture"],"Phenomenological logistic absorption edge plus Gaussian white line for two fictional references. Linear mixing of normalized absorption assumes identical edge normalization and no self-absorption. Not ab initio XANES/EXAFS; no oxidation-state calibration, coordination number, bond-length fit or elemental identification.","xas",cRefs.xas),
@@ -167,7 +167,7 @@ function cXrdPeaks(p,strain){
   return {angle:2*t*180/Math.PI,width,height:[1,.5,.32,.25,.12][i]};
  }).filter(Boolean);
 }
-function cDetector(state,input,dt,tau,recovery){
+function cDetector(state,input,dt,tau){
  const a=-Math.expm1(-dt/tau),newState=state*(1-a)+input*tau*a;
  // Output is mass-balanced bin average (input is already recovery-adjusted).
  return {state:newState,output:(state+input*dt-newState)/dt};
@@ -181,7 +181,7 @@ function cSync(p){
   const massRate=jd*1e-3/(p.n*F)*p.molMass*1e9,gasRate=jg*1e-3/(4*F)*1e9;
   Q+=u*dt/1000;m+=massRate*dt/1000;o+=gasRate*dt;
   if(m>p.initialFilm+1e-9)throw Error("Prescribed dissolution exceeds initial film inventory; reduce current, pulse duration or dissolution fraction, or increase film mass.");
-  const a=cDetector(im,massRate*rec,dt,p.detectorTau,rec),b=cDetector(io,gasRate*rec,dt,p.detectorTau,rec);
+  const a=cDetector(im,massRate*rec,dt,p.detectorTau),b=cDetector(io,gasRate*rec,dt,p.detectorTau);
   im=a.state;io=b.state;icp+=a.output*dt;dems+=b.output*dt;
   const cMolL=a.output*1e-9/p.molMass/(p.flowMl/60000),abs=p.extinction*p.pathCm*cMolL;
   rows.push([t,u,u+p.pulseI*p.noise/100*wsNoise(i),jd,jg,Q,m,o,m*1000/(p.area*17.7),a.output,b.output,icp,dems,im,io,abs]);
@@ -256,8 +256,8 @@ function cDiagnostics(exp,p,r){
  return h;
 }
 function cSpectralMapExport(id,p){
- const rows=wsLin(-.2,.2,21).flatMap(E=>cOpticalX(id,p).map(x=>{const a=cOptical(id,p,x,E);return [E,x,Array.isArray(a)?a[0]-a[1]:a];}));
- return wsCSV(["E_relative_V",id==="uvvis-nir"?"wavelength_nm":"wavenumber_cm_1","ideal_signal"],rows);
+ const keys=Object.keys(p),rows=wsLin(-.2,.2,21).flatMap(E=>cOpticalX(id,p).map(x=>{const a=cOptical(id,p,x,E);return [E,x,Array.isArray(a)?a[0]-a[1]:a];}));
+ return wsCSV(["E_relative_V",id==="uvvis-nir"?"wavelength_nm":"wavenumber_cm_1","ideal_signal",...keys.map(k=>"parameter_"+k)],rows.map(r=>[...r,...keys.map(k=>p[k])]));
 }
 const cCases=[
  {id:"corrosion",title:"C7 · Open circuit is not zero corrosion",changes:{passive:3},question:"At the mixed potential, does zero net current establish zero metal dissolution?",choices:["Yes, because net current is zero.","No, anodic and cathodic partial currents can cancel."],answer:1,explain:"Mixed potential balances opposing partial currents; the dissolution rate is conditional on the anodic metal-oxidation fraction."},
