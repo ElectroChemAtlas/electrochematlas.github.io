@@ -1,0 +1,167 @@
+/* ElectroChem Atlas — Research import and processing interface. Maintainer: Dr. Pouya Hosseini. Independent scientific review pending. */
+function rdWorkspaceMarkup(legacy){
+ return `<section id="rd-workspace" aria-label="Research tasks">
+ <div class="ws-buttons rd-nav" aria-label="Research workspace tasks"><button type="button" id="rd-data-tab" aria-pressed="true" aria-controls="rd-data">Import &amp; process</button><button type="button" id="rd-legacy-tab" aria-pressed="false" aria-controls="rd-legacy">Technique analysis</button></div>
+ <div id="rd-data">
+ <section class="panel rd-panel"><h2>Data import</h2><p class="model-scope">Experimental data stay in this browser session. Nothing is uploaded or saved automatically. Export the original file and recipe before leaving.</p>
+ <div class="ws-buttons"><button id="rd-demo" type="button">Load synthetic CV example</button><button id="rd-clear" type="button">Clear workspace</button></div>
+ <div class="rd-fields"><label>Local UTF-8 text file<input id="rd-file" type="file" accept=".csv,.tsv,.txt,.asc,.dat,.mpt,.dta,text/plain,text/csv"></label><label>Data origin<select id="rd-origin"><option value="">Choose origin</option><option value="experimental">Experimental</option><option value="synthetic">Synthetic / teaching</option></select></label></div>
+ <p class="model-scope">Generic delimited text only (2 MB, 50,000 rows, 64 columns). Binary and instrument-specific parsing are not supported. Use an explicit instrument text export.</p>
+ <details id="rd-paste-panel"><summary>Paste delimited text instead</summary><label>Source text<textarea id="rd-text" rows="5" spellcheck="false"></textarea></label></details>
+ <div class="rd-fields"><label>Delimiter<select id="rd-delimiter"><option value="auto">Detect unambiguous</option><option value=",">Comma</option><option value=";">Semicolon</option><option value="tab">Tab</option></select></label><label>Decimal separator<select id="rd-decimal"><option value=".">Decimal point</option><option value=",">Decimal comma</option></select></label><label>Skip preamble lines<input id="rd-skip" type="number" min="0" max="10000" step="1" value="0"></label><label class="rd-check"><input id="rd-header" type="checkbox" checked> First record is a header</label></div>
+ <details><summary>Optional experimental metadata</summary><div class="rd-fields"><label>Sample or replicate ID<input id="rd-sample" maxlength="160"></label><label>Potential reference / calibration<input id="rd-reference" maxlength="200" placeholder="Not specified"></label><label>Electrolyte and conditions<input id="rd-conditions" maxlength="500"></label></div></details>
+ <button id="rd-preview" type="button">Inspect columns</button><p id="rd-import-status" role="status" aria-live="polite">Choose a file or load the clearly labeled synthetic example.</p>
+ <div id="rd-mapping" hidden><h3>Map columns and units</h3><p class="model-scope">Inspect the first three records of each column. Unmapped columns remain in the original source. No numeric units or reference scales are inferred.</p><div id="rd-columns"></div><button id="rd-confirm" type="button">Confirm mapped dataset</button></div></section>
+ <section class="panel rd-panel" id="rd-processing" hidden><h2>Process and inspect</h2><p id="rd-active" role="status"></p><details><summary>Source provenance and warnings</summary><div id="rd-provenance"></div></details>
+ <div class="ws-layout"><div><h3>Operation</h3><label>Choose transformation<select id="rd-operation"><option value="offset">Constant offset</option><option value="linearBaseline">Linear baseline</option><option value="normalizeArea">Area normalization</option><option value="irCorrection">Signed iR correction</option><option value="integrateCurrent">Integrate current</option><option value="movingAverage">Centered moving average</option><option value="selectRows">Select acquisition interval</option></select></label><div id="rd-params"></div>
+ <div class="ws-buttons"><button type="button" id="rd-op-preview">Preview</button><button type="button" id="rd-apply" disabled>Apply</button><button type="button" id="rd-discard" disabled>Discard</button></div><p id="rd-process-status" role="status" aria-live="polite"></p>
+ <h3>Processing recipe</h3><ol id="rd-recipe"></ol><div class="ws-buttons"><button id="rd-undo" disabled>Undo</button><button id="rd-redo" disabled>Redo</button></div></div>
+ <div class="ws-results"><h3>Trace inspection</h3><div class="rd-fields"><label>X channel<select id="rd-x"></select></label><label>Y channel<select id="rd-y"></select></label></div><div id="rd-plot" aria-live="polite"></div><div class="ws-buttons"><button id="rd-svg" disabled>Export active SVG</button><button id="rd-raw-export">Export original</button><button id="rd-csv-export">Export processed CSV</button><button id="rd-recipe-export">Export provenance / recipe JSON</button></div></div></div>
+ </section></div>
+ <div id="rd-legacy" hidden><p class="model-scope">Existing technique-specific workflows, including synthetic virtual-lab transfer. Imported research datasets are not transferred automatically to these legacy forms in this increment.</p>${legacy}</div></section>`;
+}
+
+function rdMount(){
+ const root=document.getElementById('rd-workspace');if(!root)return;
+ const $=id=>root.querySelector('#rd-'+id),status=(id,msg)=>{$(id).textContent=msg;},escOpt=(v,label)=>`<option value="${esc(v)}">${esc(label)}</option>`;
+ const names={time:'Time',potential:'Potential',current:'Current',currentDensity:'Current density',frequency:'Frequency',impedanceReal:'Re Z',impedanceImag:'Im Z',wavelength:'Wavelength',wavenumber:'Wavenumber',bindingEnergy:'Binding energy',diffractionAngle:'Diffraction angle',intensity:'Intensity',mass:'Mass',coordinate:'Coordinate',gasSignal:'Gas signal',auxiliary:'Auxiliary',charge:'Charge'};
+ const opNames={offset:'Constant offset',linearBaseline:'Linear baseline',normalizeArea:'Area normalization',irCorrection:'Signed iR correction',integrateCurrent:'Integrate current',movingAverage:'Centered moving average',selectRows:'Select acquisition interval'};
+ const roleName=c=>names[c.role]||c.role;
+ let bytes=null,fileName='',fileText='',fileReady=false,stage=null,generation=0,dataset=null,view=null,pending=null,redo=[],activeBytes=null;
+ const switchTab=legacy=>{ $('data').hidden=legacy;$('legacy').hidden=!legacy;$('data-tab').setAttribute('aria-pressed',String(!legacy));$('legacy-tab').setAttribute('aria-pressed',String(legacy)); };
+ $('data-tab').onclick=()=>switchTab(false);$('legacy-tab').onclick=()=>switchTab(true);
+ // wsMountAnalysis runs first so virtual-lab transfer remains discoverable.
+ switchTab((document.getElementById('ws-origin')?.textContent||'').includes('transferred'));
+ const currentText=()=>fileReady?fileText:$('text').value;
+ const getSettings=()=>({delimiter:$('delimiter').value==='tab'?'\t':$('delimiter').value,decimal:$('decimal').value,header:$('header').checked,skipLines:number('skip')});
+ function number(id){const s=$(id).value.trim(),v=Number(s);if(!s||!Number.isFinite(v))throw Error('Enter a finite value for '+id+'.');return v;}
+ function invalidateStage(msg='Source or import settings changed. Inspect the columns again.'){generation++;stage=null;$('mapping').hidden=true;$('confirm').disabled=false;status('import-status',msg+(dataset?' Active dataset is unchanged.':''));}
+ function resetSource(){bytes=null;fileName='';fileText='';fileReady=false;$('file').value='';}
+ $('file').onchange=async()=>{
+  invalidateStage();const token=generation,file=$('file').files[0];bytes=null;fileName='';fileText='';fileReady=false;$('text').value='';$('origin').value='';
+  if(!file){status('import-status','No file selected.');return;}
+  try{if(file.size>atlasData.LIMIT.bytes)throw Error('File exceeds 2 MB.');const incoming=new Uint8Array(await file.arrayBuffer());if(token!==generation||!root.isConnected)return;let decoded;try{decoded=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(incoming);}catch{throw Error('File is not valid UTF-8. Use a verified text export.');}if(decoded.includes('\0'))throw Error('Binary input is not supported.');bytes=incoming;fileName=file.name;fileText=decoded;fileReady=true;status('import-status',file.name+' · '+file.size+' bytes. Choose origin and inspect columns.');}catch(e){if(token===generation)status('import-status',e.message);}
+ };
+ $('text').oninput=()=>{resetSource();$('origin').value='';invalidateStage();};
+ for(const id of ['delimiter','decimal','skip','header','origin','sample','reference','conditions'])$(id).onchange=()=>invalidateStage();
+ function inspect(demo=false){
+  try{const parsed=atlasData.parse(currentText(),getSettings());stage={parsed,token:generation};const cols=parsed.columns;const records=parsed.records.slice(0,3);
+  $('columns').innerHTML=cols.map((name,i)=>`<div class="rd-map-row" data-column="${i}"><strong>${esc(name||'Unnamed column '+(i+1))}</strong><small>Column ${i+1} · ${records.map(r=>'line '+r.line+': '+esc(r.cells[i]===''?'(missing)':r.cells[i].slice(0,80))).join(' · ')}</small><div class="rd-fields"><label>Role<select data-role>${escOpt('','Do not map')}${Object.keys(atlasData.UNITS).map(k=>escOpt(k,names[k]||k)).join('')}</select></label><label>Source unit<select data-unit disabled><option value="">Choose role</option></select></label><label data-basis hidden>Area basis<select><option value="">Choose basis</option><option value="geometric">Geometric</option><option value="ECSA">ECSA</option><option value="unknown">Unknown</option></select></label></div></div>`).join('');
+  for(const row of $('columns').querySelectorAll('[data-column]')){
+    const role=row.querySelector('[data-role]'),unit=row.querySelector('[data-unit]'),basis=row.querySelector('[data-basis]');
+    role.onchange=()=>{unit.innerHTML=escOpt('','Choose unit')+(role.value?Object.keys(atlasData.UNITS[role.value]).map(u=>escOpt(u,u)).join(''):'');unit.disabled=!role.value;basis.hidden=role.value!=='currentDensity';basis.querySelector('select').value='';};
+    if(demo){const i=Number(row.dataset.column);role.value=['time','potential','current'][i]||'';role.onchange();unit.value=['ms','mV','mA'][i]||'';}
+  }
+  $('mapping').hidden=false;status('import-status',`${parsed.records.length} acquisition records · ${cols.length} columns · ${parsed.settings.delimiter==='\t'?'tab':parsed.settings.delimiter===';'?'semicolon':'comma'} delimiter · ${parsed.skippedBlankLines.length} physical blank lines recorded separately.`);
+  }catch(e){stage=null;$('mapping').hidden=true;status('import-status',e.message);}
+ }
+ $('preview').onclick=()=>inspect();
+ $('demo').onclick=()=>{resetSource();invalidateStage();$('origin').value='synthetic';$('text').value='Time (ms),Potential (mV),Current (mA)\n0,100,-2\n1000,200,-4\n2000,300,-6\n3000,200,-4\n4000,100,-2\n';$('paste-panel').open=true;$('delimiter').value=',';$('decimal').value='.';$('skip').value='0';$('header').checked=true;$('sample').value='Synthetic teaching CV';$('reference').value='Not calibrated';$('conditions').value='Illustrative values, not a physical simulation';inspect(true);};
+ $('confirm').onclick=async()=>{
+  if(!stage)return;const token=generation;let imported;
+  try{const mapping=[...$('columns').querySelectorAll('[data-column]')].flatMap(row=>{const role=row.querySelector('[data-role]').value;if(!role)return [];const unit=row.querySelector('[data-unit]').value;return [{column:Number(row.dataset.column),role,unit,...(role==='currentDensity'?{normalizationBasis:row.querySelector('[data-basis] select').value}:{})}];});
+  if(mapping.length<2)throw Error('Map at least two numeric channels for this plotting workflow.');
+  const metadata={};for(const [id,k] of [['sample','sampleId'],['reference','potentialReference'],['conditions','conditions']])if($(id).value.trim())metadata[k]=$(id).value.trim();
+  const options={filename:fileReady?fileName:'pasted-data.txt',origin:$('origin').value,settings:stage.parsed.settings,mapping,metadata};const selectedBytes=fileReady?bytes:null;
+  $('confirm').disabled=true;status('import-status','Validating values and computing source hash…');
+  imported=selectedBytes?await atlasData.importBytes({...options,bytes:selectedBytes}):await atlasData.importText({...options,text:currentText()});
+  if(token!==generation||!root.isConnected)return;
+  dataset=imported;activeBytes=selectedBytes;view=atlasData.rawView(dataset);pending=null;redo=[];$('processing').hidden=false;stage=null;$('mapping').hidden=true;
+  status('import-status','Dataset confirmed. The original source is retained unchanged.');renderContext(true);
+  }catch(e){if(token===generation)status('import-status',e.message);}finally{if(token===generation)$('confirm').disabled=false;}
+ };
+ function clear(){invalidateStage('Workspace cleared.');resetSource();$('text').value='';$('origin').value='';$('sample').value='';$('reference').value='';$('conditions').value='';dataset=view=pending=activeBytes=null;redo=[];$('processing').hidden=true;$('plot').replaceChildren();$('provenance').replaceChildren();$('columns').replaceChildren();}
+ $('clear').onclick=clear;
+ function channelOptions(list,chosen){return list.map(c=>`<option value="${esc(c.id)}"${c.id===chosen?' selected':''}>${esc(c.originalName.slice(0,100))} — ${esc(roleName(c))} (${esc(c.unit)})</option>`).join('');}
+ function selectField(id,label,list,chosen){return `<label>${label}<select id="rd-${id}">${channelOptions(list,chosen)}</select></label>`;}
+ function numericField(id,label,value=''){return `<label>${label}<input id="rd-${id}" type="number" step="any" value="${value}"></label>`;}
+ function buildOperation(){
+  const type=$('operation').value,channels=view.channels;
+  let markup='',note='',targets=channels;
+  if(type==='selectRows'){markup=numericField('start','First acquisition index (1-based)',1)+numericField('end','Last acquisition index (inclusive)',view.sourceLines.length);note='Selection uses current acquisition order, not a sorted potential or time axis.';}
+  else {
+    if(type==='normalizeArea'||type==='integrateCurrent')targets=channels.filter(c=>c.role==='current');
+    if(type==='irCorrection')targets=channels.filter(c=>c.role==='potential');
+    markup=selectField('target','Target channel',targets,$('y').value);
+    const target=targets.find(c=>c.id===$('y').value)||targets[0],u=target?.unit||'selected unit';
+    if(type==='offset'){markup+=numericField('offset','Offset to subtract ('+esc(u)+')',0);note='A constant is subtracted; missing samples remain missing.';}
+    if(type==='linearBaseline'){markup+=selectField('reference-x','Baseline X channel',channels,$('x').value)+numericField('slope','Slope (target unit / X unit)',0)+numericField('intercept','Intercept (target unit)',0);note='Explicit baseline coefficients in canonical channel units; no automatic fit or interpolation.';}
+    if(type==='normalizeArea'){markup+=numericField('area','Area (cm²)')+'<label>Area basis<select id="rd-basis"><option value="">Choose basis</option><option value="geometric">Geometric</option><option value="ECSA">ECSA</option></select></label>';note='Current in A divided by area; derived unit A/cm². Raw current remains unchanged.';}
+    if(type==='irCorrection'){markup+=selectField('current','Signed current channel',channels.filter(c=>c.role==='current'))+numericField('resistance','Uncompensated resistance (Ω)')+numericField('prior','Already compensated fraction (0–1)');note='Einterface = Emeasured − I Ru (1 − prior fraction). Specify actual prior compensation; no reference conversion.';}
+    if(type==='integrateCurrent'||type==='movingAverage'){markup+=selectField('time','Time channel',channels.filter(c=>c.role==='time'));note=type==='integrateCurrent'?'Signed trapezoidal charge (C), starting at zero. Complete strictly increasing time trace required.':'Centered odd-window average; uniformly spaced complete time data required. Edges are explicitly missing; filtering can distort transients and charge.';}
+    if(type==='movingAverage')markup+=numericField('window','Odd window (samples)',3)+numericField('tolerance','Relative spacing tolerance',0.000001);
+  }
+  $('params').innerHTML=markup+`<p class="model-scope">${note}</p>`;
+  $('params').querySelectorAll('input,select').forEach(e=>e.oninput=()=>dropPending('Parameters changed. Preview again.'));
+ }
+ function operation(){
+  const type=$('operation').value;if(type==='selectRows')return {type,start:number('start')-1,endExclusive:number('end')};
+  const channel=$('target').value;if(!channel)throw Error('No compatible target channel.');const op={type,channel};
+  if(type==='offset')op.offset=number('offset');
+  if(type==='linearBaseline')Object.assign(op,{xChannel:$('reference-x').value,slope:number('slope'),intercept:number('intercept')});
+  if(type==='normalizeArea')Object.assign(op,{areaCm2:number('area'),basis:$('basis').value});
+  if(type==='irCorrection')Object.assign(op,{currentChannel:$('current').value,resistanceOhm:number('resistance'),priorFraction:number('prior')});
+  if(type==='integrateCurrent'||type==='movingAverage')op.timeChannel=$('time').value;
+  if(type==='movingAverage')Object.assign(op,{window:number('window'),relativeSpacingTolerance:number('tolerance'),edgePolicy:'missing'});
+  return op;
+ }
+ function dropPending(msg){if(!pending)return;pending=null;$('apply').disabled=$('discard').disabled=true;status('process-status',msg);draw();}
+ function renderContext(resetAxes=false){
+  const axes=view.channels;let x=$('x').value,y=$('y').value;
+  if(resetAxes||!axes.some(c=>c.id===x))x=axes.find(c=>c.role==='potential')?.id||axes[0].id;
+  if(resetAxes||!axes.some(c=>c.id===y))y=axes.find(c=>c.role==='current'&&c.id!==x)?.id||axes.find(c=>c.id!==x).id;
+  $('x').innerHTML=channelOptions(axes,x);$('y').innerHTML=channelOptions(axes,y);
+  status('active',`${dataset.source.origin==='synthetic'?'Synthetic teaching data':'Experimental data'} · ${dataset.source.filename} · ${view.sourceLines.length} of ${dataset.source.records.length} acquisition records · ${view.recipe.length} applied operations`);
+  const details=[`Source SHA-256 (${dataset.source.hashBasis}): ${dataset.source.sha256}`,`Original columns: ${dataset.source.columns.join(' | ')}`,`Reference / calibration: ${dataset.metadata.potentialReference||'Not specified'}`,`Physical blank lines: ${dataset.source.skippedBlankLines.length}`,...dataset.warnings.map(w=>`${w.channel||'Dataset'}: ${w.kind}${w.count===undefined?'':' ('+w.count+')'}`)];
+  $('provenance').innerHTML=details.map(t=>`<p class="model-scope">${esc(t)}</p>`).join('');
+  $('recipe').innerHTML=view.recipe.map(op=>`<li><strong>${esc(opNames[op.type])}</strong> <small>${esc(JSON.stringify(op))}</small></li>`).join('')||'<li>No applied transformations.</li>';
+  $('undo').disabled=!view.recipe.length;$('redo').disabled=!redo.length;$('apply').disabled=$('discard').disabled=!pending;buildOperation();draw();
+ }
+ function draw(){
+  if(!view)return;$('svg').disabled=true;try{
+   const next=pending||view,old=pending?view:atlasData.rawView(dataset),x=$('x').value,y=$('y').value;
+   if(x===y)throw Error('Select distinct X and Y channels.');
+   const get=(v,id)=>v.channels.find(c=>c.id===id),a=get(next,x),b=get(next,y),ax=get(old,x),by=get(old,y);
+   const main=rdPlotSeries(a.values,b.values),before=rdPlotSeries(ax.values,by.values);
+   const label=c=>`${roleName(c)} (${c.unit})`,same=[a,b].every((c,i)=>c.unit===[ax,by][i].unit&&c.role===[ax,by][i].role&&c.normalizationBasis===[ax,by][i].normalizationBasis);
+   let markup=`<p class="model-scope">${pending?'Preview — not applied':view.recipe.length?'Applied data':'Raw mapped data'} · ${main.valid} finite pairs; ${main.missing} missing pairs. Acquisition order preserved. Display reduction keeps extrema; CSV uses all rows.</p>`;
+   if(!main.valid)throw Error('No finite X/Y pairs in this selection. Choose other channels.');
+   const comparison=(pending||view.recipe.length)&&before.valid;
+   if(comparison&&same){markup+='<p class="model-scope">Solid green: active/preview; dashed orange: '+(pending?'previous applied':'original mapped')+' trace.</p>'+rdPlotGraphic(main,[label(a),label(b)],before);}
+   else{markup+=rdPlotGraphic(main,[label(a),label(b)]);if(comparison&&!same)markup+='<p class="model-scope">Different dimensions or normalization bases; before trace shown separately.</p>'+rdPlotGraphic(before,[label(ax),label(by)]);}
+   $('plot').innerHTML=markup;$('svg').disabled=false;
+  }catch(e){status('plot',e.message);}
+ }
+ $('operation').onchange=()=>{dropPending('Operation changed.');buildOperation();};$('x').onchange=$('y').onchange=()=>{dropPending('Axes changed.');buildOperation();draw();};
+ $('op-preview').onclick=()=>{try{pending=atlasData.process(view,operation());$('apply').disabled=$('discard').disabled=false;status('process-status','Preview calculated. Inspect trace and units, then apply or discard.');draw();}catch(e){pending=null;$('apply').disabled=$('discard').disabled=true;status('process-status',e.message);draw();}};
+ $('apply').onclick=()=>{if(!pending)return;view=pending;pending=null;redo=[];status('process-status','Applied. Raw data and recipe retained.');renderContext();};
+ $('discard').onclick=()=>dropPending('Preview discarded.');
+ $('undo').onclick=()=>{if(!view.recipe.length)return;redo.push(view.recipe.at(-1));view=atlasData.replay(dataset,view.recipe.slice(0,-1));pending=null;status('process-status','Last operation undone.');renderContext();};
+ $('redo').onclick=()=>{if(!redo.length)return;view=atlasData.process(view,redo.pop());pending=null;status('process-status','Operation restored.');renderContext();};
+ $('raw-export').onclick=()=>{if(dataset)wsDownload('atlas-original.txt',activeBytes?new Blob([activeBytes]):dataset.source.rawText,'text/plain');};
+ $('csv-export').onclick=()=>{if(!view)return;const head=['source_line',...view.channels.map(c=>`${c.id}_${c.role}_${c.unit}${c.normalizationBasis?'_'+c.normalizationBasis:''}`)];const csv=[head.join(','),...view.sourceLines.map((l,i)=>[l,...view.channels.map(c=>c.values[i]??'')].join(','))].join('\n');wsDownload('atlas-processed.csv',csv);};
+ $('recipe-export').onclick=()=>{if(!view)return;const {rawText,records,...source}=dataset.source;wsDownload('atlas-recipe.json',JSON.stringify({atlasVersion:ATLAS_VERSION,schemaVersion:dataset.schemaVersion,datasetId:dataset.id,source,metadata:dataset.metadata,warnings:dataset.warnings,recipe:view.recipe},null,2),'application/json');};
+ $('svg').onclick=()=>{const svg=$('plot').querySelector('svg');if(svg)wsDownload('atlas-research-trace.svg',plotExportSVG(svg),'image/svg+xml');};
+}
+
+function rdPlotSeries(xs,ys){
+ // Keep every gap; extrema and acquisition order within each bucket are retained.
+ const n=xs.length,step=Math.max(1,Math.ceil(n/1200));let valid=0,missing=0,segments=[],segment=[],bucket=[],bucketIndex=-1;
+ function flush(){if(!bucket.length)return;const indices=new Set([0,bucket.length-1]);for(const axis of [0,1]){let lo=0,hi=0;for(let i=1;i<bucket.length;i++){if(bucket[i][axis]<bucket[lo][axis])lo=i;if(bucket[i][axis]>bucket[hi][axis])hi=i;}indices.add(lo);indices.add(hi);}for(const i of [...indices].sort((a,b)=>a-b))segment.push(bucket[i]);bucket=[];}
+ function gap(){flush();if(segment.length)segments.push(segment);segment=[];bucketIndex=-1;}
+ for(let i=0;i<n;i++){const x=xs[i],y=ys[i];if(!Number.isFinite(x)||!Number.isFinite(y)){missing++;gap();continue;}valid++;const b=Math.floor(i/step);if(b!==bucketIndex){flush();bucketIndex=b;}bucket.push([x,y]);}gap();
+ return {segments,valid,missing};
+}
+
+function rdPlotGraphic(series,axes,comparison=null){
+ // Reuse shared plot axes and palette. Replace its continuous polylines with
+ // gap-aware acquisition-order segments; don't expose incompatible legacy controls.
+ const points=series.segments.flat(),other=comparison?.segments.flat(),tmp=document.createElement('div');
+ tmp.innerHTML=graph({points,axes},other?.length?{points:other}:null);
+ const svg=tmp.firstElementChild,domain=JSON.parse(svg.dataset.domain),[xmin,xmax,ymin,ymax]=domain;
+ svg.removeAttribute('data-plot');svg.removeAttribute('data-domain');svg.setAttribute('aria-label',`${axes[1]} versus ${axes[0]}; ${series.valid} finite acquisition pairs and ${series.missing} missing pairs. Full numeric CSV available.`);
+ const group=svg.querySelector('g[clip-path]');group.replaceChildren();
+ const ns='http://www.w3.org/2000/svg',px=x=>67+(x-xmin)/(xmax-xmin)*497,py=y=>200-(y-ymin)/(ymax-ymin)*182;
+ function add(s,secondary){if(!s)return;for(const seg of s.segments){const el=document.createElementNS(ns,seg.length===1?'circle':'polyline');el.setAttribute('stroke',secondary?'var(--accent)':'var(--green)');if(seg.length===1){el.setAttribute('cx',px(seg[0][0]));el.setAttribute('cy',py(seg[0][1]));el.setAttribute('r','2.3');el.setAttribute('fill',secondary?'var(--accent)':'var(--green)');}else{el.setAttribute('points',seg.map(([x,y])=>`${px(x)},${py(y)}`).join(' '));el.setAttribute('fill','none');el.setAttribute('stroke-width',secondary?'2.5':'3');if(secondary)el.setAttribute('stroke-dasharray','6 4');}group.append(el);}}
+ add(comparison,true);add(series,false);return svg.outerHTML;
+}
