@@ -50,3 +50,20 @@ test('weighted workflow has explicit sigma confirmation, full data and mean limi
 test('noise-free linear residuals use roundoff-aware symmetric display range without altering exported values',async()=>{
  const q=await run('tafel');assert.match(q.plots[1].caption,/numerical roundoff/);assert.equal(q.plots[1].yRange[0],-q.plots[1].yRange[1]);assert.ok(q.plots[1].yRange[1]>Math.max(...q.rows.map(r=>Math.abs(r[4]))));assert.ok(q.plots[0].series.some(s=>s.name==='Fit'&&!s.scatter));
 });
+
+test('research tick labels resolve narrow spectral shifts and reversed/log values without duplication',()=>{
+ const labels=vm.runInContext('rdDistinctTicks',env);for(const v of [[2000,2000.025,2000.05,2000.075,2000.1],[.60009,.60007,.60005,.60003,.60001],[1e-10,1.00001e-10,1.00002e-10]]){const l=labels(v);assert.equal(new Set(l).size,v.length);for(let i=0;i<l.length;i++)assert.ok(Math.abs(Number(l[i])-v[i])<Math.abs(v[1]-v[0])/2);}assert.throws(()=>labels([1,1]),/distinct/);assert.throws(()=>labels([0,Infinity]),/finite/);
+});
+test('deterministic noisy complex RC benchmark, within 2% of known parameters',()=>{
+ let seed=317;const rand=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296-.5);
+ const f=Array.from({length:61},(_,i)=>10**(-1+5*i/60)),truth=[12,125,1.8e-4];
+ // Independent closed-form RC impedance, not generated using the fit model.
+ const z=f.map(v=>{const a=2*Math.PI*v*truth[1]*truth[2];return[truth[0]+truth[1]/(1+a*a),-truth[1]*a/(1+a*a)];}),re=z.map(q=>q[0]+rand()*.6),im=z.map(q=>q[1]+rand()*.6);
+ const g=R.eis(f,re,im,'rc',defs([8,80,5e-5],[.01,.01,1e-8],[1000,10000,.1]).map(d=>({...d,log:true})));
+ assert.ok(g.converged&&g.covariance&&!g.boundary);for(let i=0;i<truth.length;i++)assert.ok(Math.abs(g.parameters[i]/truth[i]-1)<.02);
+});
+test('deterministic noisy Gaussian benchmark and peak identifiability',()=>{
+ let seed=317;const rand=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296-.5);
+ const x=Array.from({length:201},(_,i)=>1930+.5*i),y=x.map(v=>.08*Math.exp(-4*Math.LN2*((v-1980)/14)**2)+rand()*.0006);
+ const g=R.peaks(x,y,'gaussian',defs([.05,1976,20],[0,1950,1],[.2,2000,50]));assert.ok(g.converged&&g.covariance);near(g.parameters[0],.08,.001);near(g.parameters[1],1980,.1);near(g.parameters[2],14,.15);
+});
