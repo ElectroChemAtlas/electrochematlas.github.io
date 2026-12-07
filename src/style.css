@@ -1006,3 +1006,6 @@ footer a{overflow-wrap:anywhere}
 
 /* Instrument schematics use a consistent light scientific plate, including in dark mode, for legibility over fixed material colors. */
 .lib-instrument{color:#172e29;background:#f8fbfa;border-radius:6px;}
+
+/* B3 original molecular diagrams; fixed high-contrast palette also exports legibly. */
+.mp-diagram{display:block;width:100%;max-width:680px;height:auto;margin:12px auto}.mechanism-player .ws-buttons label{min-width:0;max-width:100%}.mechanism-player select{max-width:100%}.mechanism-player #mp-output{min-width:0;overflow-wrap:anywhere}.mechanism-player .chemical-equation{white-space:normal;overflow-wrap:anywhere}
