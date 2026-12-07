@@ -102,16 +102,35 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert p.locator('.protocol-card:visible').count()==1
         p.locator('#protocol-search').fill('')
         p.goto(base+'lab/#protocol-0')
-        assert p.locator('#protocol-0').is_visible() and p.locator('#protocol-0').get_attribute('open') is not None
+        expect(p.locator('#protocol-0')).to_be_visible()
+        expect(p.locator('#protocol-0')).to_have_attribute('open','')
+        expect(p.locator('#protocol-0').locator('..').locator('..')).to_have_attribute('open','')
         p.goto(base+'characterization/')
         p.locator('[data-category="xray"]').click()
         assert p.locator('#method-catalog .method-card:visible').count()==3
         p.locator('[data-category="all"]').click()
         assert p.locator('#method-catalog .method-card:visible').count()==15
+        p.goto(base+'reference/')
+        p.locator('.catalog-index summary').first.click()
+        p.locator('[data-simple-filter="glossary-index"]').fill('zz-no-match-zz')
+        assert p.locator('.glossary-entry:visible').count()==0
+        p.locator('[data-simple-filter="glossary-index"]').fill('')
+        assert p.locator('.glossary-entry:visible').count()>0
+        p.goto(base+'explore/')
+        assert p.locator('.catalog-index').count()>6
         p.goto(base+'virtual-lab/')
         assert p.locator('#ws-experiment optgroup').count()==5
         assert p.locator('#ws-experiment option').count()==19
         assert not any(t.startswith(('C1 ·','C2 ·','C3.','C4.','C5.','C6 ·')) for t in p.locator('#ws-experiment option').all_text_contents())
+        if i==0:
+            for width in [360,1440]:
+                p.set_viewport_size({'width':width,'height':900})
+                for route,selector in [('lab/','.protocol-catalog'),('characterization/','#method-catalog'),('reactions/','#reaction-catalog'),('virtual-lab/','#virtual-workspace')]:
+                    p.goto(base+route)
+                    p.locator('html').evaluate("el=>el.dataset.theme='light'")
+                    if route=='lab/':p.locator('.protocol-group summary').first.click()
+                    p.locator(selector).screenshot(path=f'screenshots/discovery-{route.strip("/")}-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+            p.set_viewport_size({'width':1440,'height':900})
         p.goto(base)
         p.locator('.hero-topic-link').first.click()
         assert p.url.endswith('/learn/potential/')

@@ -61,6 +61,20 @@ const atlasReactionGroups=[
  ["nitrogen","Nitrogen chemistry","no3rr nrr ammonia-oxidation urea-oxidation"],
  ["other","Other redox & deposition","chloride-oxidation sulfite-oxidation quinone-redox copper-deposition iodide-redox"]
 ];
+const atlasModelGroups=[
+ ["Thermodynamics & potential scales","nernst reference water-window"],
+ ["Interfaces & electrode kinetics","kinetics tafel screening langmuir capacitive-cv gcs ecsa ir"],
+ ["Voltammetry & mass transport","cottrell cv levich rrde microdisk diffusion-profile kl rc-transient"],
+ ["Impedance","eis cpe warburg"],
+ ["Reaction energetics & products","che peroxide-flux faradaic-efficiency gas-yield oer-che her-che"],
+ ["Materials, characterization & energy","faraday battery-rate beer-lambert atr-depth ratio-uncertainty bragg eqcm xps-energy"]
+];
+function atlasIndex(title,content,count){
+ return '<details class="catalog-index"><summary>'+esc(title)+(count===undefined?'':' <span class="group-count">'+count+'</span>')+'</summary><div class="catalog-index-content">'+content+'</div></details>';
+}
+function atlasIndexSearch(id,placeholder){
+ return '<label class="catalog-search">Find an entry<input type="search" data-simple-filter="'+id+'" placeholder="'+esc(placeholder)+'"></label>';
+}
 const atlasMethodGroups=[
  ["optical","Optical spectroscopy","atr-seiras irras pm-irras raman sers uvvis"],
  ["xray","X-ray methods","xps xas xrd"],

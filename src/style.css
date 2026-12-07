@@ -1086,3 +1086,13 @@ footer a{overflow-wrap:anywhere}
 @media(max-width:900px){.method-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){:root{--catalog-title-size:clamp(17px,4.2vw,21px)}#side{padding:10px 14px}#side .navlink{min-height:44px;font-size:14px}.nav-group>summary{min-height:44px;font-size:14px}.nav-group-links{padding-left:12px}.home-section-links{justify-content:flex-start}.illustrated-reactions .reaction-top{gap:4px;min-height:55px}.protocol-grid{grid-template-columns:1fr}.protocol-card>summary{min-height:72px}.catalog-controls button{min-height:42px}.method-card{min-height:135px;padding:11px}}
 @media(max-width:380px){.method-catalog{grid-template-columns:1fr}.method-card{min-height:0}}
+
+/* Compact reference and model indices use the same disclosure grammar as protocols. */
+.catalog-index{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0;margin:9px 0}
+.catalog-index>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 15px;font-weight:650;font-size:15px;line-height:1.35}
+.catalog-index>summary::-webkit-details-marker{display:none}
+.catalog-index>summary::after{content:"";width:8px;height:8px;border-right:1.5px solid var(--green);border-bottom:1.5px solid var(--green);transform:rotate(-45deg);margin-left:auto;flex-shrink:0}
+.catalog-index[open]>summary::after{transform:rotate(45deg)}
+.catalog-index-content{padding:0 12px 12px;min-width:0}
+.catalog-index-content>.catalog-search{margin:8px 0 12px}
+.glossary-entry{margin-bottom:10px;overflow-wrap:anywhere}
