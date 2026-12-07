@@ -59,3 +59,6 @@ Extend the existing knowledge map with typed resource discovery, explicit recipr
 
 ## Foundational lesson architecture candidate
 Ten substantial canonical lesson expansions with reusable structured teaching sections and guided scenarios in existing models. Future illustrations and experimental case modules use the typed module contract. See PHASE_E_STATUS.md for scope, verification and outstanding scientific review.
+
+## Model-linked physical illustration candidate
+Ten foundational views connect existing model parameters and guided scenarios to physical interpretation; no additional solver or standalone route. See PHASE_E_STATUS.md for scope and checks.

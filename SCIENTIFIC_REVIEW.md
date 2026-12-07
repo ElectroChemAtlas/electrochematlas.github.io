@@ -98,3 +98,6 @@ Relationships index existing reading, model, method, catalog and source assignme
 
 ## Foundational lesson candidate — scientific review boundary
 Ten lessons contain original derivations and discriminating controls. Twenty independent numeric benchmark values with units are checked against unchanged model engines. Source identity and selected definitions were checked against IUPAC and the cited CV teaching review; see PHASE_E_STATUS.md for exact scope. This is not independent peer review. No apparent mechanistic assignment, dynamic iR repair, absolute single-electrode potential or universal capacitance-to-area factor is inferred.
+
+## Physical illustration candidate
+Teaching views reuse existing charge, reference, BV, Cottrell, diffusion-profile and reversible-sweep models. Signed algebra, normalization, assumptions and distinctions between modeled/schematic/observed data are explicit. Source assignments inherited; independent scientific review pending. Benchmarks and scope documented in PHASE_E_STATUS.md.

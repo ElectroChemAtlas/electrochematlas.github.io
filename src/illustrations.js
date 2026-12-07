@@ -270,3 +270,190 @@ reactionFigure=function(id){
  const [root,...nodes]=m.network;
  return '<figure class="science-figure v03-network"><div class="fig-title">Reaction and interpretation network</div><div class="network-root"><strong>'+esc(root[0])+'</strong><span>'+esc(root[1])+'</span></div><div class="network-branches">'+nodes.map(([a,b])=>'<div><span aria-hidden="true">↓</span><strong>'+esc(a)+'</strong><small>'+esc(b)+'</small></div>').join("")+'</div><figcaption>Original conceptual product/adsorbate network. Arrows group possible branches and observations, not universally established elementary steps. See balanced reactions and controls.</figcaption></figure>';
 };
+
+
+// Model-linked physical illustrations v1. These are views of canonical model state,
+// never additional calculation engines, experimental measurements or fit results.
+// Deliberately keep lesson-specific, explanatory derivations here, and call
+// science.js for transport, charge inventory and waveform calculations.
+const foundationVisuals={
+ "electron-balance":{model:"faraday",title:"Where the passed charge goes",kind:"partition"},
+ cell:{model:"ir",title:"Current path and potential sensing",kind:"cell"},
+ "electrochemical-potential":{model:"nernst",title:"Chemical and electrical energy balance",kind:"signed"},
+ potential:{model:"nernst",title:"Activity quotient and equilibrium displacement",kind:"quotient"},
+ "reference-scale":{model:"reference",title:"One electrode state, three potential coordinates",kind:"reference"},
+ interface:{model:"screening",title:"Diffuse-layer screening length",kind:"profile"},
+ ohmic:{model:"ir",title:"Signed full, prior and residual ohmic terms",kind:"signed"},
+ exchange:{model:"kinetics",title:"Opposing partial currents and their net",kind:"signed"},
+ diffusion:{model:"cottrell",title:"Concentration profiles at two elapsed times",kind:"profile"},
+ "cv-method":{model:"cv",title:"Follow the potential waveform and current together",kind:"cv"}
+};
+function fvNum(x,digits=4){
+ if(!Number.isFinite(x))throw Error("Nonfinite illustration value.");
+ if(x===0)return "0";
+ const y=Number(x.toPrecision(digits)),a=Math.abs(y);
+ return a>=1e5||a<.001?y.toExponential(digits-1).replace(/\.?0+e/,"e"):String(y);
+}
+function fvValue(x,unit){return fvNum(x)+(unit?" "+unit:"");}
+function fvState(id,p,result){
+ const spec=foundationVisuals[id];
+ if(!spec||!Number.isFinite(result.value))throw Error("Unknown or invalid illustration state.");
+ const state={...spec,id,rows:[],note:""};
+ const row=(label,value,unit)=>state.rows.push({label,value,unit});
+ if(id==="electron-balance"){
+  const q=p.I*p.t/1000,target=q*p.eff/100,other=q-target;
+  Object.assign(state,{total:q,target,other});
+  row("Passed charge magnitude",q,"C");row("Assigned target charge",target,"C");row("Charge not assigned to target",other,"C");
+  row("Predicted target amount",productMoles(q,p.n,p.eff/100)*1e6,"µmol");row("Predicted mass",result.value,"mg");
+  state.note="A specified efficiency partitions the charge budget; it does not identify a competing reaction or measure product recovery. At zero charge both parts are zero.";
+ }else if(id==="cell"){
+  Object.assign(state,{current:p.I});
+  row("Working-electrode current",p.I,"mA");row("Balancing counter current (ideal)",-p.I,"mA");
+  row("Reported WE–RE potential",p.E,"V");row("Estimated interfacial potential",result.value,"V");
+  state.note="Arrows represent conventional interfacial current only (anodic positive), with negligible RE sensing current. They are not ion trajectories, electrode voltages or a calculated spatial field. The model estimates a lumped resistance correction.";
+ }else if(id==="electrochemical-potential"){
+  const chemical=R*p.T*Math.log(p.Q)/1000,electrical=p.n*F*(result.value-p.E)/1000;
+  state.bars=[{label:"RT ln Q",value:chemical},{label:"nF(E − E°)",value:electrical}];state.barUnit="kJ/mol reaction";
+  row("Chemical Gibbs-energy change relative to Q = 1",chemical,state.barUnit);row("Opposing electrical term",electrical,state.barUnit);
+  row("Sum (rounding residual)",chemical+electrical,state.barUnit);
+  state.note="For the balanced reversible reduction expressed against a fixed reference, RT ln Q + nF(E − E°) = 0. This is a reaction-level equilibrium change relative to the standard state, not the absolute energy of an individual ion or a measured Galvani potential.";
+ }else if(id==="potential"){
+  state.logQ=Math.log10(p.Q);
+  row("Dimensionless quotient Q",p.Q,"");row("log₁₀ Q",state.logQ,"");
+  row("Standard potential E°",p.E,"V");row("Equilibrium potential E",result.value,"V");row("E − E°",1000*(result.value-p.E),"mV");
+  state.note=state.logQ>0?"Q > 1 shifts the reduction potential below E°; this is equilibrium thermodynamics, not a rate or abundance measurement.":state.logQ<0?"Q < 1 shifts the reduction potential above E°; this is equilibrium thermodynamics, not a rate or abundance measurement.":"At Q = 1 the reversible potential equals E° in the specified standard-state convention.";
+ }else if(id==="reference-scale"){
+  const offset=p.refkind==="Measured offset"?p.off:offsets[p.refkind],phShift=ref(0,0,p.ph,p.T),reverse=p.dir.startsWith("RHE"),eref=reverse?result.value:p.E,erhe=reverse?p.E:result.value,eshe=eref+offset;
+  Object.assign(state,{eref,erhe,eshe,offset,phShift});
+  row("E vs selected reference",eref,"V");row("E vs SHE",eshe,"V");row("E vs RHE",erhe,"V");
+  state.note="The three values are coordinate labels for the same ideal working-electrode state, not spatial drops. The stated offset is "+(p.refkind==="Measured offset"?"a supplied measurement.":"a nominal reference value; junction effects are excluded.")+" The RHE relation assumes unit hydrogen fugacity and stated hydrogen-ion activity.";
+ }else if(id==="interface"){
+  const lambda=result.value,xmax=5*lambda;
+  state.plot={series:[{label:"Linearized potential",points:Array.from({length:81},(_,i)=>{const x=xmax*i/80;return [x,Math.exp(-x/lambda)];})}],xRange:[0,xmax],yRange:[0,1],xLabel:"Distance (nm)",yLabel:"ψ / ψ(0)",marker:[lambda,Math.exp(-1)],guide:true};
+  row("Ionic strength",p.c,"mM");row("Debye length λD",lambda,"nm");row("Normalized potential at x = λD",Math.exp(-1),"");
+  state.note="The point marks the 1/e decay of a weak diffuse-layer potential. The horizontal range rescales to 5λD; use the numerical length when comparing ionic strengths. This is not a sharp double-layer boundary or measured capacitance.";
+ }else if(id==="ohmic"){
+  const full=p.I*p.ru/1000,prior=full*p.prior/100,residual=p.E-result.value;
+  state.bars=[{label:"Full IRu",value:full},{label:"Previously removed",value:prior},{label:"Residual IRu",value:residual}];state.barUnit="V";
+  row("Reported potential",p.E,"V");row("Full ohmic term",full,"V");row("Residual to subtract",residual,"V");row("Interfacial estimate",result.value,"V");
+  state.note="The correction subtracts the signed residual from the reported potential. Prior correction is a supplied model assumption, not a hardware setting recommendation. Overcompensation can reverse the residual sign; a pointwise correction cannot restore the original waveform.";
+ }else if(id==="exchange"){
+  const x=F*p.eta/(R*p.T),ja=p.j0*Math.exp(p.a*x),jc=-p.j0*Math.exp(-(1-p.a)*x);
+  state.bars=[{label:"Anodic partial current",value:ja},{label:"Cathodic partial current",value:jc},{label:"Net current",value:result.value}];state.barUnit="mA/cm²";
+  row("Overpotential",p.eta,"V");row("Anodic partial current",ja,state.barUnit);row("Cathodic partial current",jc,state.barUnit);row("Net current",result.value,state.barUnit);
+  state.note="Both partial currents are present in this elementary one-electron, fixed-surface-activity model. The plot is linear and rescales to the largest magnitude. The net is evaluated by the existing numerically stable Butler–Volmer engine; it vanishes at equilibrium.";
+ }else if(id==="diffusion"){
+  const t2=4*p.t,xmax=6*Math.sqrt(p.D*t2)*1e4;
+  state.plot={series:[{label:"At t",points:Array.from({length:81},(_,i)=>{const x=xmax*i/80;return [x,diffusionFraction(x,p.D,p.t)];})},{label:"At 4t",dash:true,points:Array.from({length:81},(_,i)=>{const x=xmax*i/80;return [x,diffusionFraction(x,p.D,t2)];})}],xRange:[0,xmax],yRange:[0,1],xLabel:"Distance (µm)",yLabel:"C / Cbulk"};
+  row("Elapsed time t",p.t,"s");row("Comparison time 4t",t2,"s");row("Current magnitude at t",result.value,"mA");row("Current magnitude at 4t",cottrell(t2,p.A,p.C,p.D,p.n),"mA");
+  row("Characteristic √Dt at t",Math.sqrt(p.D*p.t)*1e4,"µm");
+  state.note="Same ideal perfectly absorbing planar boundary and bulk concentration at both times; x = 0 is the electrode. The later depleted profile extends farther into solution and the Cottrell magnitude halves. √Dt is a length scale, not a sharp boundary. The 4t comparison is an analytic idealization, including when outside the primary input slider range.";
+ }else if(id==="cv-method"){
+  const series=reversibleSweep(p.v,p.A,p.C,p.D,p.n,p.T);
+  const x=series.map(a=>a[1]),y=series.map(a=>a[2]),yMax=Math.max(...y.map(Math.abs),1e-20)*1.06;
+  Object.assign(state,{series,half:Math.floor((series.length-1)/2),timeRange:[0,series.at(-1)[0]],eRange:[Math.min(...x),Math.max(...x)],iRange:[-yMax,yMax]});
+  row("Scan rate",p.v,"V/s");row("Analytical peak magnitude (not cursor current)",result.value,"mA");
+  state.note="Both traces come from the same existing reversible-sweep calculation, with equal diffusivities and an initially equilibrated surface. The cursor follows acquisition order; its current is a numerical trace sample, not the separate analytical peak metric. No charging, finite kinetics or iR. The displayed potential is relative to E½.";
+ }
+ if(state.rows.some(r=>!Number.isFinite(r.value)))throw Error("Nonfinite physical illustration result.");
+ return state;
+}
+function fvSvg(body,height,label){
+ return '<svg class="fv-svg" viewBox="0 0 360 '+height+'" role="img" aria-label="'+esc(label)+'"><title>'+esc(label)+'</title>'+body+'</svg>';
+}
+function fvText(x,y,label,opts=""){
+ return '<text x="'+x+'" y="'+y+'" '+opts+' fill="currentColor">'+esc(String(label))+'</text>';
+}
+function fvRows(rows){
+ return '<dl class="fv-values">'+rows.map(r=>'<div><dt>'+esc(r.label)+'</dt><dd>'+esc(fvValue(r.value,r.unit))+'</dd></div>').join("")+'</dl>';
+}
+function fvPlot(spec){
+ const [xmin,xmax]=spec.xRange,[ymin,ymax]=spec.yRange;
+ if(!(Number.isFinite(xmin)&&Number.isFinite(xmax)&&Number.isFinite(ymin)&&Number.isFinite(ymax)&&xmax>xmin&&ymax>ymin))throw Error("Invalid illustration axes.");
+ const X=x=>65+275*(x-xmin)/(xmax-xmin),Y=y=>184-150*(y-ymin)/(ymax-ymin);
+ let b='<path d="M65 34V184H340" fill="none" stroke="currentColor" stroke-width="1.2"/>';
+ for(const y of [ymin,(ymin+ymax)/2,ymax]){const yp=Y(y);b+='<path d="M65 '+yp+'H340" stroke="currentColor" opacity=".14"/>'+fvText(59,yp+4,fvNum(y,3),'font-size="11" text-anchor="end"');}
+ for(const x of [xmin,(xmin+xmax)/2,xmax]){const xp=X(x);b+='<path d="M'+xp+' 184v5" stroke="currentColor"/>'+fvText(xp,203,fvNum(x,3),'font-size="11" text-anchor="'+(x===xmax?"end":x===xmin?"start":"middle")+'"');}
+ if(ymin<0&&ymax>0)b+='<path d="M65 '+Y(0)+'H340" stroke="currentColor" opacity=".4" stroke-dasharray="3 4"/>';
+ b+=fvText(65,19,spec.yLabel,'font-size="12"')+fvText(203,225,spec.xLabel,'font-size="12" text-anchor="middle"');
+ for(const s of spec.series){
+  if(!s.points.length||s.points.some(a=>a.length!==2||a.some(v=>!Number.isFinite(v))))throw Error("Invalid illustration series.");
+  b+='<polyline class="'+(s.dash?"fv-secondary":"fv-primary")+'" fill="none" stroke-width="2.4" '+(s.dash?'stroke-dasharray="7 4" ':'')+'points="'+s.points.map(([x,y])=>X(x).toFixed(2)+","+Y(y).toFixed(2)).join(" ")+'"/>';
+ }
+ if(spec.marker){const [x,y]=spec.marker,px=X(x),py=Y(y);
+  if(spec.guide)b+='<path d="M'+px+' 184V'+py+'H65" stroke="currentColor" opacity=".55" fill="none" stroke-dasharray="4 4"/>';
+  b+='<circle class="fv-marker" cx="'+px+'" cy="'+py+'" r="4.8" stroke="currentColor" stroke-width="1.5"/>';
+ }
+ return fvSvg(b,238,spec.yLabel+" versus "+spec.xLabel+". "+spec.series.map(s=>s.label).join(" and "))+'<div class="fv-legend">'+spec.series.map(s=>'<span><i class="'+(s.dash?"fv-key-secondary":"fv-key-primary")+'" aria-hidden="true"></i>'+esc(s.label)+'</span>').join("")+'</div>';
+}
+function fvSigned(state){
+ const max=Math.max(...state.bars.map(b=>Math.abs(b.value)),1e-30),height=state.bars.length*57+28;
+ let b='<path d="M180 12V'+(height-19)+'" stroke="currentColor" opacity=".55" stroke-dasharray="3 3"/>';
+ state.bars.forEach((v,i)=>{
+  const y=12+i*57,w=146*Math.abs(v.value)/max;
+  b+=fvText(12,y+12,v.label,'font-size="12" font-weight="600"')+
+     '<rect class="'+(v.value<0?"fv-fill-secondary":"fv-fill-primary")+'" x="'+(v.value<0?180-w:180)+'" y="'+(y+19)+'" width="'+w+'" height="15" rx="2"/>';
+  if(v.value===0)b+='<circle class="fv-marker" cx="180" cy="'+(y+26.5)+'" r="3"/>';
+ });
+ b+=fvText(16,height-4,"Negative",'font-size="11"')+fvText(180,height-4,"0",'font-size="11" text-anchor="middle"')+fvText(344,height-4,"Positive",'font-size="11" text-anchor="end"');
+ return fvSvg(b,height,"Signed quantities on a common linear scale. Numerical values and units follow the graphic.");
+}
+function fvPartition(state){
+ const w=state.total>0?320*state.target/state.total:0,w2=state.total>0?320-w:0;
+ const b='<rect x="20" y="34" width="320" height="32" rx="4" fill="var(--pale)" stroke="currentColor" opacity=".6"/><rect class="fv-fill-primary" x="20" y="34" width="'+w+'" height="32"/><rect class="fv-fill-secondary" x="'+(20+w)+'" y="34" width="'+w2+'" height="32"/>'+fvText(20,19,state.total>0?"Total passed charge":"No charge passed",'font-size="12" font-weight="600"')+fvText(20,85,"0",'font-size="11"')+fvText(340,85,fvValue(state.total,"C"),'font-size="11" text-anchor="end"');
+ return fvSvg(b,98,"Target and unassigned charge fractions. Exact charge values follow.")+'<div class="fv-legend"><span><i class="fv-key-primary"></i>Assigned target</span><span><i class="fv-key-secondary"></i>Not assigned to target</span></div>';
+}
+function fvArrow(x,from,to){
+ const d=Math.sign(to-from);return '<path d="M'+x+' '+from+'V'+to+'" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="M'+(x-5)+' '+(to-8*d)+'L'+x+' '+to+'L'+(x+5)+' '+(to-8*d)+'" stroke="currentColor" stroke-width="2.4" fill="none"/>';
+}
+function fvCell(state){
+ let b='<rect x="91" y="9" width="178" height="35" rx="5" fill="var(--pale)" stroke="currentColor"/>'+fvText(180,31,"Potentiostat",'text-anchor="middle" font-size="13" font-weight="600"')+
+ '<path d="M24 89V194H336V89" fill="var(--pale)" stroke="currentColor" stroke-width="1.5"/><path d="M24 111H336" stroke="var(--green)" opacity=".75"/>'+
+ '<path d="M117 44V60H75V111M243 44V60H285V111" stroke="currentColor" fill="none" stroke-width="2"/><path d="M180 44V118" stroke="currentColor" fill="none" stroke-dasharray="5 4" stroke-width="1.8"/>'+
+ '<rect class="fv-fill-primary" x="66" y="102" width="18" height="62" rx="3"/><rect class="fv-fill-secondary" x="276" y="102" width="18" height="62" rx="3"/><rect x="174" y="111" width="12" height="24" rx="3" fill="var(--surface)" stroke="currentColor"/>'+
+ fvText(75,84,"WE",'font-size="13" font-weight="600" text-anchor="middle"')+fvText(180,84,"RE",'font-size="13" font-weight="600" text-anchor="middle"')+fvText(285,84,"CE",'font-size="13" font-weight="600" text-anchor="middle"')+
+ fvText(180,153,"Sensing ≈ 0 current",'font-size="11" text-anchor="middle"')+fvText(180,184,"Electrolyte",'font-size="11" text-anchor="middle"');
+ if(state.current!==0){const positive=state.current>0;b+=fvArrow(97,positive?118:160,positive?160:118)+fvArrow(263,positive?160:118,positive?118:160);}
+ b+=fvText(180,217,state.current>0?"WE oxidation · CE reduction (net)":state.current<0?"WE reduction · CE oxidation (net)":"Zero net cell current",'font-size="12" text-anchor="middle"');
+ return fvSvg(b,232,"Schematic working and counter net current directions, with a negligible reference sensing current. "+(state.current>0?"Working electrode anodic.":state.current<0?"Working electrode cathodic.":"Zero net current."));
+}
+function fvQuotient(state){
+ const x=25+(state.logQ+10)*310/20;
+ let b='<path d="M25 51H335" stroke="currentColor" stroke-width="1.5"/><path d="M180 35V70" stroke="currentColor" stroke-dasharray="3 3"/><path d="M'+x+' 27V51" stroke="var(--green)" stroke-width="2"/><circle cx="'+x+'" cy="51" r="5" class="fv-marker" stroke="currentColor"/>';
+ for(const [xp,t] of [[25,"−10"],[180,"0"],[335,"10"]])b+=fvText(xp,84,t,'font-size="12" text-anchor="'+(xp===25?"start":xp===335?"end":"middle")+'"');
+ b+=fvText(180,103,"log₁₀ Q (dimensionless)",'font-size="12" text-anchor="middle"')+fvText(180,17,"Q = 1 at the standard-state marker",'font-size="11" text-anchor="middle"')+fvText(25,126,"E > E°",'font-size="12"')+fvText(335,126,"E < E°",'font-size="12" text-anchor="end"');
+ return fvSvg(b,140,"Fixed log quotient axis from −10 to 10. Standard state at zero. Current quotient and potential shift appear below.");
+}
+function fvReference(state){
+ const block=(label,v)=>'<div class="fv-coordinate"><span>'+esc(label)+'</span><strong>'+esc(fvValue(v,"V"))+'</strong></div>';
+ const shift=(name,v)=>'<div class="fv-coordinate-shift"><span aria-hidden="true">↓</span> '+esc(name)+" = "+esc(fvValue(v,"V"))+'</div>';
+ return '<div class="fv-ladder" role="group" aria-label="Potential coordinate conversion, not a spatial potential profile">'+block("Selected reference",state.eref)+shift("Add reference offset",state.offset)+block("Standard hydrogen electrode",state.eshe)+shift("Add ideal pH term",state.phShift)+block("Reversible hydrogen electrode",state.erhe)+'</div>';
+}
+function fvCVSample(state,index){
+ const k=Math.max(0,Math.min(state.series.length-1,Math.round(index))),[t,e,i]=state.series[k];
+ return {index:k,t,e,i,branch:k===0?"Initial state":k<state.half?"Cathodic-going sweep":k===state.half?"Switching vertex":k===state.series.length-1?"End of return sweep":"Anodic-going return"};
+}
+function fvCVPlots(state,index){
+ const s=fvCVSample(state,index);
+ const a={series:[{label:"Potential waveform",points:state.series.map(([t,e])=>[t,e])}],xRange:state.timeRange,yRange:state.eRange,xLabel:"Time (s)",yLabel:"E − E½ (V)",marker:[s.t,s.e]};
+ const b={series:[{label:"Cathodic-going",points:state.series.slice(0,state.half+1).map(([,e,i])=>[e,i])},{label:"Return",dash:true,points:state.series.slice(state.half).map(([,e,i])=>[e,i])}],xRange:state.eRange,yRange:state.iRange,xLabel:"E − E½ (V)",yLabel:"Current (mA)",marker:[s.e,s.i]};
+ return '<div class="fv-cv-grid">'+fvPlot(a)+fvPlot(b)+'</div>';
+}
+function fvCursorSummary(state,index){
+ const s=fvCVSample(state,index);
+ return s.branch+" · t = "+fvValue(s.t,"s")+" · E − E½ = "+fvValue(s.e,"V")+" · I = "+fvValue(s.i,"mA");
+}
+function fvMarkup(state,cursor=200){
+ let figure="";
+ if(state.kind==="partition")figure=fvPartition(state);
+ else if(state.kind==="cell")figure=fvCell(state);
+ else if(state.kind==="signed")figure=fvSigned(state);
+ else if(state.kind==="quotient")figure=fvQuotient(state);
+ else if(state.kind==="reference")figure=fvReference(state);
+ else if(state.kind==="profile")figure=fvPlot(state.plot);
+ else if(state.kind==="cv"){
+  const sample=fvCVSample(state,cursor);
+  figure='<label class="fv-scrub-label">Follow acquisition time<input type="range" min="0" max="'+(state.series.length-1)+'" step="1" value="'+sample.index+'" data-fv-scrub aria-label="Select acquisition-time sample"></label><p class="fv-cursor-status" data-fv-cursor-status role="status">'+esc(fvCursorSummary(state,sample.index))+'</p><div data-fv-cv-plots>'+fvCVPlots(state,sample.index)+'</div>';
+ }else throw Error("Unsupported illustration kind.");
+ return '<h3>'+esc(state.title)+'</h3><p class="fv-kicker">Physical illustration · calculated or schematic</p>'+figure+fvRows(state.rows)+'<p class="model-scope">'+esc(state.note)+'</p>';
+}
