@@ -85,7 +85,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert dp.evaluate('document.documentElement.scrollWidth <= innerWidth'),('research process',width)
             if width in [360,390]:
                 expect(dp.locator('#rd-plot svg').first).to_have_attribute('viewBox','0 0 340 270')
-                assert dp.locator('#rd-plot svg').first.evaluate("svg=>{const a=svg.querySelector('text[transform]').getBoundingClientRect();return [...svg.querySelectorAll('.plot-y-tick')].every(t=>{const b=t.getBoundingClientRect();return a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5})}"),width
+            if width==1440:expect(dp.locator('#rd-plot svg').first).to_have_attribute('viewBox','0 0 600 260')
+            for chart in dp.locator('#rd-plot svg').all():
+                assert chart.evaluate("svg=>{const a=svg.querySelector('text[transform]').getBoundingClientRect();return [...svg.querySelectorAll('.plot-y-tick')].every(t=>{const b=t.getBoundingClientRect();return a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5})}"),width
             if i==0 and width in [360,1440]:
                 for theme in ['light','dark']:
                     dp.locator('html').evaluate('(el,theme)=>el.dataset.theme=theme',theme)

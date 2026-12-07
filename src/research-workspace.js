@@ -164,7 +164,7 @@ function rdPlotGraphic(series,axes,comparison=null,compact=false){
  // Reuse shared plot axes and palette. Replace its continuous polylines with
  // gap-aware acquisition-order segments; don't expose incompatible legacy controls.
  const points=series.segments.flat(),other=comparison?.segments.flat(),tmp=document.createElement('div');
- const equalAspect=axes[0]==='Re Z (Ω)'&&axes[1]==='Im Z (Ω)';const layout=compact?{width:340,height:270,pad:85,right:23,top:24,bt:62,ticks:3,equalAspect}:{width:600,height:260,pad:67,right:36,top:18,bt:60,ticks:5,equalAspect};
+ const equalAspect=axes[0]==='Re Z (Ω)'&&axes[1]==='Im Z (Ω)';const layout=compact?{width:340,height:270,pad:85,right:23,top:24,bt:62,ticks:3,equalAspect}:{width:600,height:260,pad:112,right:36,top:18,bt:60,ticks:5,equalAspect};
  tmp.innerHTML=graph({points,axes,layout},other?.length?{points:other}:null);
  const svg=tmp.firstElementChild,domain=JSON.parse(svg.dataset.domain),[xmin,xmax,ymin,ymax]=domain;
  svg.removeAttribute('data-plot');svg.removeAttribute('data-domain');svg.setAttribute('aria-label',`${axes[1]} versus ${axes[0]}; ${series.valid} finite acquisition pairs and ${series.missing} missing pairs. Full numeric CSV available for the applied dataset; a preview is not applied.`);
