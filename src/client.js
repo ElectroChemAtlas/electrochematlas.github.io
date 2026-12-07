@@ -698,7 +698,7 @@ function init() {
   mountStudyProgress(query);
   mountFigureControls();
   if (route === "virtual-lab") wsMountLab(url,query);
-  if (route === "research") { wsMountAnalysis(query); rdMount(); }
+  if (route === "research") { wsMountAnalysis(query); rdMount(query); }
   wsMountMechanism(url);
   if (route === "search") {
     let input = document.querySelector("input[name=q]");

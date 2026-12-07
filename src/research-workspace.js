@@ -21,7 +21,7 @@ function rdWorkspaceMarkup(legacy){
  <div id="rd-legacy" hidden><p class="model-scope">Existing technique-specific workflows, including synthetic virtual-lab transfer. The new Fit and Spectra tasks analyze active mapped datasets directly. These established fixed-column forms remain available separately.</p>${legacy}</div>${rdTaskMarkup()}</section>`;
 }
 
-function rdMount(){
+function rdMount(query=null){
  const root=document.getElementById('rd-workspace');if(!root)return;
  const $=id=>root.querySelector('#rd-'+id),status=(id,msg)=>{$(id).textContent=msg;},escOpt=(v,label)=>`<option value="${esc(v)}">${esc(label)}</option>`;
  const names={time:'Time',potential:'Potential',current:'Current',currentDensity:'Current density',frequency:'Frequency',impedanceReal:'Re Z',impedanceImag:'Im Z',wavelength:'Wavelength',wavenumber:'Wavenumber',bindingEnergy:'Binding energy',energy:'Photon energy',diffractionAngle:'Diffraction angle',intensity:'Intensity',mass:'Mass',coordinate:'Coordinate',gasSignal:'Gas signal',auxiliary:'Auxiliary',charge:'Charge',rotationRate:'Rotation rate',scanRate:'Scan rate',area:'Area',massActivity:'Mass activity',normalized:'Normalized signal',derivative:'Derivative',integral:'Integral'};
@@ -33,7 +33,11 @@ function rdMount(){
  const remember=()=>{if(dataset)registry.set(dataset.id,active());};
  const switchTask=task=>{selectedTask=task;for(const k of taskNames){$(k==='data'||k==='legacy'?k:k+'-task').hidden=k!==task;$(k+'-tab').setAttribute('aria-pressed',String(k===task));}tasks?.show(task);};
  for(const k of taskNames)$(k+'-tab').onclick=()=>switchTask(k);
- switchTask((document.getElementById('ws-origin')?.textContent||'').includes('transferred')?'legacy':'data');
+ // Valid explicit analysis links should open the actual technique-specific tool.
+ // Preserve existing virtual-lab transfer behavior and the ordinary Data landing tab.
+ const requestedAnalysis=query?.get('analysis');
+ const showLegacy=(document.getElementById('ws-origin')?.textContent||'').includes('transferred')|| (requestedAnalysis&&Object.hasOwn(wsModes,requestedAnalysis));
+ switchTask(showLegacy?'legacy':'data');
  const currentText=()=>fileReady?fileText:$('text').value;
  const getSettings=()=>({delimiter:$('delimiter').value==='tab'?'\t':$('delimiter').value,decimal:$('decimal').value,header:$('header').checked,skipLines:number('skip'),...($('format').value==='generic'?{}:{format:$('format').value,tableIndex:number('table-index')})});
  function number(id){const s=$(id).value.trim(),v=Number(s);if(!s||!Number.isFinite(v))throw Error('Enter a finite value for '+id+'.');return v;}

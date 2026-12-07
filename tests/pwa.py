@@ -120,6 +120,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('[data-ec-window]').select_option('late')
         expect(p.locator('[data-ec-results] .ec-case-result')).to_have_count(2)
         assert p.locator('[data-ec-results] [role=alert]').count()==0
+        p.goto(base+'research/?analysis=chrono')
+        expect(p.locator('#rd-legacy-tab')).to_have_attribute('aria-pressed','true')
+        expect(p.locator('#ws-mode')).to_have_value('chrono')
+        expect(p.locator('#ws-raw')).to_be_visible()
+        p.locator('#ws-analyze').click()
+        expect(p.locator('#ws-export')).to_be_enabled()
         p.goto(base+'learn/diffusion/#guided-investigation')
         p.locator('[data-foundation-load="later"]').click()
         expect(p.locator('#model [name=t]')).to_have_value('4')
