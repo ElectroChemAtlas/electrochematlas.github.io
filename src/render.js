@@ -193,6 +193,47 @@ function studyLessonMarkup(id,url){
 function glossaryAnchor(key){return "definition-"+Array.from(key,c=>c.codePointAt(0).toString(16)).join("-");}
 const studyGlossaryLessons={OCP:"mixed-potential",WE:"cell",RE:"reference-scale",CE:"cell",ECSA:"area",RDE:"rotation",RRDE:"collection",ORR:"orr-chemistry",OER:"oer",HER:"her",EIS:"impedance",Overpotential:"exchange",Activity:"potential","Current density":"area","Faradaic efficiency":"faradaic","Ionic strength":"electrolytes","Sand time":"coulometry","Transference number":"migration"};
 
+// Extensible lesson module contract v1. Existing scientific engines remain canonical.
+// A new module kind must define a renderer, validation and (if needed) a client mount hook.
+const foundationSectionLabels=[["objectives","Learning objectives"],["intuition","Physical intuition"],["derivation","Mathematical derivation"],["domain","Assumptions and domain"],["guided-investigation","Guided model investigation"],["interpretation","Data interpretation"],["misconceptions","Common misconceptions"],["assessment","Extended knowledge assessment"]];
+function foundationScenarioParameters(module,scenario){
+ const m=tool(module.model);if(!m)throw Error("Unknown lesson model: "+module.model);
+ const fields=new Map(m.fields.map(f=>[f[0],f]));
+ const params=Object.fromEntries(m.fields.map(([key,,v])=>[key,Array.isArray(v)?v[0]:v]));
+ for(const [key,value] of Object.entries(scenario.params)){
+  if(!fields.has(key))throw Error("Unknown model field: "+key);
+  const [,,v,lo,hi]=fields.get(key);
+  if(Array.isArray(v)?!v.includes(value):!Number.isFinite(value)||value<lo||value>hi)throw Error("Invalid lesson scenario parameter: "+key);
+  params[key]=value;
+ }
+ return params;
+}
+function foundationList(items){return "<ul>"+items.map(s=>"<li>"+esc(s)+"</li>").join("")+"</ul>";}
+function foundationParagraphs(items){return items.map(s=>"<p>"+esc(s)+"</p>").join("");}
+function foundationPairs(items){return '<div class="foundation-pairs">'+items.map(([a,b])=>'<section><h3>'+esc(a)+'</h3><p>'+esc(b)+'</p></section>').join("")+'</div>';}
+function foundationHeading(id,title,content){return '<section class="foundation-section" id="'+id+'"><h2>'+esc(title)+'</h2>'+content+'</section>';}
+function foundationModelInvestigation(module){
+ const m=tool(module.model);
+ return '<div class="foundation-investigation" data-foundation-module="'+esc(module.id)+'" data-foundation-kind="'+esc(module.kind)+'"><p class="model-scope"><strong>Calculated synthetic investigation.</strong> Uses the existing '+esc(m.title)+' model; no measured data or instrument recommendation.</p><p>'+esc(module.question)+'</p><div class="foundation-scenarios">'+module.scenarios.map(s=>{
+  const params=foundationScenarioParameters(module,s);
+  const fields=m.fields.filter(f=>Object.hasOwn(s.params,f[0]));
+  return '<section class="foundation-scenario"><h3>'+esc(s.label)+'</h3><dl>'+fields.map(([key,label])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(params[key])+'</dd></div>').join("")+'</dl><button type="button" data-foundation-load="'+esc(s.id)+'" hidden>Load model scenario</button><details class="check"><summary>Reveal expected result and reasoning</summary><p><strong>'+esc(Number(s.expected.toPrecision(6)))+' '+esc(s.unit)+'</strong></p><p>'+esc(s.why)+'</p></details></section>';
+ }).join("")+'</div><p data-foundation-status role="status"></p><p class="model-scope">Compare one variable at a time; the embedded model below provides the computed result and CSV. Loading a preset replaces model inputs, not research data. The expected values are independently calculated teaching benchmarks.</p></div>';
+}
+const foundationModuleRenderers={"model-investigation":foundationModelInvestigation};
+function foundationModuleMarkup(module){
+ if(!Object.hasOwn(foundationModuleRenderers,module.kind))throw Error("Unsupported lesson module kind: "+module.kind);
+ return foundationHeading("guided-investigation","Guided model investigation",foundationModuleRenderers[module.kind](module));
+}
+function foundationFront(record){return foundationHeading("objectives","Learning objectives",foundationList(record.objectives))+foundationHeading("intuition","Physical intuition",foundationParagraphs(record.intuition));}
+function foundationTheory(record){return foundationHeading("derivation","Mathematical derivation",'<ol class="foundation-derivation">'+record.derivation.map(([equation,reason])=>'<li><div class="foundation-equation">'+esc(equation)+'</div><p>'+esc(reason)+'</p></li>').join("")+'</ol>')+foundationHeading("domain","Assumptions and domain",foundationParagraphs(record.domain));}
+function foundationInterpretation(record){return foundationHeading("interpretation","Data interpretation",'<div class="foundation-evidence">'+record.interpretation.map(([obs,meaning,check])=>'<section><h3>'+esc(obs)+'</h3><p><strong>Possible interpretation:</strong> '+esc(meaning)+'</p><p><strong>Discriminating check:</strong> '+esc(check)+'</p></section>').join("")+'</div>')+foundationHeading("misconceptions","Common misconceptions",foundationPairs(record.misconceptions));}
+function foundationAssessment(record,url){
+ const registry=kgRegistry();
+ const links=record.links.map(([id,type])=>{const n=registry.nodes.get(id);if(!n)return "";return '<li><a href="'+esc(kgURL(n,url))+'">'+esc(n.title)+'</a></li>';}).join("");
+ return foundationHeading("assessment","Extended knowledge assessment",record.assessment.map(([question,answer])=>'<details class="check"><summary>'+esc(question)+'</summary><p>'+esc(answer)+'</p></details>').join("")+'<h3>Continue with connected resources</h3><ul>'+links+'</ul>');
+}
+
 function page(route, url) {
   const a = (r, s, cls = "") =>
     '<a class="' + cls + '" href="' + url(r) + '">' + s + "</a>";
@@ -291,18 +332,18 @@ function page(route, url) {
         .join("");
   } else if (route.startsWith("learn/")) {
     const t=article(route.slice(6)),d=reactionDetails[t.id],m=t.tool?tool(t.tool):topicToolsV03[t.id]?.length?tool(topicToolsV03[t.id][0]):null;
-    const refs=assignedTopicRefs(t),education=curriculumRecords().find(r=>r.id===t.id);
-    const toc=[["principle","Physical principles"],...(d?[["stoichiometry","Balanced reactions"],["mechanism","Mechanism & pathways"],...d.sections.map(([h],i)=>["reaction-"+i,h])]:[]),...(m?[["equations","Equations & symbols"],["interactive","Interactive exploration"]]:[]),["experiment","Experimental design"],["limits","Interpretation & artifacts"],["knowledge","Knowledge check"],...(Object.hasOwn(studyExerciseMeta,t.id)?[["practice","Interactive practice"]]:[]),["references","References"]];
+    const refs=assignedTopicRefs(t),education=curriculumRecords().find(r=>r.id===t.id),deep=foundationLessons[t.id];
+    const toc=[...(deep?[["objectives","Learning objectives"],["intuition","Physical intuition"]]:[]),["principle","Physical principles"],...(d?[["stoichiometry","Balanced reactions"],["mechanism","Mechanism & pathways"],...d.sections.map(([h],i)=>["reaction-"+i,h])]:[]),...(m?[["equations","Equations & symbols"]]:[]),...(deep?[["derivation","Mathematical derivation"],["domain","Assumptions and domain"],["guided-investigation","Guided model investigation"]]:[]),...(m?[["interactive","Interactive exploration"]]:[]),["experiment","Experimental design"],["limits","Interpretation & artifacts"],...(deep?[["interpretation","Data interpretation"],["misconceptions","Common misconceptions"]]:[]),["knowledge","Knowledge check"],...(Object.hasOwn(studyExerciseMeta,t.id)?[["practice","Interactive practice"]]:[]),...(deep?[["assessment","Extended knowledge assessment"]]:[]),["references","References"]];
     const routeAnchor=key=>url(route)+(url(route).startsWith("#/")?"?open=":"#")+key;
     const additional=[...new Set([...(d?.tools||[]),...(topicToolsV03[t.id]||[])])];
     const picker=additional.length&&m?'<label class="model-picker">Choose a scientific model<select id="article-model-picker">'+[...new Set([m.id,...additional])].map(id=>'<option value="'+esc(id)+'">'+esc(tool(id).title)+'</option>').join("")+'</select></label>':"";
     body=heading("CHAPTER "+String(t.ch).padStart(2,"0")+" / "+chapters[t.ch-1].toUpperCase(),t.title,t.summary)+
-    '<div class="meta">Teaching article · '+esc(education.levelLabel)+' · Independent scientific review pending · 6 Dec 2026</div><article>'+(education.prerequisites.length&&!orrSequence.includes(t.id)?'<p class="pre">Suggested prerequisites · '+education.prerequisites.map(al).join(" · ")+'</p>':"")+'<details class="article-toc" open><summary>On this page</summary><nav aria-label="Article contents">'+toc.map(([id,label])=>'<a href="'+routeAnchor(id)+'">'+esc(label)+'</a>').join("")+'</nav></details><h2 id="principle">Physical principles</h2><p>'+t.body+'</p>'+
+    '<div class="meta">Teaching article · '+esc(education.levelLabel)+' · Independent scientific review pending · '+(deep?'7 Dec 2026':'6 Dec 2026')+'</div><article'+(deep?' data-foundation-lesson="'+esc(t.id)+'"':'')+'>'+(education.prerequisites.length&&!orrSequence.includes(t.id)?'<p class="pre">Suggested prerequisites · '+education.prerequisites.map(al).join(" · ")+'</p>':"")+'<details class="article-toc" open><summary>On this page</summary><nav aria-label="Article contents">'+toc.map(([id,label])=>'<a href="'+routeAnchor(id)+'">'+esc(label)+'</a>').join("")+'</nav></details>'+(deep?foundationFront(deep):"")+'<h2 id="principle">Physical principles</h2><p>'+t.body+'</p>'+
     (d?reactionSection(t.id,url):generalFigure(t.id))+
     (m?'<h2 id="equations">Equations and definitions</h2>'+typeset(m)+symbolTable(m.id)+'<p class="model-scope"><strong>Model assumptions.</strong> '+esc(m.scope)+'</p>':"")+
-    '<section class="example">'+kicker("WORKED EXAMPLE")+'<p>'+t.example+'</p></section>'+
+    (deep?foundationTheory(deep):"")+'<section class="example">'+kicker("WORKED EXAMPLE")+'<p>'+t.example+'</p></section>'+(deep?foundationModuleMarkup(deep.module):"")+
     (m?'<h2 id="interactive">Interactive exploration</h2><div class="embedded-model">'+picker+'<div id="active-model-description"><p>'+esc(m.question)+'</p></div><section id="model" data-article-model="'+m.id+'"></section><p id="active-model-link">'+a(toolPath(m.id),"Open full tool →")+'</p></div>':"")+
-    '<h2 id="experiment">Experimental design</h2><p>'+t.control+'</p>'+studyLinks(t.id,url)+'<h2 id="limits">Limits of interpretation</h2><p>'+t.limit+'</p><h2 id="knowledge">Knowledge check</h2><details class="check"><summary>Knowledge check · '+t.question+'</summary><p>'+t.answer+'</p></details>'+studyExerciseMarkup(t.id,url)+'<h2>Continue reading</h2><ul>'+t.related.map(id=>"<li>"+al(id)+"</li>").join("")+'</ul>'+libArticleNavigation(t.id,url)+kgOverview(t.id,url)+(additional.length?'<h2>Related interactive models</h2><ul>'+additional.map(id=>'<li>'+tl(id)+'</li>').join('')+'</ul>':'')+'<h2 id="references">Sources and further reading</h2>'+
+    '<h2 id="experiment">Experimental design</h2><p>'+t.control+'</p>'+(deep?foundationParagraphs(deep.experiment):"")+studyLinks(t.id,url)+'<h2 id="limits">Limits of interpretation</h2><p>'+t.limit+'</p>'+(deep?foundationInterpretation(deep):"")+'<h2 id="knowledge">Knowledge check</h2><details class="check"><summary>Knowledge check · '+t.question+'</summary><p>'+t.answer+'</p></details>'+studyExerciseMarkup(t.id,url)+(deep?foundationAssessment(deep,url):"")+'<h2>Continue reading</h2><ul>'+t.related.map(id=>"<li>"+al(id)+"</li>").join("")+'</ul>'+libArticleNavigation(t.id,url)+kgOverview(t.id,url)+(additional.length?'<h2>Related interactive models</h2><ul>'+additional.map(id=>'<li>'+tl(id)+'</li>').join('')+'</ul>':'')+'<h2 id="references">Sources and further reading</h2>'+
     (refs.length?refs.map(i=>'<p><a href="'+sources[i][1]+'">'+sources[i][0]+'</a><br><span class="source-note">'+esc(sources[i][2])+'</span></p>').join(""):'<p>Topic-specific reference verification is pending. See the shared reference library; this lesson is not independently reviewed.</p>')+
     a("reference","Glossary and equation index →")+studyLessonMarkup(t.id,url)+"</article>";
   } else if (route === "virtual-lab")

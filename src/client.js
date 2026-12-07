@@ -531,6 +531,37 @@ function mountStudyProgress(query){
  sync();
 }
 
+function mountFoundationModelInvestigation(box,record){
+ const module=record.module,status=box.querySelector("[data-foundation-status]");
+ const picker=document.getElementById("article-model-picker");
+ const target=document.getElementById("model");
+ if(!target||target.dataset.articleModel!==module.model)return;
+ for(const button of box.querySelectorAll("[data-foundation-load]")){
+  button.hidden=false;
+  button.onclick=()=>{
+   const scenario=module.scenarios.find(s=>s.id===button.dataset.foundationLoad);if(!scenario)return;
+   try{
+    if(picker&&picker.value!==module.model){picker.value=module.model;picker.dispatchEvent(new Event("change",{bubbles:true}));}
+    const params=foundationScenarioParameters(module,scenario);
+    for(const [k,v] of Object.entries(params)){const input=target.querySelector('[name="'+k+'"]');if(!input)throw Error("Model parameter unavailable: "+k);input.value=v;}
+    target.querySelector(".fields").dispatchEvent(new Event("input",{bubbles:true}));
+    if(target.querySelector('[role="alert"]'))throw Error("The existing model reported an invalid input or result.");
+    status.textContent=scenario.label+" loaded into the embedded model below. Inspect its calculated result and compare with your prediction.";
+    target.scrollIntoView({block:"start",behavior:"auto"});
+   }catch(e){status.textContent="Could not load the scenario: "+e.message;}
+  };
+ }
+}
+const foundationModuleMounts={"model-investigation":mountFoundationModelInvestigation};
+function mountFoundationModules(){
+ const article=document.querySelector("[data-foundation-lesson]");if(!article)return;
+ const record=foundationLessons[article.dataset.foundationLesson];
+ for(const box of article.querySelectorAll("[data-foundation-module]")){
+  const mount=foundationModuleMounts[box.dataset.foundationKind];
+  if(mount&&box.dataset.foundationModule===record.module.id)mount(box,record);
+ }
+}
+
 function openAtlasAnchor(anchor){
  if(!anchor)return;
  let dst=document.getElementById(anchor);
@@ -617,6 +648,7 @@ function init() {
         mountModel(m);
       };
     }
+    mountFoundationModules();
     const group=document.querySelector(".step-tabs");
     if(group)group.querySelectorAll("button").forEach(button=>button.onclick=()=>{
       document.querySelector(".mechanism-steps").dataset.medium=button.dataset.medium;

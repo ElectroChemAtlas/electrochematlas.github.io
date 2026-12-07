@@ -43,3 +43,6 @@ Use native compact course disclosures, stable course deep links, optional readin
 
 ## Typed knowledge map candidate
 Use focused resource search and native grouped relationship disclosures rather than a full-network hairball. Retain all legacy lesson focus keys, support share links and category filter, preserve green scientific identity and keyboard focus. Display relation direction, resource type and provenance as text, not color alone. Verify mobile/desktop screenshots and actual keyboard operation before approval.
+
+## Foundational lesson module contract v1
+Retain canonical article headings, anchors, model picker, native MathML and original exercise/CSV/plot controls. Add focused sections, accessible text derivation steps, two-column scenario and evidence cards (single column on mobile), native disclosure answers, explicit 44 px preset buttons, and a live status message. Module dispatch requires a registered renderer and mount hook where interactive; model-investigation uses complete validated parameter presets and the existing model. Test 360/390/768/1440, light/dark screenshots, standalone and offline. No new storage or research-data mutation.
