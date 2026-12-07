@@ -56,3 +56,6 @@ Existing learning paths gain optional local reading progress and canonical lesso
 
 ## Unified knowledge architecture candidate
 Extend the existing knowledge map with typed resource discovery, explicit reciprocal adjacency and stable reference/experiment links. See PHASE_E_STATUS.md for scope and remaining educational work. No unapproved editorial consolidation.
+
+## Foundational lesson architecture candidate
+Ten substantial canonical lesson expansions with reusable structured teaching sections and guided scenarios in existing models. Future illustrations and experimental case modules use the typed module contract. See PHASE_E_STATUS.md for scope, verification and outstanding scientific review.

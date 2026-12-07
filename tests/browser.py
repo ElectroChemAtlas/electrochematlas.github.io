@@ -611,6 +611,38 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         expect(p.locator('#source-0')).to_be_visible()
         p.goto(base+'knowledge-map/?focus=not-a-lesson')
         assert p.locator('#lib-map-select').input_value()=='interface'
+        # Ten deep foundational lessons reuse canonical routes and model controls.
+        for lesson in ['electron-balance','cell','electrochemical-potential','potential','reference-scale','interface','ohmic','exchange','diffusion','cv-method']:
+            p.goto(base+'learn/'+lesson+'/')
+            assert p.locator('[data-foundation-lesson]').get_attribute('data-foundation-lesson')==lesson
+            for section in ['objectives','intuition','derivation','domain','guided-investigation','interpretation','misconceptions','assessment','references']:
+                assert p.locator('#'+section).count()==1,(lesson,section)
+            assert p.locator('[data-foundation-load]').count()==2
+            p.locator('[data-foundation-load]').first.click()
+            expect(p.locator('[data-foundation-status]')).to_contain_text('loaded into the embedded model')
+            assert p.locator('#model .readout strong').is_visible()
+            p.locator('[data-foundation-load]').last.click()
+            expect(p.locator('[data-foundation-status]')).to_contain_text('loaded into the embedded model')
+            assert p.locator('#model [role=alert]').count()==0
+        p.goto(base+'learn/diffusion/')
+        p.locator('[data-foundation-load="early"]').click()
+        expect(p.locator('#model [name=t]')).to_have_value('1')
+        p.locator('#compare').click()
+        p.locator('[data-foundation-load="later"]').click()
+        expect(p.locator('#model [name=t]')).to_have_value('4')
+        expect(p.locator('#clear-baseline')).to_be_visible()
+        for width in [360,390,768,1440]:
+            p.set_viewport_size({'width':width,'height':900})
+            assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),('foundation lesson',width)
+            if i==0 and width in [360,1440]:
+                p.locator('html').evaluate("el=>el.dataset.theme='light'")
+                p.locator('#guided-investigation').screenshot(path=f'screenshots/foundation-investigation-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+                p.locator('#derivation').screenshot(path=f'screenshots/foundation-derivation-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+                p.locator('html').evaluate("el=>el.dataset.theme='dark'")
+                p.locator('#guided-investigation').screenshot(path=f'screenshots/foundation-investigation-dark-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+        p.goto(base+'learn/reference-scale/#derivation')
+        expect(p.locator('#derivation')).to_be_visible()
+        p.set_viewport_size({'width':1440,'height':900})
         p.goto(base+'materials/');assert p.locator('.material-grid .lib-card').count()==13
         p.goto(base+'materials/pd/');assert 'octahedral' in p.locator('main').inner_text()
         p.goto(base+'characterization/');assert p.locator('.lib-grid .lib-card').count()==15
@@ -926,6 +958,10 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     assert p.url.endswith('#/learn/rotation')
     p.go_back()
     expect(p.locator('#lib-map-select')).to_have_value('rotation')
+    p.goto(standalone+'#/learn/potential?open=guided-investigation')
+    p.locator('[data-foundation-load="two-electron"]').click()
+    expect(p.locator('#model [name=n]')).to_have_value('2')
+    expect(p.locator('#model .readout strong')).to_contain_text('0.37042')
     p.goto(standalone+'#/knowledge-map?focus=equation%3Anernst')
     p.locator('#kg-open-resource').click()
     expect(p.locator('#equation-nernst')).to_have_attribute('open','')

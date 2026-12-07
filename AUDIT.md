@@ -103,3 +103,6 @@ See PHASE_E_STATUS.md for second increment scope, numerical benchmarks, storage 
 
 ## Typed knowledge architecture candidate
 Registry tests validate exact coverage, unique IDs, non-orphan lessons, edge endpoints, prerequisite acyclicity, reciprocal adjacency and real rendered anchors. Browser and PWA tests exercise deep links. See PHASE_E_STATUS.md for scientific scope, source index limitations and pending verification.
+
+## Foundational lesson candidate
+Ten canonical records, twenty model scenario benchmarks, source assignment and knowledge graph, old anchors and checks preserved. Source verification limited to named definitions/identity and mathematical checks; full independent review pending. See PHASE_E_STATUS.md. Exact-head CI and actual screenshots required before integration.

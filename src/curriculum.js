@@ -1883,3 +1883,1388 @@ function modelSourceRefs(m){
  return [...new Set([...(direct[m.id]||[]),...inherited,6])];
 }
 function modelSourceMarkup(m){return '<h2>Sources and further reading</h2><p class="model-scope">Selected model and related lesson references; the general textbook is background reading. Independent scientific review pending.</p><ul>'+modelSourceRefs(m).map(i=>'<li><a href="'+esc(sources[i][1])+'">'+esc(sources[i][0])+'</a><br><span class="model-scope">'+esc(sources[i][2])+'</span></li>').join("")+'</ul>';}
+
+
+// Foundational lesson architecture v1. Original instructional prose; all independent review pending.
+const foundationLessons={
+  "electron-balance": {
+    "objectives": [
+      "Balance a half-reaction and use the electron stoichiometry to convert signed charge into chemical amount.",
+      "Separate total measured charge from target-product Faradaic charge.",
+      "Test charge balance against an independent product measurement."
+    ],
+    "intuition": [
+      "An ammeter counts charge passing through the external circuit, not molecules. A reaction requiring two electrons consumes twice as much charge per mole of product as a one-electron reaction. The direction of conventional current is opposite to electron motion in a metal; the Atlas uses positive current for oxidation and negative for reduction at the working electrode.",
+      "Distinguish a reaction's stoichiometric electron number from a measured apparent charge-to-product ratio. The stoichiometry belongs to the balanced half-reaction; the latter also contains experimental recovery, competing reactions and background currents."
+    ],
+    "derivation": [
+      [
+        "Q = ∫ I(t) dt",
+        "Integrate the signed current in A over time in s to obtain coulombs. For sampled traces use the acquisition-time order and a justified numerical quadrature, not a potential-sorted array."
+      ],
+      [
+        "Nₑ = |Q_F|/F",
+        "For a target Faradaic charge magnitude |Q_F|, the amount of transferred electrons is in mol. F = 96,485.33212 C/mol."
+      ],
+      [
+        "N_product = ε_F |Q|/(nF); m = M N_product",
+        "For a single target with n electrons per product unit, ε_F is the fraction of total charge magnitude assigned to that product. M is molar mass in g/mol. If selectivity varies with time, integrate the signed partial current for the appropriate reaction rather than multiply unrelated average efficiencies."
+      ],
+      [
+        "FE = nF N_product/|Q|",
+        "This is an apparent charge balance from recovered product. It requires a matched time interval, appropriate reaction stoichiometry and recovery/background correction; it is not automatically a kinetic branching probability."
+      ]
+    ],
+    "domain": [
+      "Use the product-mass relation only with known stoichiometry and a consistent definition of Faradaic efficiency. For mixed-sign cycles separate the reaction and interval of interest: net zero charge does not imply zero reaction turnover.",
+      "The model uses a fixed current magnitude and constant efficiency; it does not predict nucleation, morphology, transport or product recovery."
+    ],
+    "module": {
+      "id": "charge-inventory",
+      "kind": "model-investigation",
+      "model": "faraday",
+      "question": "Compare two synthetic constant-current depositions with identical passed charge. Predict the product mass before running each state. Capture the first curve as a baseline using the existing model controls.",
+      "scenarios": [
+        {
+          "id": "ideal",
+          "label": "Quantitative conversion",
+          "params": {
+            "I": 10,
+            "t": 100,
+            "M": 63.546,
+            "n": 2,
+            "eff": 100
+          },
+          "expected": 0.32930394,
+          "unit": "mg",
+          "tolerance": 1e-7,
+          "why": "1.000 C corresponds to 5.182 µmol of Cu atoms, giving 0.3293 mg."
+        },
+        {
+          "id": "competing",
+          "label": "80% target efficiency",
+          "params": {
+            "I": 10,
+            "t": 100,
+            "M": 63.546,
+            "n": 2,
+            "eff": 80
+          },
+          "expected": 0.26344315,
+          "unit": "mg",
+          "tolerance": 1e-7,
+          "why": "The charge is unchanged; only 0.800 C is assigned to the target, reducing mass to 0.2634 mg."
+        }
+      ]
+    },
+    "experiment": [
+      "Record signed current, actual acquisition time, electrode identity and independent product inventory; retain the raw data. Determine background using an appropriate blank and compare repeat runs.",
+      "Compare charge-predicted amount with a calibrated mass or product measurement. Match time boundaries; check collection or retention losses, chemical dissolution or non-electrochemical sources before assigning the discrepancy to a reaction."
+    ],
+    "interpretation": [
+      [
+        "Same Q, smaller recovered mass",
+        "Reduced target conversion or loss after formation are both possible.",
+        "Check independent recovery and product composition."
+      ],
+      [
+        "Nonzero transient in a blank",
+        "Interfacial charging and background Faradaic reactions may contribute.",
+        "Evaluate the blank at the same state and acquisition conditions; a blank subtraction is an assumption, not universal correction."
+      ]
+    ],
+    "misconceptions": [
+      [
+        "Current alone measures product rate",
+        "Only target partial Faradaic current with known stoichiometry does."
+      ],
+      [
+        "A signed charge of zero means nothing reacted",
+        "Opposing contributions can cancel; retain separate intervals and products."
+      ]
+    ],
+    "assessment": [
+      [
+        "A constant cathodic current of −2.00 mA lasts 50 s. For a one-electron product at 60% efficiency, what amount is predicted?",
+        "Q = −0.100 C; target charge magnitude 0.0600 C; N = 0.0600/F = 0.622 µmol. Report reaction direction separately."
+      ],
+      [
+        "A gravimetric measurement gives less material than the charge prediction. Can you distinguish a competing reaction from chemical dissolution?",
+        "Not using charge and final mass alone. A time-resolved or independent product/recovery measurement and suitable blanks are needed."
+      ]
+    ],
+    "links": [
+      [
+        "faradaic",
+        "lesson"
+      ],
+      [
+        "analysis:chrono",
+        "resource"
+      ],
+      [
+        "workspace:research",
+        "resource"
+      ]
+    ]
+  },
+  "cell": {
+    "objectives": [
+      "Trace the potential-sensing and current-carrying paths in a three-electrode cell.",
+      "Distinguish WE–RE measured potential from the local WE–solution interfacial potential and total cell voltage.",
+      "Identify controls for reference drift, counter contamination and compliance limits."
+    ],
+    "intuition": [
+      "A potentiostat is a feedback instrument, not an absolute-voltage source for a single interface. It compares the working electrode (WE) to a reference electrode (RE) through a high-impedance sensing input and adjusts the auxiliary/counter electrode (CE) circuit to supply the necessary current.",
+      "The measurement separates sensing from current transport. The RE potential must remain stable and draw negligible current, while the CE supports the balancing reaction. The electrolyte carries ionic current; external conductors carry electronic current. A reference tip samples solution potential at a location, not at every point of the working surface."
+    ],
+    "derivation": [
+      [
+        "E_meas = φ_WE − φ_RE (terminal voltage convention)",
+        "The reported voltage compares two electronic conductors. It includes the reference's interfacial potential and any solution-potential difference between the reference sensing region and the working interface."
+      ],
+      [
+        "I_WE + I_CE + I_RE ≈ 0",
+        "With electrode currents defined into the same cell boundary and negligible RE current, the counter current balances the working current. This is charge conservation, not equality of electrode potentials or reaction mechanisms."
+      ],
+      [
+        "E_meas = E_int + I R_u",
+        "On a common reference scale, a lumped uncompensated resistance R_u between sensing region and interface contributes a signed ohmic drop. This approximation assumes a quasi-static, known resistance; distributed currents and potential gradients require a spatial description."
+      ],
+      [
+        "V_WE–CE is not E_WE–RE",
+        "The complete cell voltage also includes counter polarization and other voltage losses. A two-terminal instrument cannot separately infer both electrode potentials from one terminal difference."
+      ]
+    ],
+    "domain": [
+      "The diagram is schematic: electrode spacing, separation and potential field depend on geometry. The guided model below explores lumped sensing error only; it is not a full potentiostat feedback or cell-field simulation.",
+      "The feedback loop can exceed its voltage/current range or become unstable; terminal setpoint alone does not establish that the true interface follows the commanded waveform."
+    ],
+    "module": {
+      "id": "sense-current-path",
+      "kind": "model-investigation",
+      "model": "ir",
+      "question": "Hold a reported WE–RE potential fixed and reverse the sign of a synthetic current. Predict the local potential displacement; use the two cases to reason about sensing and current flow, not electrode geometry.",
+      "scenarios": [
+        {
+          "id": "cathodic",
+          "label": "Cathodic current",
+          "params": {
+            "E": 0.3,
+            "I": -5,
+            "ru": 20,
+            "prior": 0
+          },
+          "expected": 0.4,
+          "unit": "V",
+          "tolerance": 1e-9,
+          "why": "−5 mA × 20 Ω = −0.100 V, so Eint = 0.400 V."
+        },
+        {
+          "id": "anodic",
+          "label": "Anodic current",
+          "params": {
+            "E": 0.3,
+            "I": 5,
+            "ru": 20,
+            "prior": 0
+          },
+          "expected": 0.2,
+          "unit": "V",
+          "tolerance": 1e-9,
+          "why": "+5 mA × 20 Ω = +0.100 V, so Eint = 0.200 V."
+        }
+      ]
+    },
+    "experiment": [
+      "Before interpreting a working-electrode trace, document reference type/filling solution, sensing position, counter material and separation, electrolyte and current range. Use an appropriate approved dummy circuit to check instrument response; inspect actual versus commanded potential and compliance indications.",
+      "Independently verify RE stability before and after the measurement and assess Ru. Compare blanks and repeat with a suitable counter separation when crossover is plausible. Follow approved institutional electrical and chemical procedures."
+    ],
+    "interpretation": [
+      [
+        "All redox features shift together",
+        "Reference or junction change is possible; a chemical change affecting multiple features is also possible.",
+        "Compare a second calibrated reference and a stable probe."
+      ],
+      [
+        "Setpoint appears stable but current distorts",
+        "Feedback bandwidth, range, resistance or a changing interface may matter.",
+        "Inspect reported potential, current range/compliance and dummy-cell response."
+      ]
+    ],
+    "misconceptions": [
+      [
+        "The reference supplies reaction current",
+        "A good sensing input draws negligible current; CE supplies the balancing current."
+      ],
+      [
+        "Cathode always has a negative terminal voltage",
+        "Cathode means reduction, not a universal voltage sign."
+      ]
+    ],
+    "assessment": [
+      [
+        "Why cannot a stable two-terminal voltage demonstrate a stable WE potential?",
+        "Counter polarization and electrolyte loss can change while their sum with the working contribution is unchanged."
+      ],
+      [
+        "A reference is placed closer to the working electrode. Is that always better?",
+        "It can reduce uncompensated resistance but may alter transport, field and geometry, or introduce contamination. Verify the change experimentally."
+      ]
+    ],
+    "links": [
+      [
+        "potentiostat",
+        "lesson"
+      ],
+      [
+        "reference-scale",
+        "lesson"
+      ],
+      [
+        "ohmic",
+        "lesson"
+      ],
+      [
+        "workspace:virtual-lab",
+        "resource"
+      ]
+    ]
+  },
+  "electrochemical-potential": {
+    "objectives": [
+      "Distinguish chemical potential, electric potential and electrochemical potential.",
+      "Explain the signs of the electrical contribution for ions of different charge.",
+      "Connect equality of electrochemical potentials with equilibrium, while recognizing reference and phase conventions."
+    ],
+    "intuition": [
+      "Chemical potential is the marginal Gibbs energy associated with adding a species at fixed temperature, pressure and amounts of the other components. For charged species, redistribution also entails electrical work. Concentration alone is not the driving force: the activity and local electric potential must be considered together.",
+      "In a uniform phase at equilibrium there is no net transfer driven by electrochemical-potential gradients. For an ion traversing two phases, chemical availability and electrical energy can offset one another; concentrations need not match. A voltmeter compares electronic terminals through a measurement circuit, not an independently accessible absolute Galvani potential at a single interface."
+    ],
+    "derivation": [
+      [
+        "μ_i = μ_i° + RT ln a_i",
+        "At fixed T and pressure, the chemical contribution is defined using a dimensionless activity a_i relative to its specified standard state. μ_i is in J/mol; R is in J/(mol K)."
+      ],
+      [
+        "μ̃_i = μ_i + z_i F φ",
+        "For species with signed charge number z_i at electric potential φ, the electrical term is in J/mol. For an electron z = −1; increasing φ lowers its electrical energy. For a cation the opposite applies."
+      ],
+      [
+        "Δμ̃_i = RT ln(a₂/a₁) + z_i F(φ₂ − φ₁)",
+        "For the same species and same chemical standard state, the difference separates chemical and electrical contributions. If phase standard states differ, include Δμ_i°."
+      ],
+      [
+        "Δμ̃_i = 0 ⇒ Δφ = −RT ln(a₂/a₁)/(z_iF)",
+        "At transfer equilibrium for a charged species with matching standards, the two terms cancel. This is a restricted equilibrium condition, not a general expression for an electrode voltage or liquid-junction potential."
+      ]
+    ],
+    "domain": [
+      "Use the same phase conventions and activity standard states, with temperature specified. The separation into chemical and electrostatic contributions depends on conventions across phases; observables are appropriately defined differences or charge-balanced reaction energies.",
+      "The embedded Nernst model demonstrates the consequence of a balanced reversible reduction relative to a reference; it does not calculate an absolute single-ion chemical potential or spatial electric field."
+    ],
+    "module": {
+      "id": "activity-energy",
+      "kind": "model-investigation",
+      "model": "nernst",
+      "question": "Compare reciprocal reaction quotients for an ideal one-electron reduction at 298.15 K and E° = 0.400 V. Connect the sign of RT ln Q to the electrical work needed for equilibrium.",
+      "scenarios": [
+        {
+          "id": "reactant-rich",
+          "label": "Q = 0.1",
+          "params": {
+            "E": 0.4,
+            "Q": 0.1,
+            "n": 1,
+            "T": 298.15
+          },
+          "expected": 0.45915935,
+          "unit": "V",
+          "tolerance": 1e-7,
+          "why": "The reaction chemical term RT ln Q is negative; the reversible reduction potential is 59.16 mV above E°."
+        },
+        {
+          "id": "product-rich",
+          "label": "Q = 10",
+          "params": {
+            "E": 0.4,
+            "Q": 10,
+            "n": 1,
+            "T": 298.15
+          },
+          "expected": 0.34084065,
+          "unit": "V",
+          "tolerance": 1e-7,
+          "why": "RT ln Q is positive; the reduction equilibrium potential is 59.16 mV below E°."
+        }
+      ]
+    },
+    "experiment": [
+      "Choose a reversible redox system with controlled temperature, composition and reference; compare equilibrated potentials at several activity ratios. For concentrations used as activity surrogates, document fixed ionic strength, speciation and formal-potential convention.",
+      "Check junction composition and reference repeatability before attributing a voltage difference solely to chemical potential. A gradient can exist without current if electrical and chemical driving forces balance."
+    ],
+    "interpretation": [
+      [
+        "Changing concentration changes voltage",
+        "Activity, speciation and junction contributions may all vary.",
+        "Compare controlled activity ratios and reference calibration."
+      ],
+      [
+        "Concentration differs at equilibrium",
+        "Different electrostatic or standard-state contributions can balance chemical potential.",
+        "Specify both phases and the species being exchanged."
+      ]
+    ],
+    "misconceptions": [
+      [
+        "Electric potential and electrochemical potential have the same unit",
+        "φ is J/C (V); μ̃ is J/mol. Multiplication by zF connects them."
+      ],
+      [
+        "An ion's motion is determined solely by its charge",
+        "The chemical-potential gradient and electric field both contribute; even a neutral solute can diffuse."
+      ]
+    ],
+    "assessment": [
+      [
+        "At fixed activity, what is the electrochemical-potential change for a monovalent cation and anion when φ increases by 0.100 V?",
+        "For z = +1: +9.6485 kJ/mol. For z = −1: −9.6485 kJ/mol. These are electrical contributions, not measured absolute energies."
+      ],
+      [
+        "Two regions have a twofold activity difference for a +1 ion with matching standard states at 298.15 K. What φ₂−φ₁ balances a₂/a₁ = 2?",
+        "−(RT/F) ln 2 = −17.81 mV; chemical and electrical contributions cancel under the stated assumptions."
+      ]
+    ],
+    "links": [
+      [
+        "potential",
+        "lesson"
+      ],
+      [
+        "reference-scale",
+        "lesson"
+      ],
+      [
+        "model:concentration-cell",
+        "resource"
+      ]
+    ]
+  },
+  "potential": {
+    "objectives": [
+      "Derive the Nernst relation from a reversible reaction's Gibbs energy.",
+      "Construct a dimensionless reaction quotient from a balanced reduction and calculate signed potential shifts.",
+      "Distinguish standard, formal and mixed open-circuit potentials."
+    ],
+    "intuition": [
+      "A reversible electrode potential is a thermodynamic balance point, not a statement about how fast the reaction occurs. Increasing the activity of the oxidized form favors reduction; increasing the reduced form favors oxidation. The potential at which the two directions balance shifts logarithmically with their activity ratio.",
+      "The equilibrium condition applies to a particular reaction and standard-state convention. An experimentally observed open-circuit potential can instead be a mixed potential at which several reactions have opposing partial currents."
+    ],
+    "derivation": [
+      [
+        "Δ_rG = Δ_rG° + RT ln Q",
+        "For a balanced reaction, Q is the product of dimensionless activities raised to signed stoichiometric powers (products positive, reactants negative). Electrons are represented through the electrical work term rather than an arbitrary electron concentration."
+      ],
+      [
+        "Δ_rG = −nFE_cell",
+        "For the complete reversible cell reaction, maximal electrical work gives this relation with n > 0. When expressing a half-cell reduction potential relative to a fixed reference, use the corresponding standard potential and a consistent reference convention."
+      ],
+      [
+        "E_eq = E° − (RT/nF) ln Q",
+        "Subtract the standard-state relation from the equilibrium relation. For Ox + ne⁻ ⇌ Red with unit coefficients, Q = a_Red/a_Ox. A larger Q lowers the reduction potential."
+      ],
+      [
+        "dE_eq/dlog₁₀Q = −2.303RT/(nF)",
+        "At 298.15 K this equals −59.16/n mV per decade. This is an equilibrium composition dependence, not a kinetic Tafel slope."
+      ]
+    ],
+    "domain": [
+      "Specify the balanced reaction, temperature, reference and standard states. Pure solids or liquids have unit activity in their chosen pure-phase standard state; a dissolved concentration is not automatically an activity.",
+      "Formal potentials E°′ are conditional on medium and concentration conventions. Neither the Nernst equation nor a formal potential predicts a current, onset, stability window or mechanism by itself."
+    ],
+    "module": {
+      "id": "nernst-decades",
+      "kind": "model-investigation",
+      "model": "nernst",
+      "question": "Set Q = 10 and E° = 0.400 V at 298.15 K. Compare the potential shift for one and two electrons while holding the balanced quotient definition fixed as an idealized teaching comparison.",
+      "scenarios": [
+        {
+          "id": "one-electron",
+          "label": "One-electron quotient",
+          "params": {
+            "E": 0.4,
+            "Q": 10,
+            "n": 1,
+            "T": 298.15
+          },
+          "expected": 0.34084065,
+          "unit": "V",
+          "tolerance": 1e-7,
+          "why": "The decrease is 59.16 mV."
+        },
+        {
+          "id": "two-electron",
+          "label": "Two-electron quotient",
+          "params": {
+            "E": 0.4,
+            "Q": 10,
+            "n": 2,
+            "T": 298.15
+          },
+          "expected": 0.37042033,
+          "unit": "V",
+          "tolerance": 1e-7,
+          "why": "At the same dimensionless Q change the decrease is 29.58 mV; different actual reactions can have different stoichiometric quotients."
+        }
+      ]
+    },
+    "experiment": [
+      "Measure equilibrated potentials over a series of independently prepared redox ratios at controlled temperature and medium; check drift, equilibration and the reference before and after. Plot potential versus log₁₀Q, specifying how activity coefficients and complexation were treated.",
+      "Examine reversibility and possible parallel reactions. If slope or intercept differs from prediction, first check the balanced quotient, activity model, junction and calibration before interpreting stoichiometry."
+    ],
+    "interpretation": [
+      [
+        "Near-linear E versus log ratio",
+        "Consistent with an equilibrium relation, conditional on activities and speciation.",
+        "Test more ratios and independent reference checks."
+      ],
+      [
+        "Stable OCP deviates from Nernst prediction",
+        "Mixed currents, a different activity ratio or drift may account for the difference.",
+        "Test composition, gas/environment effects and individual redox responses."
+      ]
+    ],
+    "misconceptions": [
+      [
+        "A −59 mV/decade slope proves one-electron kinetics",
+        "The Nernst slope concerns equilibrium composition, not rate; stoichiometric activity powers also matter."
+      ],
+      [
+        "Doubling both redox concentrations shifts E",
+        "For a simple 1:1 quotient and unchanged activity-coefficient ratio, the quotient and E are unchanged."
+      ]
+    ],
+    "assessment": [
+      [
+        "For a one-electron reduction, Q decreases by a factor of 100 at 298.15 K. What is ΔE?",
+        "−(RT/F) ln(0.01) = +118.32 mV. State the reduction and reference convention."
+      ],
+      [
+        "Can a stable OCP prove thermodynamic equilibrium of every reaction?",
+        "No; a stationary mixed potential can maintain equal opposing partial currents with nonzero reaction rates."
+      ]
+    ],
+    "links": [
+      [
+        "electrochemical-potential",
+        "lesson"
+      ],
+      [
+        "mixed-potential",
+        "lesson"
+      ],
+      [
+        "equation:nernst",
+        "resource"
+      ]
+    ]
+  },
+  "reference-scale": {
+    "objectives": [
+      "Explain what a reference electrode establishes and why offsets depend on conditions.",
+      "Derive the SHE-to-RHE pH conversion and use measured reference offsets with correct signs.",
+      "Separate genuine chemistry shifts from reference drift and junction artifacts."
+    ],
+    "intuition": [
+      "Electrode potentials are differences on a stated scale. Two reference electrodes may provide different numerical voltages for the same working-electrode state; conversion changes the coordinate system, not the physical state or measured current.",
+      "The standard hydrogen electrode (SHE) fixes a thermodynamic convention. A reversible hydrogen electrode (RHE) in a particular electrolyte tracks the hydrogen equilibrium potential at its proton activity. Ag/AgCl and other practical references have medium- and temperature-dependent potentials and may introduce liquid-junction offsets."
+    ],
+    "derivation": [
+      [
+        "E_WE/SHE = E_WE/ref + E_ref/SHE",
+        "Add the reference potential on the SHE scale to the measured WE–reference difference; an effective experimentally calibrated offset may incorporate the measurement junction under matching conditions."
+      ],
+      [
+        "2H⁺ + 2e⁻ ⇌ H₂; Q = (f_H₂/f°)/a_H⁺²",
+        "For unit hydrogen fugacity relative to standard fugacity, ln Q = −2 ln a_H⁺. pH = −log₁₀ a_H⁺."
+      ],
+      [
+        "E_H₂/SHE = −(2.303 RT/F)pH",
+        "Insert the quotient into the Nernst expression; at 298.15 K the slope is −59.16 mV per pH unit. Non-unit hydrogen fugacity adds a separate term −RT ln(f_H₂/f°)/(2F)."
+      ],
+      [
+        "E_WE/RHE = E_WE/ref + E_ref/SHE + (2.303RT/F)pH",
+        "Subtract the hydrogen-equilibrium potential from the SHE-referenced WE potential. The reverse conversion subtracts the same offset and pH contribution."
+      ]
+    ],
+    "domain": [
+      "Use a measured or traceable offset at the actual temperature, electrolyte and junction. Tabulated offsets apply only to their specified filling solution and conditions; junction potentials may not be included.",
+      "The ideal RHE conversion assumes unit hydrogen fugacity and stated hydrogen-ion activity. In nonaqueous or strongly nonideal media, the meaning and measurement of pH and reference scales need separate treatment."
+    ],
+    "module": {
+      "id": "reference-conversion",
+      "kind": "model-investigation",
+      "model": "reference",
+      "question": "Take an illustrative measured reference offset of +0.210 V vs SHE and a reported 0.000 V vs that reference. Compare the coordinate conversion at pH 1 and pH 7; do not assume the same offset would actually be measured in both media.",
+      "scenarios": [
+        {
+          "id": "ph-one",
+          "label": "pH 1",
+          "params": {
+            "refkind": "Measured offset",
+            "E": 0,
+            "off": 0.21,
+            "ph": 1,
+            "T": 298.15,
+            "dir": "Reference → RHE"
+          },
+          "expected": 0.26915935,
+          "unit": "V",
+          "tolerance": 1e-7,
+          "why": "Add 0.210 V plus 0.05916 V = 0.26916 V."
+        },
+        {
+          "id": "ph-seven",
+          "label": "pH 7",
+          "params": {
+            "refkind": "Measured offset",
+            "E": 0,
+            "off": 0.21,
+            "ph": 7,
+            "T": 298.15,
+            "dir": "Reference → RHE"
+          },
+          "expected": 0.62411545,
+          "unit": "V",
+          "tolerance": 1e-7,
+          "why": "The ideal pH contribution is 0.41412 V; actual offset and junction must be checked again when medium changes."
+        }
+      ]
+    },
+    "experiment": [
+      "Document reference identity, filling electrolyte, calibration against a suitable standard, junction geometry, temperature and bulk pH. Compare offsets before and after the experiment under matched conditions. Record whether the potential scale is nominal or experimentally calibrated.",
+      "When comparing datasets, retain original columns and conversion metadata. Convert each dataset separately; avoid treating a constant literature offset as a substitute for in-medium reference calibration."
+    ],
+    "interpretation": [
+      [
+        "Identical current features appear shifted by a common voltage",
+        "Coordinate conversion, reference drift or junction potential can explain an offset.",
+        "Compare stable probe and reference calibration; look for current-dependent rather than common shifts."
+      ],
+      [
+        "RHE-referenced onsets differ with pH",
+        "RHE compensates the ideal hydrogen equilibrium dependence only; reaction kinetics, local pH and surface state can still change.",
+        "Control activity and transport, and compare the actual reaction's equilibrium potential."
+      ]
+    ],
+    "misconceptions": [
+      [
+        "RHE makes all reaction equilibria pH-independent",
+        "Only reactions with the appropriate proton/electron stoichiometry and specified activities have cancellation under ideal conditions."
+      ],
+      [
+        "Ag/AgCl has one universal offset",
+        "Chloride activity, temperature and junction differ; record the actual reference."
+      ]
+    ],
+    "assessment": [
+      [
+        "At 298.15 K and pH 3, E_WE/ref = +0.100 V and the measured offset is +0.200 V. What is ideal E vs RHE?",
+        "0.100 + 0.200 + 3 × 0.05916 = 0.47748 V, assuming unit H₂ fugacity."
+      ],
+      [
+        "Why must the measured offset be repeated if changing electrolyte?",
+        "Changes in activities, junction and reference environment can change the effective offset; the numerical conversion alone does not establish a stable reference."
+      ]
+    ],
+    "links": [
+      [
+        "potential",
+        "lesson"
+      ],
+      [
+        "cell",
+        "lesson"
+      ],
+      [
+        "equation:reference",
+        "resource"
+      ]
+    ]
+  },
+  "interface": {
+    "objectives": [
+      "Explain screening, surface charge and the compact/diffuse-layer distinction.",
+      "Derive the weak-field Debye screening length and distinguish it from measured differential capacitance.",
+      "Identify when ideal capacitive CV scaling is insufficient to establish surface area."
+    ],
+    "intuition": [
+      "An electrode surface charge reorganizes adjacent ions and solvent. Counterions become enriched and coions depleted, screening the field as distance increases. A compact interfacial region includes molecular-scale solvation and possible specific adsorption; the diffuse region is a statistical redistribution of ions.",
+      "The double layer is not a uniform parallel-plate slab with a universal thickness. Screening length describes decay of a small perturbation in a bulk electrolyte, while measured differential capacitance describes incremental charge storage as electrode potential changes."
+    ],
+    "derivation": [
+      [
+        "I_s = ½ Σ c_i z_i²",
+        "Ionic strength is concentration-weighted squared ionic charge; use c_i in mol/m³ for SI expressions. For a symmetric monovalent electrolyte at concentration c, I_s = c."
+      ],
+      [
+        "c_i(x) ≈ c_i,b[1 − z_iFψ(x)/(RT)]",
+        "At equilibrium in dilute ideal solution, Boltzmann distributions linearize for |z_iFψ| ≪ RT. ψ is solution potential relative to bulk, not the reported electrode potential."
+      ],
+      [
+        "d²ψ/dx² = κ²ψ; κ² = 2F²I_s/(εRT)",
+        "Insert the linearized charge density into Poisson's equation for a planar interface with bulk electroneutrality and constant permittivity ε."
+      ],
+      [
+        "ψ(x) = ψ(0)e^(−x/λ_D); λ_D = κ⁻¹",
+        "The solution decays into a semi-infinite bulk with ψ → 0. λ_D scales as I_s⁻¹/² and has units of length."
+      ],
+      [
+        "C_diff = dQ/dE; I_ch = C_diff (dE/dt)",
+        "For a quasi-equilibrated, purely charging interface of fixed area, total differential capacitance is in F. A linear ramp gives I_ch = C_diff v; areal capacitance uses current density. A series compact/diffuse model is an additional idealization."
+      ]
+    ],
+    "domain": [
+      "Linear screening assumes dilute mean-field ions, weak diffuse potentials, fixed permittivity and planar geometry; the model here uses water at 298.15 K. High concentration, strong fields, ion correlations, confinement and specific adsorption break these assumptions.",
+      "Differential capacitance is not inherently a measure of active area. It depends on surface state, electrolyte, potential, frequency/time scale and accessible geometry."
+    ],
+    "module": {
+      "id": "screening-comparison",
+      "kind": "model-investigation",
+      "model": "screening",
+      "question": "Predict how a tenfold increase in ionic strength changes the characteristic screening length. Compare the calculated normalized potential profiles at 1 and 10 mM.",
+      "scenarios": [
+        {
+          "id": "dilute",
+          "label": "1 mM",
+          "params": {
+            "c": 1
+          },
+          "expected": 9.6137008,
+          "unit": "nm",
+          "tolerance": 0.00001,
+          "why": "At 298.15 K and εr = 78.4, λD ≈ 9.61 nm."
+        },
+        {
+          "id": "higher-ionic-strength",
+          "label": "10 mM",
+          "params": {
+            "c": 10
+          },
+          "expected": 3.04011913,
+          "unit": "nm",
+          "tolerance": 0.00001,
+          "why": "The screening length is smaller by √10; the normalized potential decays more rapidly. This is not a measured physical film thickness."
+        }
+      ]
+    },
+    "experiment": [
+      "Use a scientifically justified potential region and several scan rates, keeping surface history, electrolyte and area controlled. Compare signed charging response on forward and reverse ramps and verify that no unresolved Faradaic features or drift dominate.",
+      "Compare a suitable small-signal impedance response and independent surface characterization. Report total versus areal capacitance, normalization, potential and assumed equivalent circuit; do not convert to ECSA without a justified calibration."
+    ],
+    "interpretation": [
+      [
+        "Charging magnitude increases with scan rate",
+        "Consistent with differential capacitance, but fast surface redox may also scale with v.",
+        "Compare reversal, frequency response, potential dependence and independent state information."
+      ],
+      [
+        "Higher ionic strength shortens ideal screening",
+        "A real compact layer, adsorption or dielectric changes can alter measured capacitance.",
+        "Do not infer quantitative capacitance from λD alone."
+      ]
+    ],
+    "misconceptions": [
+      [
+        "Debye length is the physical thickness of the entire double layer",
+        "It is an idealized decay length for diffuse electrostatic screening."
+      ],
+      [
+        "Larger Cdl proves more active sites",
+        "Capacitance per area can change with state and electrolyte; independent evidence is required."
+      ]
+    ],
+    "assessment": [
+      [
+        "If ionic strength increases by a factor of four in the weak-field model, what happens to λD?",
+        "It is halved, provided temperature and permittivity are fixed."
+      ],
+      [
+        "An ideal electrode has total capacitance 20 µF and v = 0.100 V/s. What is forward charging current?",
+        "I = Cv = 2.00 µA; reversing the ramp reverses the sign in the ideal model."
+      ]
+    ],
+    "links": [
+      [
+        "double-layer-charging",
+        "lesson"
+      ],
+      [
+        "model:gcs",
+        "resource"
+      ],
+      [
+        "model:capacitive-cv",
+        "resource"
+      ],
+      [
+        "method:eqcm",
+        "resource"
+      ]
+    ]
+  },
+  "ohmic": {
+    "objectives": [
+      "Use signed total current and a clearly defined residual resistance to correct potential.",
+      "Relate current density to area-specific resistance without mixing units.",
+      "Identify measurement distortion, overcorrection and uncertainty that cannot be repaired by pointwise correction."
+    ],
+    "intuition": [
+      "A working electrode at appreciable current drives an electric field through the electrolyte. The reference samples solution potential away from the reaction plane; the potentiostat's reported WE–RE voltage therefore includes a voltage loss or gain relative to the local interface. The sign follows the signed current, not the absolute current magnitude.",
+      "Resistance correction is a coordinate estimate. It does not undo the actual potential history, surface evolution, feedback oscillation or diffusion that occurred when the experiment was recorded. Preserve the uncorrected potential and the compensation metadata."
+    ],
+    "derivation": [
+      [
+        "ΔE_Ω = I R_u",
+        "For a lumped linear uncompensated resistance, use I in A and Ru in Ω to obtain V; positive oxidation convention."
+      ],
+      [
+        "E_int = E_raw − IR_u",
+        "Subtract the signed drop on the same reference scale. A negative cathodic current produces a positive correction."
+      ],
+      [
+        "E_int ≈ E_reported − I R_u(1−f_prior)",
+        "If fraction f_prior of this same IRu term was already removed from the exported potential, subtract only the residual. This assumes the recorded correction convention and Ru are known."
+      ],
+      [
+        "I = jA; IR_u = j(R_u A)",
+        "For j in A/cm², area-specific resistance R_uA is in Ω cm². Use the same normalization area; mA must be converted to A."
+      ],
+      [
+        "σ_E² ≈ σ_Erep² + (R_res σ_I)² + (I σ_Rres)²",
+        "First-order uncertainty for independent E, I and residual resistance, at fixed state. If values are correlated or prior compensation uncertain, include covariance and the uncertainty of that compensation. This expression does not describe dynamic feedback errors."
+      ]
+    ],
+    "domain": [
+      "A scalar Ru estimate is appropriate only for a well-defined lumped response; geometry, bubbles, changing conductivity and distributed current can produce time- or position-dependent losses.",
+      "High-frequency intercepts may include other elements or artifacts, and current interrupt depends on timing and instrument response. Do not prescribe a universal feedback percentage; stability and calibration matter."
+    ],
+    "module": {
+      "id": "residual-ir",
+      "kind": "model-investigation",
+      "model": "ir",
+      "question": "At reported E = +0.800 V, current −10 mA and Ru = 10 Ω, compare no prior correction with 50% already removed. Predict the corrected potential and explain why it differs even though the displayed E and I are held fixed in this teaching comparison.",
+      "scenarios": [
+        {
+          "id": "uncompensated",
+          "label": "No previous correction",
+          "params": {
+            "E": 0.8,
+            "I": -10,
+            "ru": 10,
+            "prior": 0
+          },
+          "expected": 0.9,
+          "unit": "V",
+          "tolerance": 1e-9,
+          "why": "Signed IRu = −0.100 V; Eint = 0.900 V."
+        },
+        {
+          "id": "partial",
+          "label": "50% already corrected",
+          "params": {
+            "E": 0.8,
+            "I": -10,
+            "ru": 10,
+            "prior": 50
+          },
+          "expected": 0.85,
+          "unit": "V",
+          "tolerance": 1e-9,
+          "why": "The residual correction is +0.050 V. Do not remove the same loss twice."
+        }
+      ]
+    },
+    "experiment": [
+      "Measure Ru independently with a suitable high-frequency intercept or current-interrupt method and check validity at the relevant DC state. Record reference geometry, electrolyte, bandwidth, actual current and prior compensation/export settings; examine repeated checks for drift.",
+      "Retain original values and create a derived corrected potential column with signed current, Ru estimate, uncertainty and provenance. Compare raw and corrected curves over the same time order. Test whether surface state, mass transport or charging differ between acquisition histories."
+    ],
+    "interpretation": [
+      [
+        "Voltage shift proportional to signed current",
+        "Consistent with a resistive contribution but not uniquely conclusive.",
+        "Measure Ru independently and compare both current directions."
+      ],
+      [
+        "Corrected CV peaks move closer",
+        "The coordinate correction may remove part of apparent separation; it does not reconstruct the acquisition waveform.",
+        "Repeat with a better characterized sensing geometry and stable instrument settings."
+      ]
+    ],
+    "misconceptions": [
+      [
+        "Use |I| for both branches",
+        "The sign is essential; using magnitude for cathodic current moves the potential in the wrong direction."
+      ],
+      [
+        "100% or greater feedback compensation is automatically best",
+        "Feedback may become unstable; a mathematical residual correction is not a recommended instrument setting."
+      ]
+    ],
+    "assessment": [
+      [
+        "At j = −20 mA/cm² on 0.20 cm², Ru = 25 Ω, with no prior correction and reported E = 0.300 V, calculate Eint.",
+        "I = −4 mA = −0.004 A; IRu = −0.100 V; Eint = 0.400 V."
+      ],
+      [
+        "Why is a corrected Tafel slope not automatically intrinsic?",
+        "Transport, background, changing surface coverage and uncertain resistance still alter the observed current; fit a justified kinetic window and test alternatives."
+      ]
+    ],
+    "links": [
+      [
+        "model:ir-tafel",
+        "resource"
+      ],
+      [
+        "analysis:tafel",
+        "resource"
+      ],
+      [
+        "workspace:research",
+        "resource"
+      ],
+      [
+        "impedance",
+        "lesson"
+      ]
+    ]
+  },
+  "exchange": {
+    "objectives": [
+      "Explain dynamic equilibrium in terms of anodic and cathodic partial currents.",
+      "Derive the one-electron Butler–Volmer form from a linear activation-barrier response.",
+      "Recognize near-equilibrium and Tafel limits and the conditions required for kinetic inference."
+    ],
+    "intuition": [
+      "A reversible electron transfer proceeds in both directions even at equilibrium. The net current vanishes because the partial currents cancel, not because electron transfer ceases. An overpotential changes the relative activation barriers and therefore biases the balance.",
+      "Exchange current density j₀ is defined for a specified reaction, surface state, temperature and interfacial composition. It measures the magnitude of the opposing equilibrium partial currents in an elementary model, not an universal activity descriptor independent of normalization."
+    ],
+    "derivation": [
+      [
+        "η = E_int − E_eq",
+        "Define overpotential for the specified reaction, on one reference scale, using interfacial rather than uncompensated terminal potential. This model holds surface activities fixed."
+      ],
+      [
+        "ΔG‡_a(η) = ΔG‡_a(0) − αFη; ΔG‡_c(η) = ΔG‡_c(0) + (1−α)Fη",
+        "Assume one elementary electron transfer and linear variation of activation barriers. Here α is the anodic symmetry coefficient in the Atlas convention; the complementary cathodic coefficient is 1−α."
+      ],
+      [
+        "j_a = j₀ exp(αFη/RT); j_c = −j₀ exp[−(1−α)Fη/RT]",
+        "An activated rate proportional to exp(−ΔG‡/RT), with equal equilibrium magnitudes and fixed surface activities, gives the two signed partial currents."
+      ],
+      [
+        "j = j₀{exp(αFη/RT) − exp[−(1−α)Fη/RT]}",
+        "Sum the partial currents. For |Fη/RT| ≪ 1, Taylor expansion gives j ≈ j₀Fη/RT; the near-equilibrium areal differential resistance is RT/(Fj₀) for j₀ in A per unit area."
+      ],
+      [
+        "η ≈ (2.303RT/αF) log₁₀(j/j₀)",
+        "When the anodic exponential overwhelmingly dominates, the anodic Tafel approximation follows. The cathodic branch has a negative signed slope with 1−α. This is a restricted limit, not a universal mechanism assignment."
+      ]
+    ],
+    "domain": [
+      "The model assumes an elementary one-electron transfer, constant surface composition, fixed j₀ and α, no concentration polarization, no residual ohmic loss, and one reaction. Multistep kinetics need not have complementary apparent transfer coefficients.",
+      "IUPAC defines transfer coefficients through corrected partial-current slopes without inserting the overall reaction electron number by default. Do not infer elementary stoichiometry or reaction mechanism merely from a fitted slope."
+    ],
+    "module": {
+      "id": "partial-current-balance",
+      "kind": "model-investigation",
+      "model": "kinetics",
+      "question": "At 298.15 K, α = 0.5 and j₀ = 0.010 mA/cm², predict the signed net current at opposite overpotentials. Inspect the partial-current representations and net response near equilibrium.",
+      "scenarios": [
+        {
+          "id": "positive-eta",
+          "label": "η = +50 mV",
+          "params": {
+            "eta": 0.05,
+            "j0": 0.01,
+            "a": 0.5,
+            "T": 298.15,
+            "view": "Net current"
+          },
+          "expected": 0.0226805456,
+          "unit": "mA/cm²",
+          "tolerance": 1e-8,
+          "why": "Net oxidation dominates. The opposing cathodic current remains finite."
+        },
+        {
+          "id": "negative-eta",
+          "label": "η = −50 mV",
+          "params": {
+            "eta": -0.05,
+            "j0": 0.01,
+            "a": 0.5,
+            "T": 298.15,
+            "view": "Net current"
+          },
+          "expected": -0.0226805456,
+          "unit": "mA/cm²",
+          "tolerance": 1e-8,
+          "why": "With complementary equal coefficients the magnitude is the same and the sign reverses; this symmetry does not hold for arbitrary α."
+        }
+      ]
+    },
+    "experiment": [
+      "Determine the equilibrium potential, surface condition, normalization and electrolyte. Measure controlled polarization or a small perturbation at a sufficiently stable state; check Ru, transport and background. Fit signed data, compare both branches where appropriate and inspect residuals.",
+      "Vary reactant activity or transport under comparable conditions, and test reproducibility. The same apparent slope may arise from different rate laws and surface coverage changes; use additional mechanistic evidence."
+    ],
+    "interpretation": [
+      [
+        "Net current is zero at equilibrium",
+        "The elementary model permits finite exchange current.",
+        "A small perturbation can reveal differential response, but only if other processes are controlled."
+      ],
+      [
+        "A linear region appears in log |j|",
+        "It may be an activation-controlled limiting branch, or a narrow apparent linear interval.",
+        "Check local slopes, corrected kinetic current, transport and surface stability."
+      ]
+    ],
+    "misconceptions": [
+      [
+        "j₀ is the net current at equilibrium",
+        "Net current is zero; j₀ is the magnitude of opposing partial currents."
+      ],
+      [
+        "A fitted α identifies the rate-determining step",
+        "Different mechanisms and nonkinetic distortions can yield similar apparent coefficients."
+      ]
+    ],
+    "assessment": [
+      [
+        "For a one-electron elementary model at 298.15 K with j₀ = 1.00 mA/cm², estimate the small-signal areal resistance.",
+        "RT/(Fj₀) = 0.02569 V/(0.001 A/cm²) ≈ 25.69 Ω cm². This is differential resistance at equilibrium."
+      ],
+      [
+        "Why is log |j| undefined at η = 0?",
+        "The signed net current is zero. Taking the logarithm of its magnitude cannot recover the exchange current directly."
+      ]
+    ],
+    "links": [
+      [
+        "tafel-method",
+        "lesson"
+      ],
+      [
+        "equation:kinetics",
+        "resource"
+      ],
+      [
+        "model:ir-tafel",
+        "resource"
+      ],
+      [
+        "analysis:tafel",
+        "resource"
+      ]
+    ]
+  },
+  "diffusion": {
+    "objectives": [
+      "Derive the planar potential-step concentration profile from diffusion and boundary conditions.",
+      "Connect the surface concentration gradient to the Cottrell current and its finite integrated charge.",
+      "Distinguish valid diffusion intervals from charging, finite geometry, migration and convection."
+    ],
+    "intuition": [
+      "Immediately after a sufficiently strong potential step, reactant is consumed at the surface faster than it is replenished. A concentration gradient develops; as the depleted region spreads, the gradient weakens and current decays. The diffusion region has a continuous profile, not a sharp moving boundary.",
+      "The characteristic scale √(Dt) is a length; a particular numerical definition of diffusion-layer thickness requires a convention. A planar perfectly absorbing boundary is an ideal limiting case, not a general current law for every transient."
+    ],
+    "derivation": [
+      [
+        "∂C/∂t = D∂²C/∂x²",
+        "Use Fick's second law for one-dimensional planar diffusion, constant D, x measured into solution. Initial C(x,0) = C_b, C(0,t) = 0 and C(∞,t) = C_b for t > 0."
+      ],
+      [
+        "ξ = x/(2√Dt); C/C_b = f(ξ)",
+        "The similarity transformation removes explicit time dependence; substitution gives f″ + 2ξ f′ = 0, with f(0)=0 and f(∞)=1."
+      ],
+      [
+        "C(x,t)/C_b = erf[x/(2√Dt)]",
+        "Integrate the similarity equation with its boundary conditions. Differentiating at the surface gives ∂C/∂x|₀ = C_b/√(πDt)."
+      ],
+      [
+        "|J(0,t)| = D ∂C/∂x|₀ = C_b√(D/πt)",
+        "Fick's flux points toward the depleted electrode (negative x). Its magnitude is mol/(cm² s) if C_b is mol/cm³, x in cm and D in cm²/s."
+      ],
+      [
+        "|I| = nFAC_b√(D/πt); |Q(0,t)| = 2nFAC_b√(Dt/π)",
+        "For a single transport-limited Faradaic reaction with n electrons, multiply flux magnitude by nFA. A reduction has negative signed current. The ideal t⁻¹/² singularity integrates to finite charge; real electronics and kinetics regularize early behavior."
+      ]
+    ],
+    "domain": [
+      "The Cottrell result requires planar semi-infinite diffusion, initially uniform solution, excess supporting electrolyte (negligible migration of the dilute reactant), no convection, fixed active area and absorbing boundary after the step.",
+      "At early time, RC charging, finite kinetic rate and bandwidth may matter; at late time, finite cell depth, edge diffusion or natural convection may matter. A t⁻¹/² interval does not uniquely prove an elementary mechanism."
+    ],
+    "module": {
+      "id": "cottrell-scaling",
+      "kind": "model-investigation",
+      "model": "cottrell",
+      "question": "Hold area 0.196 cm², concentration 1.2 mM, D = 1.9 × 10⁻⁵ cm²/s and n = 1 constant. Compare 1 and 4 s; predict the ratio and check the existing model's current magnitude. Use the related concentration-profile model to inspect the corresponding spatial distribution.",
+      "scenarios": [
+        {
+          "id": "early",
+          "label": "1 s",
+          "params": {
+            "t": 1,
+            "A": 0.196,
+            "C": 1.2,
+            "D": 0.000019,
+            "n": 1
+          },
+          "expected": 0.0558085164,
+          "unit": "mA",
+          "tolerance": 1e-8,
+          "why": "The calculated magnitude is 55.81 µA; the reduced species flux points toward the electrode."
+        },
+        {
+          "id": "later",
+          "label": "4 s",
+          "params": {
+            "t": 4,
+            "A": 0.196,
+            "C": 1.2,
+            "D": 0.000019,
+            "n": 1
+          },
+          "expected": 0.0279042582,
+          "unit": "mA",
+          "tolerance": 1e-8,
+          "why": "The diffusion length scale doubles and the current magnitude halves; |I|√t is constant in the ideal limit."
+        }
+      ]
+    },
+    "experiment": [
+      "Record a time-resolved blank and suitable reaction step with a defined initial state, known geometry and controlled temperature. Preserve the earliest data even if excluded from a fit. Check that the selected step is consistent with the assumed absorbing boundary and no dominant side reactions.",
+      "Plot signed current or explicitly stated magnitude versus t⁻¹/² and |I|√t versus t. Compare multiple fit intervals, blanks and repeat preparations. Assess late-time convection or finite geometry rather than automatically fitting the whole record."
+    ],
+    "interpretation": [
+      [
+        "|I|√t is constant over a window",
+        "Consistent with a planar diffusion-limited transient under stated conditions.",
+        "Check slope versus concentration and area; test early and late interval sensitivity."
+      ],
+      [
+        "Current decays more slowly at late times",
+        "Edge/radial transport, convection or changing surface state may contribute.",
+        "Compare geometry, stirring conditions and independent blank."
+      ]
+    ],
+    "misconceptions": [
+      [
+        "√Dt is a sharp boundary of zero concentration",
+        "It is a characteristic scale; the error-function profile varies continuously."
+      ],
+      [
+        "The singularity means infinite transferred charge",
+        "The current divergence is integrable; integrated ideal charge grows as √t."
+      ]
+    ],
+    "assessment": [
+      [
+        "If the same planar step has magnitude 80 µA at 1 s, predict current magnitude at 16 s.",
+        "80/√16 = 20 µA, assuming the same diffusion regime."
+      ],
+      [
+        "A log current–log time slope is −0.5 for a short window. Can this establish the electron number without other information?",
+        "No. The amplitude contains n, A, C_b and √D, and additional processes may mimic the scaling. Independent quantities and controls are required."
+      ]
+    ],
+    "links": [
+      [
+        "chronoamperometry",
+        "lesson"
+      ],
+      [
+        "model:diffusion-profile",
+        "resource"
+      ],
+      [
+        "experiment:chrono",
+        "resource"
+      ],
+      [
+        "analysis:chrono",
+        "resource"
+      ]
+    ]
+  },
+  "cv-method": {
+    "objectives": [
+      "Connect a triangular potential waveform, surface equilibrium and diffusion history to reversible CV peaks.",
+      "Explain the Randles–Ševčík scaling and distinguish it from ideal surface-confined or capacitive scaling.",
+      "Use a scan-rate series and independent controls to interpret peak separation without overassigning mechanism."
+    ],
+    "intuition": [
+      "During a forward sweep the potential increasingly favors one direction of a reversible redox couple, changing the surface concentration ratio. The diffusion field evolves as species are consumed and formed. Current initially grows with driving force but later decreases as transport supply weakens, forming a peak. On the reverse sweep, previously generated species remain near the interface and can react back.",
+      "A cyclic voltammogram is history dependent: potential is the programmed coordinate, time controls transport and charging, and the same potential on forward and return sweeps does not imply the same concentration distribution."
+    ],
+    "derivation": [
+      [
+        "E(t) = E_start − vt on the cathodic ramp; dE/dt = ±v",
+        "Scan rate v is a positive magnitude in V/s; the sign of dE/dt switches at the vertex. Time and acquisition order are essential."
+      ],
+      [
+        "C_Red(0,t)/C_Ox(0,t) = exp[nF(E°′−E(t))/(RT)]",
+        "For an ideal reversible couple with concentration-based formal potential in a fixed medium, the Nernst surface ratio is established rapidly compared with the experiment. Initially and at the far boundary specify composition; equal diffusivities simplify the conserved total concentration."
+      ],
+      [
+        "t_v = RT/(nFv); ℓ_v = √(Dt_v)",
+        "Nondimensionalize the diffusion equation with the time needed to sweep one thermal potential scale. A flux scale is D C_b/ℓ_v = C_b√(DnFv/RT)."
+      ],
+      [
+        "|i_p| = 0.4463 nFAC_b√(nFDv/RT)",
+        "The reversible planar diffusion solution gives the numerical peak coefficient 0.4463; dimensional scaling alone does not derive that coefficient. The existing simulator evaluates the reversible surface-boundary history numerically and separately reports the analytical peak metric."
+      ],
+      [
+        "ΔE_p ≈ 2.218 RT/(nF)",
+        "For the limiting reversible analytical case the peak separation is about 57.0/n mV at 298.15 K. The exact numerical result depends on excursion, initial state and discretization. In contrast an ideal fixed surface-confined redox inventory and constant charging capacitance have peak or current magnitude proportional to v under their own assumptions."
+      ]
+    ],
+    "domain": [
+      "The embedded CV model assumes reversible surface equilibrium, equal diffusivities, planar semi-infinite transport and a finite triangular sweep. It excludes finite electron-transfer kinetics, charging, uncompensated resistance, migration, adsorption and following chemistry.",
+      "Do not force a universal peak-separation criterion onto multistep reactions, coupled chemistry, surface-confined redox, microelectrodes or porous films; report the tested model and potential window."
+    ],
+    "module": {
+      "id": "scan-rate-scaling",
+      "kind": "model-investigation",
+      "model": "cv",
+      "question": "Compare reversible solution CVs at 25 and 100 mV/s with fixed area, concentration, diffusivity, electron number and temperature. Predict the analytical peak magnitude ratio. Capture the first simulated trace as a baseline, then change the scan rate; use the model's waveform/peak-scaling representations to inspect the distinction.",
+      "scenarios": [
+        {
+          "id": "slow",
+          "label": "25 mV/s",
+          "params": {
+            "v": 0.025,
+            "A": 0.196,
+            "C": 1.2,
+            "D": 0.000019,
+            "n": 1,
+            "T": 298.15,
+            "view": "Cyclic voltammogram"
+          },
+          "expected": 0.043548024,
+          "unit": "mA",
+          "tolerance": 1e-8,
+          "why": "The analytical peak magnitude is 43.55 µA. The numerical trace is a finite-sweep approximation."
+        },
+        {
+          "id": "fast",
+          "label": "100 mV/s",
+          "params": {
+            "v": 0.1,
+            "A": 0.196,
+            "C": 1.2,
+            "D": 0.000019,
+            "n": 1,
+            "T": 298.15,
+            "view": "Cyclic voltammogram"
+          },
+          "expected": 0.0870960481,
+          "unit": "mA",
+          "tolerance": 1e-8,
+          "why": "A fourfold rate increase doubles the reversible diffusion peak metric, not quadruples it."
+        }
+      ]
+    },
+    "experiment": [
+      "Record a blank and scan-rate series for a suitable redox probe, keeping switching potentials, temperature, reference, initial state, electrolyte and area controlled. Record actual acquisition rate and potential/current channels. Repeat the initial scan rate at the end to detect drift.",
+      "Extract forward and reverse peaks using documented baseline and windows; compare |ip| versus √v and v, peak separation, peak ratios and signed charge. Measure Ru independently, inspect residuals and compare appropriate reversible, finite-kinetic or coupled-reaction models. A fit alone is not mechanism proof."
+    ],
+    "interpretation": [
+      [
+        "Peak magnitude scales with √v",
+        "Supports diffusion-controlled scaling in the chosen range; it is not unique mechanistic evidence.",
+        "Check area/concentration scaling, peak shape and independent transport assumptions."
+      ],
+      [
+        "Peak separation grows at higher v",
+        "Finite kinetics and signed iR loss are both candidates; surface changes or instrument bandwidth may also contribute.",
+        "Measure Ru, examine a suitable reversible probe, compare raw/corrected traces and rate repeatability."
+      ],
+      [
+        "Reverse peak diminishes",
+        "Product loss by following chemistry, switching history, kinetics or background may cause this.",
+        "Vary switching interval and scan rate; use independent product evidence."
+      ]
+    ],
+    "misconceptions": [
+      [
+        "A single CV peak identifies a reaction pathway",
+        "Current can include several reactions and charging; independent chemical evidence is necessary."
+      ],
+      [
+        "Any slope near 0.5 in log ip versus log v proves reversible diffusion",
+        "It supports one scaling law only. Finite kinetics, geometry and mixed contributions must still be examined."
+      ]
+    ],
+    "assessment": [
+      [
+        "An ideal reversible solution peak at 10 mV/s is 15 µA. Predict the magnitude at 90 mV/s.",
+        "15√(90/10) = 45 µA. An ideal surface-confined contribution would instead grow ninefold for fixed inventory."
+      ],
+      [
+        "Can larger ΔEp by itself identify k⁰?",
+        "No. iR, waveform/initial state, follow-up chemistry, adsorption and model assumptions matter. Independent controls and a valid kinetic model are needed."
+      ]
+    ],
+    "links": [
+      [
+        "experiment:cv",
+        "resource"
+      ],
+      [
+        "experiment:cv-kinetic",
+        "resource"
+      ],
+      [
+        "analysis:cv",
+        "resource"
+      ],
+      [
+        "model:surface-cv",
+        "resource"
+      ]
+    ]
+  }
+};
+const foundationReferenceAssignments=[
+  [
+    "IUPAC Gold Book · Faradaic current density",
+    "https://goldbook.iupac.org/terms/view/F02322",
+    "Charge-number and reaction-rate relation.",
+    [
+      "electron-balance"
+    ]
+  ],
+  [
+    "IUPAC Gold Book · Three-electrode cell",
+    "https://goldbook.iupac.org/terms/view/09081",
+    "Three-electrode configuration and potential control.",
+    [
+      "cell"
+    ]
+  ],
+  [
+    "IUPAC Gold Book · Potentiostat",
+    "https://goldbook.iupac.org/terms/view/09079",
+    "Controlled and measured electrical quantities.",
+    [
+      "cell"
+    ]
+  ],
+  [
+    "IUPAC Gold Book · Electrochemical potential",
+    "https://goldbook.iupac.org/terms/view/E01945",
+    "Definition of electrochemical potential.",
+    [
+      "electrochemical-potential"
+    ]
+  ],
+  [
+    "IUPAC Gold Book · Nernst equation",
+    "https://goldbook.iupac.org/terms/view/09068",
+    "Balanced reduction and dimensionless activity quotient.",
+    [
+      "electrochemical-potential",
+      "potential",
+      "reference-scale"
+    ]
+  ],
+  [
+    "IUPAC Gold Book · Equilibrium electrode potential",
+    "https://goldbook.iupac.org/terms/view/09064",
+    "Equilibrium conditions and reversible electrode potential.",
+    [
+      "potential",
+      "exchange"
+    ]
+  ],
+  [
+    "IUPAC Gold Book · Formal electrode potential",
+    "https://goldbook.iupac.org/terms/view/09065",
+    "Concentration-based conditional formal potential.",
+    [
+      "potential",
+      "cv-method"
+    ]
+  ],
+  [
+    "IUPAC Gold Book · Reference electrode",
+    "https://goldbook.iupac.org/terms/view/R05229",
+    "Stable potential-sensing reference.",
+    [
+      "reference-scale",
+      "cell"
+    ]
+  ],
+  [
+    "IUPAC Gold Book · Thickness of electrical double layer",
+    "https://goldbook.iupac.org/terms/view/T06343",
+    "Diffuse screening length and ionic-strength expression.",
+    [
+      "interface"
+    ]
+  ],
+  [
+    "IUPAC Gold Book · Exchange current",
+    "https://goldbook.iupac.org/terms/view/E02238",
+    "Equilibrium exchange-current convention.",
+    [
+      "exchange"
+    ]
+  ],
+  [
+    "IUPAC · Definition of the transfer coefficient in electrochemistry (2014)",
+    "https://doi.org/10.1515/pac-2014-5025",
+    "Corrected partial-current slopes and limits of inserting an overall electron number.",
+    [
+      "exchange"
+    ]
+  ],
+  [
+    "IUPAC Gold Book · Cottrell equation",
+    "https://goldbook.iupac.org/terms/view/09069",
+    "Transport-limited planar step and physical assumptions.",
+    [
+      "diffusion"
+    ]
+  ],
+  [
+    "Elgrishi et al. · A Practical Beginner’s Guide to Cyclic Voltammetry (2018)",
+    "https://doi.org/10.1021/acs.jchemed.7b00361",
+    "Experimental CV conventions and interpretation, including reference and iR controls.",
+    [
+      "cv-method",
+      "ohmic",
+      "cell"
+    ]
+  ],
+  [
+    "IUPAC · Terminology of Electrochemical Methods of Analysis (2019)",
+    "https://doi.org/10.1515/pac-2018-0109",
+    "Definitions of cell, current, potential and measurement methods.",
+    [
+      "electron-balance",
+      "cell",
+      "reference-scale",
+      "ohmic",
+      "cv-method"
+    ]
+  ]
+];
+// Append only; retain prior source indices and assignments, including fallback references.
+for(const [title,href,note,ids] of foundationReferenceAssignments){
+ let index=sources.findIndex(s=>s[1]===href);
+ if(index<0){index=sources.length;sources.push([title,href,note]);}
+ for(const id of ids){const t=topics.find(x=>x.id===id);if(!t)throw Error('Missing foundation lesson '+id);topicRefs[id]=[...new Set([...assignedTopicRefs(t),index])];}
+}
