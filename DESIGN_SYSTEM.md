@@ -37,3 +37,6 @@ Initial screenshot review: use horizontal checkbox/trace-swatch labels, decade t
 
 ## Phase E curriculum discovery draft
 Learn reuses existing chapter anchors, palette and grid. Eight subject options and three suggested levels, native labeled controls, a search/reset and live count precede compact lesson objective cards. No new global navigation or duplicate explanation. Deep-linked chapters reset filters to reveal the target. Home and all existing courses retain their behavior. Review responsive 360/390/768/1440 screenshots and keyboard/offline flow on exact-head CI before acceptance. No claim of screenshot inspection yet.
+
+## Learning experience candidate
+Use native compact course disclosures, stable course deep links, optional reading marks, existing palette, 44 px controls, and focused practice sections inside canonical articles. Cottrell plot uses existing science.js values, axes and unit labels, accessible endpoint caption, no animation, deterministic variants. No new top-level route. Screenshot evidence required at 360/1440 widths; responsive checks at 360/390/768/1440; manually inspect before approval. Course user journey: Paths → first principles → mark reading → next lesson → resume. Research journey: existing lesson → related synthetic lab → existing Research workflow; no new transfer algorithm.

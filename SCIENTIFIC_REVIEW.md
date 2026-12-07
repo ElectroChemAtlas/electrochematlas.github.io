@@ -89,3 +89,6 @@ The engine uses current-density and overpotential magnitudes of one ideal domina
 
 ## Phase E curriculum discovery draft
 Editorial subject/level labels are suggested reading emphasis only. Existing scientific explanations, models, references and review statuses are unchanged. No new scientific algorithms or source-verification claims; independent review and all Phase D residual scope remain.
+
+## Learning practice candidate
+Ten synthetic/idealized practice exercises reuse existing lesson references and scientific engines. Numerical benchmarks test Nernst shift, signed iR, Cottrell ratio, ideal RC frequency and charge-weighted energy; no new experimental data, algorithm validation claim or independent review. Reading marks are not competency assessment.

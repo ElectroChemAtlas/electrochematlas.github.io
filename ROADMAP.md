@@ -50,3 +50,6 @@ Verified B3/visual prerequisite: PR #21 merged on d76f46367bda09c7720ba1f59360e3
 
 ## Phase E first increment (draft)
 See PHASE_E_STATUS.md for E1–E8 status and EDITORIAL_REDUNDANCY_REGISTER.md for proposed, unapproved redundancies. Finish exact-head validation and full editorial review before extending neutral learning sequences, exercises, progress and figures. Phase D caveats remain.
+
+## Learning experience candidate
+Existing learning paths gain optional local reading progress and canonical lesson practice; see PHASE_E_STATUS.md for verified scope and remaining educational work. Preserve pending editorial decisions.

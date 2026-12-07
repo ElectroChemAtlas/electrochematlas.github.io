@@ -97,3 +97,6 @@ Initial removal head e7ab197d16180647beb6dbd40414ec7994da1f74: 339/341 passed; t
 
 ## Phase E first curriculum increment
 See PHASE_E_STATUS.md and EDITORIAL_REDUNDANCY_REGISTER.md for initial source audit, scope limits, exact-head validation gate and pending decisions. Existing 78 lessons and routes retained; no unapproved consolidation. Tests added for registry coverage, prerequisites, route rendering and retirement; exact-head results not yet recorded.
+
+## Learning experience candidate
+See PHASE_E_STATUS.md for second increment scope, numerical benchmarks, storage semantics and outstanding exact-head browser/offline and manual visual checks. Preserve R01–R21 pending, all canonical routes and D scope limits.
