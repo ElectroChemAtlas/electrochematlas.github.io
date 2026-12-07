@@ -63,7 +63,7 @@ function itMount(query=new URLSearchParams()){
  $('reset').onclick=()=>{p={...irTafel.defaults};$('preset').value='partial';$('probe').value=p.hi;$('tol').value=2;$('tol-source').value='fit';$('drop-scale').value='log';$('heat-mode').value='fr';$('references').checked=false;$('geometry').value='circle';$('geom-a').value=6;$('geom-b').value=5;$('distance').value=35;$('share-wrap').hidden=true;for(const e of root.querySelectorAll('input[id^=it-show-]'))e.checked=true;geomMode();write();refresh();cell();};
  function geomMode(){const t=$('geometry').value;$('geom-label').firstChild.textContent=t==='circle'?'Diameter (mm)':t==='rectangle'?'Width (mm)':'Normalization area (cm²)';$('geom-b-label').hidden=t!=='rectangle';}
  $('geometry').onchange=()=>{geomMode();if($('geometry').value==='direct')$('geom-a').value=p.A;};
- $('geom-apply').onclick=()=>{try{const A=irTafel.area($('geometry').value,number('geom-a'),$('geometry').value==='rectangle'?number('geom-b'):1);if(A<irTafel.spec.A[0]||A>irTafel.spec.A[1])throw Error('Calculated area is outside the simulator range (0.001–10 cm²).');change('A',A);info('geom-status','Calculated normalization area: '+fmt(A,9)+' cm². Match it to the area used for j.');}catch(e){info('geom-status',e.message);}};
+ $('geom-apply').onclick=()=>{try{const A=irTafel.area($('geometry').value,number('geom-a'),$('geometry').value==='rectangle'?number('geom-b'):1);if(A<irTafel.spec.A[0]||A>irTafel.spec.A[1])throw Error('Calculated area is outside the simulator range (10⁻⁶–10 cm²).');change('A',A);info('geom-status','Calculated normalization area: '+fmt(A,9)+' cm². Match it to the area used for j.');}catch(e){info('geom-status',e.message);}};
  function renderMetrics(){
   const local=irTafel.at(p,p.hi);
   $('metrics').innerHTML=[metric('Intrinsic slope',fmt(p.b),'mV/dec'),metric('Fitted apparent slope',fmt(fit.slope),'mV/dec'),metric('Residual resistance',fmt(fit.residual),'Ω'),metric('Uncompensated resistance',fmt(p.ru),'Ω'),metric('Fitted slope error',fmt(fit.error),'mV/dec'),metric('Relative fitted error',fmt(fit.relative),'%'),metric('Fit R²',fmt(fit.r2,7)),metric('Fit intercept',fmt(fit.intercept),'mV'),metric('Max residual drop in fit',fmt(fit.maxDrop),'mV')].join('');
@@ -125,7 +125,7 @@ function itMount(query=new URLSearchParams()){
    const j=probe(),mode=$('heat-mode').value,K=irTafel.fitFactor(p),logJ=[Math.log10(Math.min(p.jmin,j)),Math.log10(Math.max(p.jmax,j))],axis={
     fr:[['Compensation (%)',0,100,false],['Ru (Ω)',0,1000,false],p.f,p.ru,false],
     fj:[['Compensation (%)',0,100,false],['j (mA/cm², log)',...logJ,true],p.f,j,true],
-    ar:[['Area (cm², log)',-3,1,true],['Ru (Ω)',0,1000,false],p.A,p.ru,false],
+    ar:[['Area (cm², log)',-6,1,true],['Ru (Ω)',0,1000,false],p.A,p.ru,false],
     jr:[['j (mA/cm², log)',...logJ,true],['Ru (Ω)',0,1000,false],j,p.ru,true]
    }[mode];
    const [ax,ay,sx,sy,local]=axis,host=$('heat'),small=(host.clientWidth||root.clientWidth)<490,W=small?340:640,H=small?340:390,L=small?84:110,R=small?25:44,T=20,B=105,PW=W-L-R,PH=H-T-B,n=26;

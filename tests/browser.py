@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert tp.locator('#it-heat svg [data-cell]').count()==676
         tp.locator('#it-f').fill('100')
         expect(tp.locator('#it-insight')).to_contain_text('fitted slope is 35 mV/dec')
-        tp.locator('#it-f-slider').fill('0')
+        tp.locator('#it-f-slider').focus();tp.keyboard.press('Home')
         expect(tp.locator('#it-f')).to_have_value('0')
         expect(tp.locator('#it-insight')).to_contain_text('0% compensation')
         tp.locator('#it-reset').click()
