@@ -250,6 +250,46 @@ function ecCaseData(c){
    controls:[["Synthetic matched blank","Charging-only response on the identical 201-sample time grid"],["Independent synthetic Ru and areal capacitance","500 Ω; 200 µF/cm²"],["Calculated ideal RC time constant",fvValue(p.ru*p.cap*p.area*1e-6,"s")]],
    correction:"Iderived(t) = Iobserved(t) − Iblank(t). Both currents are signed, time-matched and in mA.",plot:[0,1],logX:true,axes:["log₁₀(t/s)","Signed I (mA)"],analysisSettings:{area:p.area,C:p.conc,n:p.n}};
  }
+
+ if(c.id==="impedance-stationarity-controls"){
+  const fs=Array.from({length:41},(_,i)=>10**(4-5*i/40));
+  const spectrum=(r,cap)=>fs.map(f=>[f,...impedance(f,10,r,cap,"Rs + (R ∥ C)")]);
+  const observed=spectrum(100,100),derived=spectrum(150,100);
+  return {observed,derived,headers:wsModes.eis.headers,controlHeaders:["sweep_index","DC_before_uA","DC_after_uA","nominal_AC_mV"],controlRows:[[1,100,90,5],[2,90,78,5]],
+   controls:[["Independent synthetic DC monitor","Sweep 1: 100 → 90 µA; sweep 2: 90 → 78 µA"],["Repeat spectrum","Same frequency grid and nominal 5 mV perturbation; different constructed interfacial state"],["Exactly equivalent first-sweep circuit","Rs + (40 Ω ∥ 250 µF) + (60 Ω ∥ 166⅔ µF); both τ = 0.010 s"],["Required additional checks","Perturbation amplitude series and sufficiently stable bias/state; consistency checks are not performed by this fit"]],
+   correction:"Fit the two spectra separately. The repeated spectrum is an independent constructed comparison, not a corrected version of the first. The equivalent two-RC network yields exactly the same first spectrum because its two relaxation times coincide.",
+   plot:[1,2],yScale:-1,axes:["Re Z (Ω)","−Im Z (Ω)"],analysisSettings:{},derivedLabel:"Independent repeat spectrum",derivedSeries:"Independent repeat",derivedExportLabel:"Export selected repeat CSV",derivedFileKind:"repeat-spectrum"};
+ }
+ if(c.id==="capacitance-area-controls"){
+  const rates=[.01,.02,.04,.06,.08,.10,.15,.20],a=.5,b=.5;
+  const observed=rates.map(v=>[v,10*v+.8,-10*v+.8,20*v+1.2,-20*v+1.2]);
+  const derived=observed.map(([v,af,ar,bf,br])=>[v,af/a,ar/a,bf/b,br/b]);
+  return {observed,derived,headers:["scan_V_s","A_forward_uA","A_reverse_uA","B_forward_uA","B_reverse_uA"],
+   derivedHeaders:["scan_V_s","A_forward_uA_cm2","A_reverse_uA_cm2","B_forward_uA_cm2","B_reverse_uA_cm2"],
+   controlHeaders:["sample_index","accessible_area_cm2","area_standard_uncertainty_cm2"],controlRows:[[1,a,.025],[2,b,.025]],
+   controls:[["Independent synthetic accessible-area estimate, A","0.500 ± 0.025 cm² (standard uncertainty)"],["Independent synthetic accessible-area estimate, B","0.500 ± 0.025 cm² (standard uncertainty)"],["Area method boundary","An illustrative independent area estimate; not a catalytic-site inventory"]],
+   correction:"Normalize each signed branch by its own estimated accessible area. Fit (Iforward − Ireverse)/2 versus v for each specimen; direction-independent offsets cancel in the constructed example. Original and normalized currents have different units, so they are not overlaid.",
+   plotMode:"paired-charging",analysisSettings:{},derivedLabel:"Area-normalized response",derivedExportLabel:"Export selected area-normalized CSV",derivedFileKind:"area-normalized"};
+ }
+ if(c.id==="reference-drift-controls"){
+  const baseline=wsSim("cv",{area:.196,scan:.1,conc:1.2,diff:1.9e-5,n:1,cap:0,ru:0,noise:0}).transfer.map(r=>r.slice());
+  const observed=baseline.map(([t,e,i])=>[t,e+.04,i]),derived=observed.map(([t,e,i])=>[t,ref(e,-.04,0,298.15),i]);
+  const extrema=rows=>[rows.reduce((a,b)=>a[2]<b[2]?a:b)[1],rows.reduce((a,b)=>a[2]>b[2]?a:b)[1]];
+  const [ec,ea]=extrema(baseline);
+  return {observed,derived,headers:wsModes.cv.headers,repeat:baseline,repeatHeaders:wsModes.cv.headers,
+   controlHeaders:["scan_index","reference_offset_relative_to_initial_V"],controlRows:[[1,0],[2,-.04]],
+   controls:[["Comparison reference check","Initial offset 0 V; second-scan offset −0.040 V"],["Baseline sampled cathodic peak",fvValue(ec,"V")],["Baseline sampled anodic peak",fvValue(ea,"V")],["Calibration relation","E_WE/initial = E_WE/working_reference + ΔE_reference"]],
+   correction:"Add the independently specified −0.040 V reference offset to each second-scan potential. Current and acquisition time remain unchanged. The repeat CSV is the original baseline scan.",
+   plot:[1,2],axes:["Potential relative to initial formal coordinate (V)","Signed I (mA)"],analysisSettings:{lo:-1,hi:1,blank:0,qref:0},repeatExportLabel:"Export original baseline CV"};
+ }
+ if(c.id==="product-recovery-controls"){
+  const n=2,recovery=.75,observed=[1,2,4,8].map(q=>[q,productMoles(q,n,.8)*recovery]),derived=observed.map(([q,m])=>[q,m/recovery]);
+  return {observed,derived,headers:["charge_magnitude_C","recovered_product_mol"],derivedHeaders:["charge_magnitude_C","recovery_adjusted_product_mol"],
+   controlHeaders:["electron_count","recovery_fraction","recovery_standard_uncertainty","relative_charge_standard_uncertainty","relative_amount_standard_uncertainty"],controlRows:[[n,recovery,.03,.01,.02]],
+   controls:[["Matched synthetic recovery fraction","0.75 ± 0.03 (standard uncertainty, absolute fraction)"],["Charge and recovered amount","Relative standard uncertainties 1% and 2%; independent for the propagation"],["Stoichiometric electron count","2 per target product unit"]],
+   correction:"Nestimated = Nrecovered/0.75; FE = 100 n F Nestimated/|Q|. First-order relative uncertainty adds the independent relative charge, amount and recovery variances. The unaccounted charge is not assigned to a reaction.",
+   plot:[0,1],yScale:1e6,axes:["Charge magnitude (C)","Target product amount (µmol)"],analysisSettings:{n,uCharge:.01,uAmount:.02},derivedLabel:"Recovery-adjusted estimate",derivedExportLabel:"Export recovery-adjusted inventory CSV",derivedFileKind:"recovery-adjusted"};
+ }
  throw Error("Unknown experimental case "+c.id);
 }
 function ecCaseWindow(c,data,id,derived=false){
@@ -259,6 +299,33 @@ function ecCaseWindow(c,data,id,derived=false){
  if(selected.length<3)throw Error("Too few samples for the selected teaching interval.");
  return selected;
 }
+
+// Case-only reductions use the existing regression or stoichiometric engine,
+// not a new general-purpose Research analyzer. Keep unsupported import modes explicit.
+const ecTeachingModes={
+ capacitance:{title:"Paired charging-current linear regression",fields:[]},
+ recovery:{title:"Product inventory and uncertainty propagation",fields:[["n","Electron count"],["uCharge","Relative charge standard uncertainty"],["uAmount","Relative amount standard uncertainty"],["recovery","Recovery fraction"],["uRecovery","Absolute recovery standard uncertainty"]]}
+};
+function ecAnalysisSpec(mode){return wsModes[mode]||ecTeachingModes[mode];}
+function ecChargingPoints(rows,index){return rows.map(r=>[r[0],(r[index]-r[index+1])/2]);}
+function ecTeachingAnalyze(mode,rows,settings,normalized=false){
+ if(mode==="capacitance"){
+  const a=wsFit(ecChargingPoints(rows,1)),b=wsFit(ecChargingPoints(rows,3)),unit=normalized?"µF/cm²":"µF";
+  const summary="Apparent charging slope A: "+fvValue(a.slope,unit)+"; B: "+fvValue(b.slope,unit)+". B/A = "+fvNum(b.slope/a.slope)+".";
+  return {summary,out:a.rows.map((r,i)=>[...r,...b.rows[i].slice(1)]),warnings:["Fits include an intercept; the half-difference cancels only a common-direction contribution. These are charging slopes, not a measurement of catalytic active-site density.","A and B area estimates have 5% relative standard uncertainty each; for normalized slopes the area contribution alone is 5% under the stated assumptions. Noiseless regression residuals do not quantify this systematic uncertainty."]};
+ }
+ if(mode==="recovery"){
+  const p=settings,relative=Math.hypot(p.uCharge,p.uAmount,normalized?p.uRecovery/p.recovery:0);
+  const out=rows.map(([q,m])=>{const fe=faradaicPercent(q,p.n,m);return [q,m,fe,fe*relative,100-fe];});
+  const first=out[0],summary="Target "+(normalized?"recovery-adjusted":"apparent")+" FE: "+fvNum(first[2])+" ± "+fvNum(first[3],3)+" percentage points (standard uncertainty); unaccounted fraction "+fvNum(first[4])+" percentage points. All four constructed batches have the same ratio.";
+  return {summary,out,warnings:["First-order propagation of independent input standard uncertainties. No clipping and no allocation of the unaccounted fraction to a specific reaction.",...(normalized?["The shared recovery calibration induces between-batch correlation; averaging cannot eliminate its contribution."]:[])]};
+ }
+ throw Error("Unsupported case-only analysis.");
+}
+function ecChargingPlot(rows,normalized=false){
+ const a=ecChargingPoints(rows,1),b=ecChargingPoints(rows,3),max=Math.max(...a.map(r=>r[1]),...b.map(r=>r[1]));
+ return fvPlot({series:[{label:"Specimen A",points:a},{label:"Specimen B",points:b,dash:true}],xRange:[0,Math.max(...rows.map(r=>r[0]))*1.05],yRange:[0,max*1.08],xLabel:"Scan rate (V/s)",yLabel:normalized?"Half-difference (µA/cm²)":"Half-difference (µA)"});
+}
 function ecCaseAnalyze(c,data,id,derived=false){
  const rows=ecCaseWindow(c,data,id,derived);
  const settings={...data.analysisSettings};
@@ -267,12 +334,14 @@ function ecCaseAnalyze(c,data,id,derived=false){
  if(c.mode==="tafel"||c.mode==="chrono"){
   const values=rows.map(r=>r[0]);settings.lo=Math.min(...values);settings.hi=Math.max(...values);
  }
- return {rows,settings,result:wsAnalyze(c.mode,rows,settings)};
+ if(c.mode==="recovery"&&derived)Object.assign(settings,{recovery:data.controlRows[0][1],uRecovery:data.controlRows[0][2]});
+ return {rows,settings,result:wsModes[c.mode]?wsAnalyze(c.mode,rows,settings):ecTeachingAnalyze(c.mode,rows,settings,derived)};
 }
 function ecCasePlot(data,showControl=false){
- const points=rows=>rows.map(r=>[data.logX?Math.log10(r[data.plot[0]]):r[data.plot[0]],r[data.plot[1]]]);
+ if(data.plotMode==="paired-charging")return ecChargingPlot(data.observed);
+ const points=rows=>rows.map(r=>[data.logX?Math.log10(r[data.plot[0]]):r[data.plot[0]],r[data.plot[1]]*(data.yScale??1)]);
  const series=[{label:"Original synthetic observation",points:points(data.observed)}];
- if(showControl)series.push({label:"Derived after stated correction",dash:true,points:points(data.derived)});
+ if(showControl)series.push({label:data.derivedSeries||"Derived after stated correction",dash:true,points:points(data.derived)});
  const all=series.flatMap(s=>s.points),range=k=>{const lo=Math.min(...all.map(x=>x[k])),hi=Math.max(...all.map(x=>x[k])),pad=Math.max((hi-lo)*.055,1e-12);return [lo-pad,hi+pad];};
  return fvPlot({series,xRange:range(0),yRange:range(1),xLabel:data.axes[0],yLabel:data.axes[1]});
 }
@@ -281,7 +350,7 @@ function ecCasePlot(data,showControl=false){
 function ecCaseSettingsMarkup(mode,settings){
  return '<dl class="fv-values" data-ec-settings>'+Object.entries(settings).map(([k,v])=>{
   if(!Number.isFinite(v))throw Error("Nonfinite case analysis setting: "+k);
-  const label=wsModes[mode].fields.find(f=>f[0]===k)?.[1]||k;
+  const label=ecAnalysisSpec(mode).fields.find(f=>f[0]===k)?.[1]||k;
   return '<div><dt>'+esc(label)+'</dt><dd data-ec-setting="'+esc(k)+'">'+esc(String(v))+'</dd></div>';
  }).join("")+'</dl>';
 }
@@ -289,12 +358,19 @@ function ecCaseFitMarkup(c,data,id,derived=false){
  const {rows,settings,result:r}=ecCaseAnalyze(c,data,id,derived);
  // Display the actual existing analyzer output and residuals, not an invented grade.
  const residual=c.mode==="tafel"||c.mode==="chrono";
+ const native=Object.hasOwn(wsModes,c.mode),heading=derived?(data.derivedLabel||"Derived trace"):"Original observation";
  let chart="";
  if(residual){
   const pts=r.out.map(a=>[a[0],a[3]]),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),m=Math.max(1e-12,...ys.map(Math.abs))*1.12;
   chart=fvPlot({series:[{label:"Fit residual",points:pts}],xRange:[Math.min(...xs),Math.max(...xs)],yRange:[-m,m],xLabel:c.mode==="tafel"?"log₁₀ |j / (mA/cm²)|":"t⁻¹/² (s⁻¹/²)",yLabel:c.mode==="tafel"?"Residual (V)":"Residual (mA)"});
  }
- return '<section class="ec-case-result"><h4>'+ (derived?"Derived trace":"Original observation")+'</h4><p data-ec-summary>'+esc(r.summary)+'</p><p class="model-scope">'+rows.length+' included samples. '+(residual?"Residual = observation − fit. Axes scale independently to the residual magnitudes; compare the labeled values, not visual height alone.":"Sampled extrema; no kinetic parameter inferred.")+'</p>'+chart+(r.warnings.length?foundationList(r.warnings):"")+'<details><summary>Analysis settings and CSV columns</summary><p class="model-scope">Exact numeric settings for reproducing this result in Research. Use the values below without rounding, including inclusive interval bounds.</p>'+ecCaseSettingsMarkup(c.mode,settings)+'<p>'+esc(data.headers.join(", "))+'</p></details></section>';
+ if(c.mode==="eis"){
+  const re=r.out.map(a=>[Math.log10(a[0]),a[5]]),im=r.out.map(a=>[Math.log10(a[0]),a[6]]),xs=re.map(a=>a[0]),m=Math.max(1e-12,...re.map(a=>Math.abs(a[1])),...im.map(a=>Math.abs(a[1])))*1.12;
+  chart=fvPlot({series:[{label:"Real residual",points:re},{label:"Imaginary residual (signed)",dash:true,points:im}],xRange:[Math.min(...xs),Math.max(...xs)],yRange:[-m,m],xLabel:"log₁₀(f/Hz)",yLabel:"Residual (Ω)"});
+ }else if(c.mode==="capacitance")chart=ecChargingPlot(rows,derived);
+ const description=c.mode==="eis"?"Separate equivalent-circuit fit; independently scaled residuals do not validate stationarity or unique physical identity.":c.mode==="capacitance"?"Paired signed branch half-differences; linear regression with intercept.":c.mode==="recovery"?"Independent batches; first-order uncertainty, not confidence intervals.":residual?"Residual = observation − fit. Axes scale independently to the residual magnitudes; compare the labeled values, not visual height alone.":"Sampled extrema; no kinetic parameter inferred.";
+ const headers=derived?(data.derivedHeaders||data.headers):data.headers;
+ return '<section class="ec-case-result"><h4>'+esc(heading)+'</h4><p data-ec-summary>'+esc(r.summary)+'</p><p class="model-scope">'+rows.length+' included samples. '+esc(description)+'</p>'+chart+(r.warnings.length?foundationList(r.warnings):"")+'<details><summary>Analysis settings and CSV columns</summary><p class="model-scope">'+(native?"Exact numeric settings for reproducing this result in Research. Use the values below without rounding, including inclusive interval bounds.":"Fixed teaching calculation settings; see the formula and control evidence. No dedicated Research import mode exists for this case.")+'</p>'+ecCaseSettingsMarkup(c.mode,settings)+'<p>'+esc(headers.join(", "))+'</p></details></section>';
 }
 function ecCaseQuestion(q,group){
  return '<fieldset class="ec-case-question" data-ec-question="'+esc(group)+'"><legend>'+esc(q.question)+'</legend>'+q.options.map(([label],i)=>'<label class="study-choice"><input type="radio" name="ec-case-'+esc(group)+'" value="'+i+'"> '+esc(label)+'</label>').join("")+'<button type="button" data-ec-check="'+esc(group)+'">Check reasoning</button><p data-ec-feedback role="status"></p></fieldset>';
@@ -303,8 +379,11 @@ function ecCaseMarkup(c,url){
  const data=ecCaseData(c);
  const anchor='experimental-case';
  const links=c.links.map(id=>{const n=kgRegistry().nodes.get(id);if(!n)throw Error("Missing case resource "+id);return '<li><a href="'+esc(kgURL(n,url))+'">'+esc(n.title)+'</a></li>';}).join("");
- const analysisNode=kgRegistry().nodes.get("analysis:"+c.mode);
- return '<div class="foundation-investigation ec-case" data-foundation-kind="'+esc(c.kind)+'" data-foundation-module="'+esc(c.id)+'" data-ec-case="'+esc(c.lesson)+'"><p class="model-scope"><strong>Constructed experimental reasoning case · synthetic data only · independent scientific review pending.</strong></p><h3>'+esc(c.title)+'</h3><p><strong>Learning objective:</strong> '+esc(c.objective)+'</p><p>'+esc(c.context)+'</p><h4>1. Inspect the observation</h4><p>'+esc(c.observation)+'</p><p class="model-scope">'+esc(c.known)+'</p><div data-ec-plot>'+ecCasePlot(data)+'</div><details><summary>Observation preview and column definitions</summary>'+wsTable(data.headers,data.observed,5)+'<p class="model-scope">First five rows shown. Original full numeric data can be exported below. All potentials and currents retain the stated sign convention.</p></details><h4>2. Consider competing explanations</h4>'+foundationList(c.hypotheses)+'<div data-ec-interactive hidden>'+ecCaseQuestion(c.decision,"decision")+'<h4>3. Request discriminating evidence</h4><p>'+esc(c.control)+'</p><div class="study-actions"><button type="button" data-ec-reveal>Reveal synthetic control evidence</button><button type="button" data-ec-reset>Reset case</button></div><section data-ec-control hidden><h4>Constructed control observations</h4><dl class="fv-values">'+data.controls.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join("")+'</dl><p>'+esc(data.correction)+'</p><div class="study-actions"><button type="button" data-ec-export="control">Export control CSV</button>'+(data.repeat?'<button type="button" data-ec-export="repeat">Export repeat scan CSV</button>':"")+'</div></section><h4>4. Analyze the data</h4><label>Analysis interval<select data-ec-window>'+c.windows.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.label)+'</option>').join("")+'</select></label><p class="model-scope">Uses the existing '+esc(wsModes[c.mode].title)+' engine. Fit windows are selected by the stated physical independent variable. No automated mechanism identification.</p><div data-ec-results></div><details><summary>Export and reproduce in Research</summary><p>All files are synthetic. Export the complete original first; selected-interval files reproduce the displayed analysis. Exported derived data retain the original acquisition order where applicable. Open the linked existing analyzer, load the appropriate CSV as headered data, reproduce the displayed settings, and run it. Do not apply a second correction to a derived file. Retain the independent control CSV and the correction formula with your report.</p><div class="study-actions"><button type="button" data-ec-export="original">Export complete original CSV</button><button type="button" data-ec-export="selected">Export selected original CSV</button><button type="button" data-ec-export="derived" hidden>Export selected derived CSV</button></div><p><a href="'+esc(kgURL(analysisNode,url))+'">Open existing Research analysis →</a></p></details><section data-ec-assessment hidden><h4>5. Interpret the evidence</h4>'+ecCaseQuestion(c.assessment,"assessment")+'</section><p data-ec-status role="status"></p></div><noscript><p>Enable JavaScript for staged controls, regression, formative feedback and CSV export.</p></noscript><h4>Scientific limitations</h4><p>'+esc(c.limitations)+'</p><details><summary>Connected scientific resources and literature</summary><ul>'+links+'</ul><p>See the assigned sources in this canonical lesson and the linked model/method pages. This case is an original constructed teaching dataset, not a reproduction of a published experiment.</p></details></div>';
+ const analysisNode=kgRegistry().nodes.get("analysis:"+c.mode),native=Object.hasOwn(wsModes,c.mode);
+ const exportTitle=native?"Export and reproduce in Research":"Export and reproduce the teaching calculation";
+ const exportNote=native?"All files are synthetic. Export the complete original first; selected-interval files reproduce the displayed analysis. Exported comparison data retain the original acquisition order where applicable. Open the linked existing analyzer, load the appropriate CSV as headered data, reproduce the displayed settings, and run it. Do not apply a second correction to a derived file. Retain independent control CSV and the correction formula with your report.":"All files are synthetic. Export the original branch currents or recovered inventories, comparison CSV and control calibration. Reproduce the displayed calculation using the stated equations and units. The linked models provide the underlying scientific relations; no dedicated Research import mode is claimed.";
+ const literature=(c.literature||[]).map(([label,href])=>'<li><a href="'+esc(href)+'">'+esc(label)+'</a></li>').join("");
+ return '<div class="foundation-investigation ec-case" data-foundation-kind="'+esc(c.kind)+'" data-foundation-module="'+esc(c.id)+'" data-ec-case="'+esc(c.lesson)+'"><p class="model-scope"><strong>Constructed experimental reasoning case · synthetic data only · independent scientific review pending.</strong></p><h3>'+esc(c.title)+'</h3><p><strong>Learning objective:</strong> '+esc(c.objective)+'</p><p>'+esc(c.context)+'</p><h4>1. Inspect the observation</h4><p>'+esc(c.observation)+'</p><p class="model-scope">'+esc(c.known)+'</p><div data-ec-plot>'+ecCasePlot(data)+'</div><details><summary>Observation preview and column definitions</summary>'+wsTable(data.headers,data.observed,5)+'<p class="model-scope">First five rows shown. Original full numeric data can be exported below. All potentials and currents retain the stated sign convention.</p></details><h4>2. Consider competing explanations</h4>'+foundationList(c.hypotheses)+'<div data-ec-interactive hidden>'+ecCaseQuestion(c.decision,"decision")+'<h4>3. Request discriminating evidence</h4><p>'+esc(c.control)+'</p><div class="study-actions"><button type="button" data-ec-reveal>Reveal synthetic control evidence</button><button type="button" data-ec-reset>Reset case</button></div><section data-ec-control hidden><h4>Constructed control observations</h4><dl class="fv-values">'+data.controls.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join("")+'</dl><p>'+esc(data.correction)+'</p><div class="study-actions"><button type="button" data-ec-export="control">Export control CSV</button>'+(data.repeat?'<button type="button" data-ec-export="repeat">'+esc(data.repeatExportLabel||"Export repeat scan CSV")+'</button>':"")+'</div></section><h4>4. Analyze the data</h4><label>Analysis interval<select data-ec-window>'+c.windows.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.label)+'</option>').join("")+'</select></label><p class="model-scope">Uses the existing '+esc(ecAnalysisSpec(c.mode).title)+'. Intervals are selected by the stated physical independent variable. No automated mechanism identification.</p><div data-ec-results></div><details><summary>'+esc(exportTitle)+'</summary><p>'+esc(exportNote)+'</p><div class="study-actions"><button type="button" data-ec-export="original">Export complete original CSV</button><button type="button" data-ec-export="selected">Export selected original CSV</button><button type="button" data-ec-export="derived" hidden>'+esc(data.derivedExportLabel||"Export selected derived CSV")+'</button></div>'+(analysisNode?'<p><a href="'+esc(kgURL(analysisNode,url))+'">Open existing Research analysis →</a></p>':"")+'</details><section data-ec-assessment hidden><h4>5. Interpret the evidence</h4>'+ecCaseQuestion(c.assessment,"assessment")+'</section><p data-ec-status role="status"></p></div><noscript><p>Enable JavaScript for staged controls, regression, formative feedback and CSV export.</p></noscript><h4>Scientific limitations</h4><p>'+esc(c.limitations)+'</p><details><summary>Connected scientific resources and literature</summary><ul>'+links+'</ul>'+(literature?'<h4>Case literature</h4><ul>'+literature+'</ul>':"")+'<p>See the assigned sources in this canonical lesson and the linked model/method pages. This case is an original constructed teaching dataset, not a reproduction of a published experiment.</p></details></div>';
 }
 
 const foundationModuleRenderers={"model-investigation":foundationModelInvestigation,"experimental-case":ecCaseMarkup};

@@ -6,7 +6,8 @@ const e=vm.createContext({});
 for(const file of ["science","models","content","field","curriculum","illustrations","data","research","research-data","research-analysis","research-methods","research-workspace","research-tasks","ir-tafel","ir-tafel-ui","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
 const s=vm.runInContext("({experimentalCases,ecCaseData,ecCaseWindow,ecCaseAnalyze,ecCasePlot,ecCaseFitMarkup,ecCaseSettingsMarkup,kgRegistry,kgSearchExtras,kgURL,page,wsModes,wsAnalyze,wsParse,wsCSV,F,R})",e);
 const near=(a,b,tol=1e-10)=>assert.ok(Math.abs(a-b)<=tol*Math.max(1,Math.abs(a),Math.abs(b)),a+" vs "+b);
-const cs=s.experimentalCases,g=s.kgRegistry(),serialize=x=>JSON.stringify(x);
+// Preserve the original three correction-case regressions; four new cases have their own tests.
+const cs=Object.fromEntries(["cv-method","tafel-method","diffusion"].map(id=>[id,s.experimentalCases[id]])),g=s.kgRegistry(),serialize=x=>JSON.stringify(x);
 test("Three staged case modules preserve canonical routes, source connections and full synthetic observations",()=>{
  assert.equal(Object.keys(cs).length,3);
  for(const [lesson,c] of Object.entries(cs)){

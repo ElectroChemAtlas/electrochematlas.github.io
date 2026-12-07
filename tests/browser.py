@@ -684,6 +684,72 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.goto(base+'knowledge-map/?focus=case%3Atransient-blank-controls')
         p.locator('#kg-open-resource').click()
         expect(p.locator('#experimental-case')).to_be_visible()
+        # Four additional cases: independent comparisons and case-only reductions.
+        for lesson in ['impedance','double-layer-charging','reference-scale','faradaic']:
+            p.goto(base+'learn/'+lesson+'/#experimental-case')
+            case=p.locator('[data-ec-case]')
+            expect(case.locator('[data-ec-control]')).to_be_hidden()
+            expect(case.locator('.ec-case-result')).to_have_count(1)
+            case.locator('[data-ec-question="decision"] input').nth(1).check()
+            case.locator('[data-ec-check="decision"]').click()
+            assert case.locator('[data-ec-question="decision"] [data-ec-feedback]').inner_text()
+            case.locator('[data-ec-reveal]').click()
+            expect(case.locator('.ec-case-result')).to_have_count(2)
+            expect(case.locator('[data-ec-control]')).to_be_visible()
+            assert case.locator('[role=alert]').count()==0
+            result=case.locator('.ec-case-result').last
+            expected=result.locator('[data-ec-summary]').inner_text()
+            assert expected
+            if lesson=='impedance':
+                expect(result).to_contain_text('Independent repeat spectrum')
+                expect(result).to_contain_text('Rct 150')
+            elif lesson=='double-layer-charging':
+                expect(result).to_contain_text('A: 20 µF/cm²')
+                expect(result).to_contain_text('B: 40 µF/cm²')
+                case.locator('[data-ec-window]').select_option('high')
+                expect(result).to_contain_text('B: 40 µF/cm²')
+            elif lesson=='faradaic':
+                expect(result).to_contain_text('80 ± 3.67 percentage points')
+            case.locator('[data-ec-question="assessment"] input').first.check()
+            case.locator('[data-ec-check="assessment"]').click()
+            assert case.locator('[data-ec-question="assessment"] [data-ec-feedback]').inner_text()
+            case.get_by_text('Export and reproduce',exact=False).first.click()
+            with p.expect_download() as save:
+                case.locator('[data-ec-export="derived"]').click()
+            exported=Path(save.value.path()).read_text()
+            assert len(exported.splitlines())>3
+            if lesson in ['impedance','reference-scale']:
+                expected=result.locator('[data-ec-summary]').inner_text()
+                result.get_by_text('Analysis settings and CSV columns',exact=True).click()
+                settings={el.get_attribute('data-ec-setting'):el.inner_text() for el in result.locator('[data-ec-setting]').all()}
+                mode={'impedance':'eis','reference-scale':'cv'}[lesson]
+                replay=new_test_page()
+                try:
+                    replay.goto(base+'research/?analysis='+mode)
+                    expect(replay.locator('#ws-mode')).to_have_value(mode)
+                    expect(replay.locator('#ws-raw')).to_be_visible()
+                    replay.locator('#ws-raw').fill(exported)
+                    replay.locator('#ws-header').check()
+                    for key,value in settings.items():
+                        replay.locator('#ws-analysis-fields [name="'+key+'"]').fill(value)
+                    replay.locator('#ws-analyze').click()
+                    expect(replay.locator('#ws-analysis-output > p > strong').first).to_have_text(expected)
+                finally:
+                    replay.context.close()
+            elif lesson=='double-layer-charging':
+                assert 'A_forward_uA_cm2' in exported.splitlines()[0]
+            else:
+                assert 'recovery_adjusted_product_mol' in exported.splitlines()[0]
+            for width in [360,390,768,1440]:
+                p.set_viewport_size({'width':width,'height':900})
+                assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),('additional case',lesson,width)
+                if i==0 and width in [360,1440]:
+                    p.locator('html').evaluate("el=>el.dataset.theme='light'")
+                    case.locator('[data-ec-results]').screenshot(path=f'screenshots/experimental-{lesson}-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+            case.locator('[data-ec-reset]').click()
+            expect(case.locator('[data-ec-control]')).to_be_hidden()
+            expect(case.locator('.ec-case-result')).to_have_count(1)
+            p.set_viewport_size({'width':1440,'height':900})
         # Ten deep foundational lessons reuse canonical routes and model controls.
         for lesson in ['electron-balance','cell','electrochemical-potential','potential','reference-scale','interface','ohmic','exchange','diffusion','cv-method']:
             p.goto(base+'learn/'+lesson+'/')
@@ -1089,6 +1155,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     expect(p.locator('#ws-raw')).to_be_visible()
     p.locator('#ws-analyze').click()
     expect(p.locator('#ws-export')).to_be_enabled()
+    p.goto(standalone+'#/learn/faradaic?open=experimental-case')
+    p.locator('[data-ec-reveal]').click()
+    expect(p.locator('.ec-case-result').last).to_contain_text('80 ± 3.67 percentage points')
     p.goto(standalone+'#/learn/potential?open=guided-investigation')
     p.locator('[data-foundation-load="two-electron"]').click()
     expect(p.locator('#model [name=n]')).to_have_value('2')

@@ -3502,3 +3502,315 @@ const experimentalCases={
     ]
   }
 };
+
+
+// Four additional canonical, reaction-neutral staged teaching cases.
+Object.assign(experimentalCases,{
+  "impedance": {
+    "id": "impedance-stationarity-controls",
+    "kind": "experimental-case",
+    "lesson": "impedance",
+    "title": "Impedance: one arc, multiple models and changing state",
+    "objective": "Separate a numerical circuit fit from physical identifiability and the requirement for a sufficiently linear, stationary system.",
+    "context": "A noiseless constructed impedance spectrum has a single capacitive arc. It is acquired at a stated fixed DC bias and small AC amplitude. An excellent three-parameter fit is possible, but equivalent-circuit parameters alone do not identify a unique interfacial process.",
+    "observation": "Inspect the Nyquist plot and fit the complex spectrum, retaining the signed imaginary component in the CSV. A parallel RC element gives R/(1+iωRC). Two series RC elements with identical relaxation time τ give (R₁+R₂)/(1+iωτ); their sum is mathematically indistinguishable from one element even with perfect data.",
+    "known": "41 logarithmically spaced frequencies from 10 kHz to 0.1 Hz; 5 mV nominal perturbation; constructed linear snapshots, no stochastic noise. The first equivalent circuit is Rs + (Rct ∥ C).",
+    "hypotheses": [
+      "One ideal charge-transfer resistance and double-layer capacitance are consistent with a single arc, but are not uniquely established.",
+      "Two or more processes with coincident relaxation times can produce exactly the same arc.",
+      "A change in interfacial state between acquisitions can change apparent fitted parameters without proving a specific reaction or a unique model."
+    ],
+    "decision": {
+      "question": "What evidence is needed before giving the fitted arc a mechanistic assignment?",
+      "options": [
+        [
+          "A sufficiently small fit residual proves one charge-transfer process.",
+          "Identical transfer functions may have different physical realizations."
+        ],
+        [
+          "Repeat under controlled bias, examine a DC-state monitor, test perturbation amplitude and compare plausible models.",
+          "Reproducibility and small-signal tests are independent checks; model equivalence still limits identifiability."
+        ],
+        [
+          "Apply DRT to the spectrum and treat every peak as an elementary reaction.",
+          "A DRT inversion is regularized and bandwidth-limited; it does not repair nonstationarity or make equivalent transfer functions distinct."
+        ]
+      ],
+      "correct": 1
+    },
+    "control": "Reveal a second constructed spectrum and a DC-current monitor recorded before and after each synthetic acquisition. Compare the separately fitted spectra and the exact alternative circuit for the first spectrum. Do not average or correct the two spectra into a supposedly stationary spectrum.",
+    "assessment": {
+      "question": "Both spectra fit a simple RC circuit well, but resistance and DC state change. What follows?",
+      "options": [
+        [
+          "The fitted capacitance proves a fixed number of active sites.",
+          "Capacitance and fitted model parameters need independent physical interpretation."
+        ],
+        [
+          "The two spectra should be merged to improve frequency resolution.",
+          "Combining spectra from different states can violate the assumptions of a single transfer function."
+        ],
+        [
+          "The synthetic repeats demonstrate changing state; withhold a unique mechanistic assignment and establish stationary, linear acquisition conditions first.",
+          "Good residuals describe fit consistency within a snapshot, not global stationarity or microscopic identity."
+        ]
+      ],
+      "correct": 2
+    },
+    "limitations": "Each spectrum is a separate ideal stationary circuit calculation; the independent monitor is deliberately constructed evidence of a change between and around acquisitions, not a time-resolved simulation of drift during frequency acquisition. The exact two-RC equivalence assumes identical time constants and ideal elements. Real systems need appropriately small amplitude tests, acquisition-order and repeat checks, residual and consistency analysis, and independent physical evidence. No DRT or Kramers–Kronig validation, uncertainty estimation or automatic equivalent-circuit selection is performed.",
+    "links": [
+      "analysis:eis",
+      "model:eis",
+      "model:cpe",
+      "model:rc-frequency",
+      "cpe-method",
+      "warburg-method"
+    ],
+    "mode": "eis",
+    "windows": [
+      {
+        "id": "all",
+        "label": "Full matched frequency range"
+      }
+    ],
+    "literature": [
+      [
+        "Lazanas and Prodromidis, Electrochemical Impedance Spectroscopy—A Tutorial (2023)",
+        "https://doi.org/10.1021/acsmeasuresciau.2c00070"
+      ]
+    ]
+  },
+  "double-layer-charging": {
+    "id": "capacitance-area-controls",
+    "kind": "experimental-case",
+    "lesson": "double-layer-charging",
+    "title": "Capacitance: more charge storage or more surface area?",
+    "objective": "Extract an apparent charging capacitance from paired sweep currents and distinguish area-normalized capacitance from an independently established active-site inventory.",
+    "context": "Two electrodes of the same geometric footprint have different charging responses at a fixed potential. A larger current is observed for specimen B. The data are constructed from ideal linear charging plus a scan-direction-independent offset.",
+    "observation": "For each positive scan-rate magnitude v, form ΔI/2 = (Iforward − Ireverse)/2 at the same potential. If the ideal charging current is ±Cv and the offset is identical in both directions, the slope versus v is total C (µA divided by V/s gives µF). Keep both signed original currents.",
+    "known": "Eight scan rates from 10 to 200 mV/s; same potential window and geometric footprint; currents in µA. The selected rate intervals are matched across specimens. The synthetic offset is not an independently proven blank model for real interfaces.",
+    "hypotheses": [
+      "More accessible interface area could increase the total capacitance.",
+      "The same accessible area with different specific capacitance could produce the observed difference.",
+      "Fast surface redox, pore accessibility or changing surface state may also alter apparent charging response."
+    ],
+    "decision": {
+      "question": "How can the area and specific-capacitance explanations be separated?",
+      "options": [
+        [
+          "Divide both capacitances by a universal literature number and report an exact ECSA.",
+          "Specific capacitance depends on material, potential, medium and state; the factor is not universal."
+        ],
+        [
+          "Obtain an independent, appropriately calibrated area estimate under comparable conditions and compare the normalized charging response.",
+          "This provides additional evidence without assuming that capacitance directly counts catalytic sites."
+        ],
+        [
+          "Use the linearity of the scan-rate fit as proof that no Faradaic process exists.",
+          "Fast reversible surface redox can also scale linearly with scan rate."
+        ]
+      ],
+      "correct": 1
+    },
+    "control": "Reveal independent synthetic accessible-area estimates for specimens A and B. Regress the signed half-difference both before and after normalization, using the same scan-rate intervals. The normalized data have different current units and are shown separately.",
+    "assessment": {
+      "question": "Both independent area estimates agree, yet the normalized charging slopes differ by a factor of two. Which statement is justified?",
+      "options": [
+        [
+          "The difference is consistent with different specific charging response at the same estimated area; it does not prove a twofold difference in catalytic active sites.",
+          "The independent area estimates and charging slopes distinguish the constructed alternatives, not all mechanisms."
+        ],
+        [
+          "B has exactly twice the active sites.",
+          "The synthetic control concerns accessible area, not catalytic-site density."
+        ],
+        [
+          "Every scan-rate-linear process is pure double-layer charging.",
+          "Surface-confined redox and other responses may also be linear in rate."
+        ]
+      ],
+      "correct": 0
+    },
+    "limitations": "Ideal constant capacitances and constant common-direction offsets are deliberately constructed. Independent accessible area estimates are hypothetical calibration results, not experimental ECSA measurements; even a real area method may probe a different accessible population. The slope is conditional on the matched potential and rate window and on the subtraction of direction-independent current. No universal area conversion or active-site count is inferred, and slope standard errors for noiseless data do not quantify systematic experimental uncertainty.",
+    "links": [
+      "model:capacitive-cv",
+      "model:gcs",
+      "model:surface-capacitance",
+      "interface",
+      "area",
+      "cv-method"
+    ],
+    "mode": "capacitance",
+    "windows": [
+      {
+        "id": "all",
+        "label": "All eight scan rates"
+      },
+      {
+        "id": "low",
+        "label": "Lower rates: 10–60 mV/s",
+        "lo": 0.01,
+        "hi": 0.06
+      },
+      {
+        "id": "high",
+        "label": "Higher rates: 80–200 mV/s",
+        "lo": 0.08,
+        "hi": 0.2
+      }
+    ],
+    "literature": [
+      [
+        "How to measure and report the capacity of electrochemical double layers, supercapacitors, and their electrode materials (2020)",
+        "https://doi.org/10.1007/s10008-020-04804-x"
+      ]
+    ]
+  },
+  "reference-scale": {
+    "id": "reference-drift-controls",
+    "kind": "experimental-case",
+    "lesson": "reference-scale",
+    "title": "Reference drift or a real redox-potential shift?",
+    "objective": "Use independent reference calibration to distinguish a common potential-axis displacement from a change in the redox chemistry.",
+    "context": "A second CV of the same soluble redox probe appears shifted along the potential axis. The first and second sweeps have the same shape and signed currents in this deliberately constructed example. Their numerical reference coordinates differ.",
+    "observation": "Compare the sampled cathodic and anodic peak positions, separation and signed charge. A constant reference offset moves both peaks together while preserving their separation. This alone does not distinguish an instrumental offset from a uniform thermodynamic shift.",
+    "known": "One-electron reversible soluble probe, 298.15 K, scan rate 100 mV/s, 0.196 cm², 1.2 mM, D = 1.9 × 10⁻⁵ cm²/s. No uncompensated resistance, charging or noise is added. Potentials are relative to the initial formal-potential coordinate.",
+    "hypotheses": [
+      "A changed reference potential or liquid-junction offset can shift measured working-electrode potentials.",
+      "A real shift in formal potential caused by activity, complexation or medium may also displace both peaks.",
+      "Current-dependent ohmic effects or changing kinetics can alter peak separation as well as positions; these need separate controls."
+    ],
+    "decision": {
+      "question": "Which measurement most directly tests the reference-offset explanation?",
+      "options": [
+        [
+          "Force the shifted peak to its original position without calibration.",
+          "This can erase a real chemical shift."
+        ],
+        [
+          "Measure the reference against an independent stable comparison reference in the same medium before and after acquisition.",
+          "A measured offset provides the sign and magnitude needed for coordinate conversion; probe chemistry and junction effects still require control."
+        ],
+        [
+          "Normalize each CV by its maximum current.",
+          "Current normalization does not calibrate a potential axis."
+        ]
+      ],
+      "correct": 1
+    },
+    "control": "Reveal a constructed comparison-reference check: the working reference potential relative to the stable comparison is 40 mV lower during the second scan. Export the original baseline scan and compare the raw and corrected second-scan extrema using the same CV analysis.",
+    "assessment": {
+      "question": "After applying the measured offset, both peak positions coincide with the baseline. What is justified?",
+      "options": [
+        [
+          "All possible chemical changes are excluded in any real system.",
+          "A matched peak position is not complete chemical or mechanistic evidence."
+        ],
+        [
+          "A calibrated constant offset explains the displacement in this synthetic case; report the original reference scale and the conversion.",
+          "This preserves the distinction between an observed coordinate and a physical change."
+        ],
+        [
+          "The correction reconstructs every transient reference fluctuation.",
+          "A constant correction cannot recover unmeasured within-sweep drift or the actual potential history."
+        ]
+      ],
+      "correct": 1
+    },
+    "limitations": "The second trace is generated by adding a constant +40 mV to the reported potential of the same reversible CV; an independent synthetic reference calibration gives the corresponding −40 mV change. The reference offset is constant within each modeled scan. This is not a dynamic reference or potentiostat simulation. Real junction changes, calibration uncertainty, probe speciation and time-dependent drift can invalidate a simple offset correction. Retain the original data and calibration metadata; never align peaks as a substitute for calibration.",
+    "links": [
+      "analysis:cv",
+      "experiment:cv",
+      "model:reference",
+      "cell",
+      "potential",
+      "ohmic"
+    ],
+    "mode": "cv",
+    "windows": [
+      {
+        "id": "cycle",
+        "label": "Complete acquisition-ordered cycle"
+      }
+    ],
+    "literature": [
+      [
+        "Elgrishi et al., A Practical Beginner’s Guide to Cyclic Voltammetry (2018)",
+        "https://doi.org/10.1021/acs.jchemed.7b00361"
+      ]
+    ]
+  },
+  "faradaic": {
+    "id": "product-recovery-controls",
+    "kind": "experimental-case",
+    "lesson": "faradaic",
+    "title": "Faradaic efficiency: product recovery and charge balance",
+    "objective": "Separate recovered product inventory from generated product inventory, and propagate calibration uncertainty without assigning unidentified charge to a reaction.",
+    "context": "Four independent synthetic electrolysis batches pass different cathodic charge magnitudes. One target product requires two electrons per molecule according to the stipulated balanced half-reaction. Product quantification gives an apparent efficiency below unity, but recovery of that product has not yet been established.",
+    "observation": "For each batch calculate apparent FE = 100 n F Nrecovered/|Q|, with amount in mol and charge in C. Determine whether the efficiency varies with charge. An efficiency below 100% is not sufficient to distinguish competing Faradaic reactions, product loss or an unaccounted background contribution.",
+    "known": "Independent batches of 1, 2, 4 and 8 C; target stoichiometry n = 2. Illustrative independent relative standard uncertainties: charge 1%, recovered product amount 2%. No stochastic scatter is added to the constructed observations.",
+    "hypotheses": [
+      "Competing Faradaic reactions may consume some charge.",
+      "Transport, chemical loss or incomplete collection may reduce the recovered amount.",
+      "Incorrect calibration, an inappropriate integration interval or non-target background charge may bias the apparent balance."
+    ],
+    "decision": {
+      "question": "Which additional evidence tests a product-recovery loss?",
+      "options": [
+        [
+          "Renormalize the detected products to sum to 100%.",
+          "Renormalization conceals missing charge and does not measure recovery."
+        ],
+        [
+          "Assign the entire missing fraction to a particular side reaction.",
+          "The charge deficit alone cannot identify its chemical origin."
+        ],
+        [
+          "Use matched product-recovery controls and independent analytical calibration with documented uncertainty.",
+          "A recovery estimate can support a conditional correction if the control represents the actual collection and loss process."
+        ]
+      ],
+      "correct": 2
+    },
+    "control": "Reveal a constructed product-recovery calibration r = 0.75 with absolute standard uncertainty 0.03. Under the explicit multiplicative recovery model, Nestimated = Nrecovered/r. Propagate first-order uncertainty for independent charge, product amount and recovery; report percentage-point uncertainty, not a new experimental measurement.",
+    "assessment": {
+      "question": "The recovery-adjusted efficiency is below 100%. What should be concluded?",
+      "options": [
+        [
+          "The unaccounted charge remains unassigned; further product and background measurements are needed.",
+          "The recovery model changes the target-product estimate but does not identify any missing reaction."
+        ],
+        [
+          "The remaining fraction proves a particular competing reaction.",
+          "A chemical assignment needs independently quantified products and correct stoichiometry."
+        ],
+        [
+          "The corrected efficiency can be treated as exact because the synthetic points lie on a straight line.",
+          "Calibration uncertainty persists even in a noiseless dataset."
+        ]
+      ],
+      "correct": 0
+    },
+    "limitations": "All batches, recovery and standard uncertainties are constructed teaching inputs. The recovery factor is assumed applicable to the entire target inventory and independent of charge and amount uncertainty. First-order propagation assumes small independent uncertainties; correlated or concentration-dependent recovery requires covariance or another model. The same recovery calibration can induce correlations across batches, so averaging does not eliminate its systematic contribution. The unaccounted charge is not a measured side product. No values are clipped to 100% and no reaction-specific selectivity diagnosis is implied.",
+    "links": [
+      "model:faradaic-efficiency",
+      "model:faraday",
+      "electron-balance",
+      "uncertainty",
+      "validation"
+    ],
+    "mode": "recovery",
+    "windows": [
+      {
+        "id": "all",
+        "label": "All four independent batches"
+      }
+    ],
+    "literature": [
+      [
+        "Reliable reporting of Faradaic efficiencies for electrocatalysis research (2023)",
+        "https://doi.org/10.1038/s41467-023-36880-8"
+      ]
+    ]
+  }
+});
