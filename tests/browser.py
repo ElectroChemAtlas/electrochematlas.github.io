@@ -53,6 +53,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         expect(dp.locator('#rd-data')).to_be_visible()
         expect(dp.locator('#rd-legacy')).to_be_hidden()
         dp.locator('#rd-demo').click()
+        expect(dp.locator('#rd-origin')).to_be_disabled()
+        expect(dp.locator('#rd-origin')).to_have_value('synthetic')
         expect(dp.locator('#rd-columns [data-column]')).to_have_count(3)
         dp.locator('#rd-confirm').click()
         expect(dp.locator('#rd-active')).to_contain_text('Synthetic teaching data')
@@ -81,7 +83,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         for width in [360,390,768,1440]:
             dp.set_viewport_size({'width':width,'height':900})
             assert dp.evaluate('document.documentElement.scrollWidth <= innerWidth'),('research process',width)
-            if width in [360,390]:expect(dp.locator('#rd-plot svg').first).to_have_attribute('viewBox','0 0 340 270')
+            if width in [360,390]:
+                expect(dp.locator('#rd-plot svg').first).to_have_attribute('viewBox','0 0 340 270')
+                assert dp.locator('#rd-plot svg').first.evaluate("svg=>{const a=svg.querySelector('text[transform]').getBoundingClientRect();return [...svg.querySelectorAll('.plot-y-tick')].every(t=>{const b=t.getBoundingClientRect();return a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5})}"),width
             if i==0 and width in [360,1440]:
                 for theme in ['light','dark']:
                     dp.locator('html').evaluate('(el,theme)=>el.dataset.theme=theme',theme)
@@ -104,6 +108,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         expect(dp.locator('#rd-import-status')).to_contain_text('bytes. Choose origin')
         assert all(dp.locator('#rd-'+field).input_value()=='' for field in ['sample','reference','conditions'])
         assert dp.locator('#rd-paste-panel').get_attribute('open') is None
+        expect(dp.locator('#rd-origin')).to_be_enabled()
         dp.locator('#rd-origin').select_option('experimental')
         dp.locator('#rd-delimiter').select_option(';')
         dp.locator('#rd-decimal').select_option(',')

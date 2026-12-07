@@ -53,7 +53,7 @@ function graph({ points, axes, yDomain=null, xDomain=null, scatter=false, layout
   if(view?.xRange)[xmin,xmax]=view.xRange;
   if(view?.yRange)[ymin,ymax]=view.yRange;
   if(![xmin,xmax,ymin,ymax].every(Number.isFinite)||!(xmax>xmin&&ymax>ymin)||!Number.isFinite(xmax-xmin)||!Number.isFinite(ymax-ymin))throw Error("Plot ranges must have finite positive spans.");
-  if (axes[0] === "Re Z (Ω)") {
+  if (layout ? layout.equalAspect===true : axes[0] === "Re Z (Ω)") {
     const xspan = ((ymax - ymin) * (width - pad - right)) / (height - top - bt),
       yspan = ((xmax - xmin) * (height - top - bt)) / (width - pad - right);
     if (xspan > xmax - xmin) {

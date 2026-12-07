@@ -77,3 +77,5 @@ Base d76f46367bda09c7720ba1f59360e3bf1d1d1832; B3 correction PR #21 merged. Prod
 
 ### Phase D screenshot review correction
 Initial head 005e85c4632ea307b5699208a1238e5a6102b72a passed run 47802635485. Manual review of actual artifact 16052127988 identified small phone plot labels, ambiguous blank operation target, excessive visible recipe JSON and stale synthetic example metadata when choosing another source. Correct these on the same draft; add browser assertions for cleared metadata, compact plot viewBox and disabled incompatible operation. New exact-head verification required. No merge or deploy authorized.
+
+Additional provenance hardening: known built-in demonstration origin is locked to synthetic until the source is changed; current-density plot labels include normalization basis. General research equal-aspect scaling is restricted to matched real/imaginary impedance axes; raw impedance sign is retained. Browser checks cover origin lock/unlock and phone axis-label/tick separation for the representative trace.

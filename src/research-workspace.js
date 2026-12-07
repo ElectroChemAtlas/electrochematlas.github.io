@@ -36,11 +36,11 @@ function rdMount(){
  const getSettings=()=>({delimiter:$('delimiter').value==='tab'?'\t':$('delimiter').value,decimal:$('decimal').value,header:$('header').checked,skipLines:number('skip')});
  function number(id){const s=$(id).value.trim(),v=Number(s);if(!s||!Number.isFinite(v))throw Error('Enter a finite value for '+id+'.');return v;}
  function invalidateStage(msg='Source or import settings changed. Inspect the columns again.'){generation++;stage=null;$('mapping').hidden=true;$('confirm').disabled=false;status('import-status',msg+(dataset?' Active dataset is unchanged.':''));}
- function resetSource(){fileRequest++;demoSource=false;bytes=null;fileName='';fileText='';fileReady=false;$('file').value='';}
+ function resetSource(){fileRequest++;demoSource=false;$('origin').disabled=false;bytes=null;fileName='';fileText='';fileReady=false;$('file').value='';}
  function clearMetadata(){for(const id of ['sample','reference','conditions'])$(id).value='';}
  $('new-import').onclick=()=>{$('import-form').hidden=false;$('new-import').hidden=true;status('import-status','Choose a new source. The active dataset remains until you confirm a replacement. Export it first if needed.');};
  $('file').onchange=async()=>{
-  clearMetadata();demoSource=false;$('paste-panel').open=false;invalidateStage();const token=++fileRequest,file=$('file').files[0];bytes=null;fileName='';fileText='';fileReady=false;$('text').value='';$('origin').value='';
+  clearMetadata();demoSource=false;$('origin').disabled=false;$('paste-panel').open=false;invalidateStage();const token=++fileRequest,file=$('file').files[0];bytes=null;fileName='';fileText='';fileReady=false;$('text').value='';$('origin').value='';
   if(!file){status('import-status','No file selected.');return;}
   status('import-status','Reading local file…');
   try{if(file.size>atlasData.LIMIT.bytes)throw Error('File exceeds 2 MB.');const incoming=new Uint8Array(await file.arrayBuffer());if(token!==fileRequest||!root.isConnected)return;let decoded;try{decoded=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(incoming);}catch{throw Error('File is not valid UTF-8. Use a verified text export.');}if(decoded.includes('\0'))throw Error('Binary input is not supported.');bytes=incoming;fileName=file.name;fileText=decoded;fileReady=true;invalidateStage();status('import-status',file.name+' · '+file.size+' bytes. Choose origin and inspect columns.');}catch(e){if(token===fileRequest)status('import-status',e.message);}
@@ -59,13 +59,13 @@ function rdMount(){
   }catch(e){stage=null;$('mapping').hidden=true;status('import-status',e.message);}
  }
  $('preview').onclick=()=>{generation++;inspect();};
- $('demo').onclick=()=>{resetSource();demoSource=true;invalidateStage();$('origin').value='synthetic';$('text').value='Time (ms),Potential (mV),Current (mA)\n0,100,-2\n1000,200,-4\n2000,300,-6\n3000,200,-1\n4000,100,1\n';$('paste-panel').open=true;$('delimiter').value=',';$('decimal').value='.';$('skip').value='0';$('header').checked=true;$('sample').value='Synthetic teaching CV';$('reference').value='Not calibrated';$('conditions').value='Illustrative values, not a physical simulation';inspect(true);};
+ $('demo').onclick=()=>{resetSource();demoSource=true;invalidateStage();$('origin').value='synthetic';$('origin').disabled=true;$('text').value='Time (ms),Potential (mV),Current (mA)\n0,100,-2\n1000,200,-4\n2000,300,-6\n3000,200,-1\n4000,100,1\n';$('paste-panel').open=true;$('delimiter').value=',';$('decimal').value='.';$('skip').value='0';$('header').checked=true;$('sample').value='Synthetic teaching CV';$('reference').value='Not calibrated';$('conditions').value='Illustrative values, not a physical simulation';inspect(true);};
  $('confirm').onclick=async()=>{
   if(!stage)return;const token=generation;let imported;
   try{const mapping=[...$('columns').querySelectorAll('[data-column]')].flatMap(row=>{const role=row.querySelector('[data-role]').value;if(!role)return [];const unit=row.querySelector('[data-unit]').value;return [{column:Number(row.dataset.column),role,unit,...(role==='currentDensity'?{normalizationBasis:row.querySelector('[data-basis] select').value}:{})}];});
   if(mapping.length<2)throw Error('Map at least two numeric channels for this plotting workflow.');
   const metadata={};for(const [id,k] of [['sample','sampleId'],['reference','potentialReference'],['conditions','conditions']])if($(id).value.trim())metadata[k]=$(id).value.trim();
-  const options={filename:fileReady?fileName:demoSource?'synthetic-cv-example.txt':'pasted-data.txt',origin:$('origin').value,settings:stage.parsed.settings,mapping,metadata};const selectedBytes=fileReady?bytes:null;
+  const options={filename:fileReady?fileName:demoSource?'synthetic-cv-example.txt':'pasted-data.txt',origin:demoSource?'synthetic':$('origin').value,settings:stage.parsed.settings,mapping,metadata};const selectedBytes=fileReady?bytes:null;
   $('confirm').disabled=true;for(const e of $('columns').querySelectorAll('select')){e.dataset.wasDisabled=String(e.disabled);e.disabled=true;}status('import-status','Validating values and computing source hash…');
   imported=selectedBytes?await atlasData.importBytes({...options,bytes:selectedBytes}):await atlasData.importText({...options,text:currentText()});
   if(token!==generation||!root.isConnected)return;
@@ -129,7 +129,7 @@ function rdMount(){
    if(x===y)throw Error('Select distinct X and Y channels.');
    const get=(v,id)=>v.channels.find(c=>c.id===id),a=get(next,x),b=get(next,y),ax=get(old,x),by=get(old,y);
    const main=rdPlotSeries(a.values,b.values),before=rdPlotSeries(ax.values,by.values);
-   const label=c=>`${roleName(c)} (${c.unit})`,same=[a,b].every((c,i)=>c.unit===[ax,by][i].unit&&c.role===[ax,by][i].role&&c.normalizationBasis===[ax,by][i].normalizationBasis);
+   const label=c=>`${roleName(c)} (${c.unit}${c.normalizationBasis?', '+(c.normalizationBasis==='geometric'?'geo.':c.normalizationBasis==='unknown'?'basis unknown':'ECSA'):''})`,same=[a,b].every((c,i)=>c.unit===[ax,by][i].unit&&c.role===[ax,by][i].role&&c.normalizationBasis===[ax,by][i].normalizationBasis);
    let markup=`<p class="model-scope">${pending?'Preview — not applied':view.recipe.length?'Applied data':'Raw mapped data'} · ${main.valid} finite pairs; ${main.missing} missing pairs. Acquisition order preserved. Display reduction keeps extrema; CSV uses all rows.</p>`;
    if(!main.valid)throw Error('No finite X/Y pairs in this selection. Choose other channels.');
    const comparison=(pending||view.recipe.length)&&before.valid;
@@ -164,7 +164,7 @@ function rdPlotGraphic(series,axes,comparison=null,compact=false){
  // Reuse shared plot axes and palette. Replace its continuous polylines with
  // gap-aware acquisition-order segments; don't expose incompatible legacy controls.
  const points=series.segments.flat(),other=comparison?.segments.flat(),tmp=document.createElement('div');
- const layout=compact?{width:340,height:270,pad:85,right:23,top:24,bt:62,ticks:3}:null;
+ const equalAspect=axes[0]==='Re Z (Ω)'&&axes[1]==='Im Z (Ω)';const layout=compact?{width:340,height:270,pad:85,right:23,top:24,bt:62,ticks:3,equalAspect}:{width:600,height:260,pad:67,right:36,top:18,bt:60,ticks:5,equalAspect};
  tmp.innerHTML=graph({points,axes,layout},other?.length?{points:other}:null);
  const svg=tmp.firstElementChild,domain=JSON.parse(svg.dataset.domain),[xmin,xmax,ymin,ymax]=domain;
  svg.removeAttribute('data-plot');svg.removeAttribute('data-domain');svg.setAttribute('aria-label',`${axes[1]} versus ${axes[0]}; ${series.valid} finite acquisition pairs and ${series.missing} missing pairs. Full numeric CSV available for the applied dataset; a preview is not applied.`);
