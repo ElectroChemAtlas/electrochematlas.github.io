@@ -62,3 +62,6 @@ Ten substantial canonical lesson expansions with reusable structured teaching se
 
 ## Model-linked physical illustration candidate
 Ten foundational views connect existing model parameters and guided scenarios to physical interpretation; no additional solver or standalone route. See PHASE_E_STATUS.md for scope and checks.
+
+## Experimental reasoning candidate
+Three staged canonical teaching cases reuse existing numerical generators, signed corrections and research analysis. Expand further only after validation and overlap review. See PHASE_E_STATUS.md.

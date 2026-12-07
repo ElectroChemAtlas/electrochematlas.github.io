@@ -3268,3 +3268,237 @@ for(const [title,href,note,ids] of foundationReferenceAssignments){
  if(index<0){index=sources.length;sources.push([title,href,note]);}
  for(const id of ids){const t=topics.find(x=>x.id===id);if(!t)throw Error('Missing foundation lesson '+id);topicRefs[id]=[...new Set([...assignedTopicRefs(t),index])];}
 }
+
+
+// Staged synthetic experimental-reasoning modules. Separate observations, controls and interpretations.
+const experimentalCases={
+  "cv-method": {
+    "id": "cv-separation-controls",
+    "kind": "experimental-case",
+    "lesson": "cv-method",
+    "title": "CV peak separation: kinetics or resistance?",
+    "objective": "Distinguish a reconstructed ohmic potential displacement from a finite-rate interpretation of cyclic voltammetry.",
+    "context": "A synthetic soluble redox couple is scanned cathodically and then returned at 100 mV/s. Both peak extrema are present, but their separation is larger than the limiting reversible expectation. The recorded potential is relative to the formal potential on one fixed reference scale. No instrument or material-specific identity is assumed.",
+    "observation": "Inspect the reported potential and signed current, preserving acquisition order. Compare the sampled peak separation with 2.218 RT/(nF) for the stated one-electron, equal-diffusivity reversible limit. Is the difference enough to determine a rate constant?",
+    "known": "298.15 K; n = 1; geometric area 0.196 cm²; bulk concentration 1.2 mM; D = 1.9 × 10⁻⁵ cm²/s; scan rate 0.100 V/s. The trace is noiseless to isolate the ambiguity.",
+    "hypotheses": [
+      "Finite electron-transfer kinetics can widen separation.",
+      "Uncompensated resistance can move the cathodic and anodic potential coordinates apart.",
+      "Other possibilities in real experiments include charging, coupled chemistry, unstable reference, surface evolution and bandwidth."
+    ],
+    "decision": {
+      "question": "What is the most discriminating next measurement?",
+      "options": [
+        [
+          "Fit k⁰ immediately from the reported peak separation.",
+          "The trace does not establish that the kinetic model is applicable. Ohmic loss can produce similar separation."
+        ],
+        [
+          "Measure Ru independently, inspect signed current and repeat at another scan rate.",
+          "This adds a control on the current-dependent potential shift, and a rate-dependent cross-check. It still does not by itself prove a reversible mechanism."
+        ],
+        [
+          "Shift both peaks by the same constant voltage.",
+          "A uniform reference offset does not change separation and does not remove a signed current-dependent voltage loss."
+        ]
+      ],
+      "correct": 1
+    },
+    "control": "Reveal a synthetic independent resistance calibration and a repeat at 25 mV/s. Estimate Eint = Ereported − IRu using signed total current, mA converted to A; do not reorder the trace. Compare both raw and derived peak metrics.",
+    "assessment": {
+      "question": "If the derived separation approaches the ideal reversible limit, which conclusion is defensible?",
+      "options": [
+        [
+          "The original potentiostat waveform has been reconstructed exactly.",
+          "A pointwise coordinate correction cannot undo acquisition history, charging or a real feedback error."
+        ],
+        [
+          "A universal rate constant is now known.",
+          "No finite-rate fit or independent identification of a kinetic parameter has been performed."
+        ],
+        [
+          "The synthetic example is consistent with the calibrated ohmic displacement; real finite-rate and acquisition effects still need controls.",
+          "This is a conditional, evidence-limited inference, not proof of a reaction mechanism."
+        ]
+      ],
+      "correct": 2
+    },
+    "limitations": "Data use the existing reversible-sweep virtual experiment with zero charging and noise, and the synthetic reported coordinate Eint + IRu. This is a deliberately idealized reconstruction, not a self-consistent potentiostat simulation. The repeat and calibration are constructed teaching controls, not laboratory records. Real Ru may vary and uncertainty must be propagated. No Nicholson rate inference is performed.",
+    "links": [
+      "analysis:cv",
+      "experiment:cv",
+      "experiment:cv-kinetic",
+      "model:ir",
+      "ohmic"
+    ],
+    "mode": "cv",
+    "windows": [
+      {
+        "id": "cycle",
+        "label": "Complete acquisition-ordered cycle"
+      }
+    ]
+  },
+  "tafel-method": {
+    "id": "tafel-window-controls",
+    "kind": "experimental-case",
+    "lesson": "tafel-method",
+    "title": "Tafel slope: fitting window or kinetic change?",
+    "objective": "Test whether a current-dependent residual resistance can explain different apparent slopes without changing the assumed intrinsic anodic kinetic law.",
+    "context": "A synthetic steady anodic polarization series gives an apparently changing Tafel slope. The measured current is positive and normalized to a stated geometric area. The reported overpotential is on a consistent equilibrium reference scale. No catalyst-specific mechanism is assigned.",
+    "observation": "Compare the lower and higher current-density decades. Fit η versus log₁₀(j), not log current versus η. Keep the current-density intervals identical between the observation and the derived trace; otherwise the comparison is confounded.",
+    "known": "Geometric area 0.200 cm²; one anodic branch; 0.1–10 mA/cm², 121 logarithmically spaced points; background and transport effects intentionally omitted in the constructed dataset. No random noise.",
+    "hypotheses": [
+      "An apparent kinetic slope can change with coverage, mechanism or rate law.",
+      "A residual ohmic term is proportional to total current, causing curvature in η versus log j.",
+      "Transport, side reactions or surface evolution can create similar curvature in real data."
+    ],
+    "decision": {
+      "question": "Which additional evidence best tests the ohmic hypothesis?",
+      "options": [
+        [
+          "Select the interval with the highest R² and assign a rate-determining step.",
+          "A narrow, smooth nonlinear curve may have a high R². Fit quality is not mechanistic identification."
+        ],
+        [
+          "Fit all points with a single straight line regardless of current.",
+          "The selected model would hide systematic curvature and give a range-dependent effective slope."
+        ],
+        [
+          "Verify Ru and prior compensation metadata independently, then compare the same current windows before and after the signed residual correction.",
+          "This isolates the assumed voltage-loss contribution while preserving the original data and fit windows."
+        ]
+      ],
+      "correct": 2
+    },
+    "control": "Reveal the constructed resistance calibration and acquisition metadata. Use Rres = Ru(1−fprior) and Eint = Ereported − j A Rres/1000 for j in mA/cm². Fit each current decade before and after correction.",
+    "assessment": {
+      "question": "The corrected lower and upper current windows yield the same slope. What can be concluded?",
+      "options": [
+        [
+          "The residual-resistance explanation is sufficient in this constructed example; the recovered slope remains conditional on the kinetic model.",
+          "The model and independent synthetic control account for the difference without requiring a mechanism change."
+        ],
+        [
+          "The recovered slope proves the elementary step.",
+          "A Tafel slope alone does not determine a unique mechanism or an overall electron number."
+        ],
+        [
+          "Apply the same correction fraction to every real instrument.",
+          "A mathematical residual correction is not a hardware feedback prescription."
+        ]
+      ],
+      "correct": 0
+    },
+    "limitations": "The existing specialist iR/Tafel engine constructs a single anodic one-branch asymptote with fixed intrinsic slope and current prefactor, no mass transport, charging, noise or coverage change. The known residual resistance and prior correction are synthetic metadata; a real fitted slope requires independent transport, surface-state, product and stability controls. At 0.1 mA/cm² the branch is already 100 times the extrapolated prefactor; this is not a net-current equilibrium model.",
+    "links": [
+      "analysis:tafel",
+      "model:ir-tafel",
+      "model:ir",
+      "ohmic",
+      "exchange"
+    ],
+    "mode": "tafel",
+    "windows": [
+      {
+        "id": "low",
+        "label": "Lower decade: 0.1–1 mA/cm²",
+        "lo": 0.1,
+        "hi": 1
+      },
+      {
+        "id": "high",
+        "label": "Upper decade: 1–10 mA/cm²",
+        "lo": 1,
+        "hi": 10
+      },
+      {
+        "id": "all",
+        "label": "Entire series: 0.1–10 mA/cm²",
+        "lo": 0.1,
+        "hi": 10
+      }
+    ]
+  },
+  "diffusion": {
+    "id": "transient-blank-controls",
+    "kind": "experimental-case",
+    "lesson": "diffusion",
+    "title": "Chronoamperometry: early charging or diffusion?",
+    "objective": "Use matched blank evidence and fit-window sensitivity to distinguish an ideal diffusion transient from an added RC charging contribution.",
+    "context": "A synthetic planar electrode undergoes a cathodic potential step. Early current is larger in magnitude than expected from a late-time Cottrell extrapolation. A large current at short times need not be entirely Faradaic.",
+    "observation": "Inspect signed current against log₁₀(t/s). Compare the early and later Cottrell regressions (I versus t⁻¹/² with an intercept). A good fit in one interval does not establish the validity of the entire trace.",
+    "known": "Area 0.196 cm²; concentration 0.500 mM; n = 1; 0.500 V step magnitude; 0.001–10 s; 201 logarithmically spaced samples. Noise is omitted so the effect of the control is visible.",
+    "hypotheses": [
+      "Same-sign interfacial charging can increase the early magnitude.",
+      "Finite transfer rate, bandwidth, adsorption or surface evolution can alter a transient.",
+      "Later convection or finite geometry may change the diffusion law in real experiments."
+    ],
+    "decision": {
+      "question": "What additional measurement most directly tests an additive charging contribution?",
+      "options": [
+        [
+          "Fit the earliest current to a Cottrell law and ignore residuals.",
+          "An early fit may include charging, kinetics and bandwidth; the inferred D can be biased."
+        ],
+        [
+          "Obtain a matched nonreactive blank at the same potential-step conditions and compare the fit windows.",
+          "A matched blank tests the assumed additive background. The matching conditions and superposition assumption still require justification."
+        ],
+        [
+          "Treat every late-time deviation as convection.",
+          "A late-time change is not uniquely attributable to convection, and this does not address the early signal."
+        ]
+      ],
+      "correct": 1
+    },
+    "control": "Reveal the constructed matched charging-only blank with identical time samples and the ideal RC calibration. Subtract the signed blank from the original measured current. Repeat the same early and late interval fits, retaining the intercept and conditional diffusivity.",
+    "assessment": {
+      "question": "If the corrected early and late fits agree, how should the result be reported?",
+      "options": [
+        [
+          "The blank proves the same charging law for all interfaces.",
+          "A real blank may change surface state, capacitance or Faradaic background; additivity must be checked."
+        ],
+        [
+          "The corrected trace is a direct measurement of diffusion only.",
+          "It is a derived signal based on an explicit subtraction model, not an independent direct measurement."
+        ],
+        [
+          "The corrected trace is consistent with the ideal Cottrell law for this constructed system; diffusivity remains conditional on area, concentration, n and the model.",
+          "Report original trace, blank, selected intervals, residuals and assumptions. Real early and late artifacts may persist."
+        ]
+      ],
+      "correct": 2
+    },
+    "limitations": "The existing potential-step generator superposes ideal Cottrell and same-sign series-RC charging without coupling. The matched blank is the exact simulated charging component, not a measured experimental blank. No noise, convection, migration, finite kinetics or instrument bandwidth is included. This is not a claim that subtracting a blank universally isolates Faradaic current.",
+    "links": [
+      "analysis:chrono",
+      "experiment:chrono",
+      "model:cottrell",
+      "chronoamperometry",
+      "interface"
+    ],
+    "mode": "chrono",
+    "windows": [
+      {
+        "id": "early",
+        "label": "Early: 0.001–0.03 s",
+        "lo": 0.001,
+        "hi": 0.03
+      },
+      {
+        "id": "late",
+        "label": "Later: 0.2–2 s",
+        "lo": 0.2,
+        "hi": 2
+      },
+      {
+        "id": "all",
+        "label": "Entire trace: 0.001–10 s",
+        "lo": 0.001,
+        "hi": 10
+      }
+    ]
+  }
+};

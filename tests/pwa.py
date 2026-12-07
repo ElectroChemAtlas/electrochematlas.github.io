@@ -114,6 +114,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.locator('#adv-comparison article').first.get_by_role('link',name='Read full profile').click()
         assert p.url.endswith('/characterization/xps/')
         assert p.locator('.lib-instrument').is_visible()
+        p.goto(base+'learn/diffusion/#experimental-case')
+        p.locator('[data-ec-reveal]').click()
+        expect(p.locator('[data-ec-control]')).to_be_visible()
+        p.locator('[data-ec-window]').select_option('late')
+        expect(p.locator('[data-ec-results] .ec-case-result')).to_have_count(2)
+        assert p.locator('[data-ec-results] [role=alert]').count()==0
         p.goto(base+'learn/diffusion/#guided-investigation')
         p.locator('[data-foundation-load="later"]').click()
         expect(p.locator('#model [name=t]')).to_have_value('4')

@@ -49,3 +49,6 @@ Retain canonical article headings, anchors, model picker, native MathML and orig
 
 ## Model-linked physical illustrations
 Use existing model inputs as the single control surface. Render a scoped view before the original numerical readout, with accessible descriptions, numeric rows, readable units, solid/dashed traces and signed locations. Native range for CV cursor, no animated playback or external graphics. Preserve numerical plot, CSV, baseline, model picker and original static figures. Responsive light/dark screenshot review required. Visual errors clear or isolate without suppressing numerical results.
+
+## Experimental case module
+Use canonical lesson anchor and existing module dispatch. Present original observation, hypotheses, control selection, explicit evidence reveal, matched analysis, formative interpretation and export. Preserve original acquisition order; no raw table by default, no new storage. Responsive cards and labeled residual plots; explicit synthetic provenance. Actual screenshots required before integration.

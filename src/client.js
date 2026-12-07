@@ -585,13 +585,53 @@ function mountFoundationModelInvestigation(box,record){
   };
  }
 }
-const foundationModuleMounts={"model-investigation":mountFoundationModelInvestigation};
+
+function mountExperimentalCase(box,c){
+ const data=ecCaseData(c),get=s=>box.querySelector(s),window=get("[data-ec-window]");
+ const controls=get("[data-ec-control]"),assessment=get("[data-ec-assessment]"),status=get("[data-ec-status]"),reveal=get("[data-ec-reveal]"),derivedExport=get('[data-ec-export="derived"]');
+ let revealed=false;
+ get("[data-ec-interactive]").hidden=false;
+ function draw(){
+  get("[data-ec-plot]").innerHTML=ecCasePlot(data,revealed);
+  try{get("[data-ec-results]").innerHTML='<div class="ec-case-results">'+ecCaseFitMarkup(c,data,window.value)+(revealed?ecCaseFitMarkup(c,data,window.value,true):"")+'</div>';}
+  catch(e){get("[data-ec-results]").innerHTML='<p class="notice" role="alert">'+esc(e.message)+'</p>';}
+  controls.hidden=assessment.hidden=derivedExport.hidden=!revealed;
+  reveal.disabled=revealed;
+ }
+ for(const [group,q] of [["decision",c.decision],["assessment",c.assessment]]){
+  const field=get('[data-ec-question="'+group+'"]');
+  field.querySelector("[data-ec-check]").onclick=()=>{
+   const selected=field.querySelector("input:checked"),feedback=field.querySelector("[data-ec-feedback]");
+   if(!selected){feedback.textContent="Select an interpretation before checking.";return;}
+   const i=Number(selected.value);feedback.textContent=(i===q.correct?"Supported choice. ":"Not sufficiently supported. ")+q.options[i][1];
+  };
+ }
+ reveal.onclick=()=>{revealed=true;draw();status.textContent="Synthetic control evidence revealed. Compare the original and derived results over identical intervals.";controls.querySelector("[data-ec-export]").focus();};
+ window.onchange=()=>{draw();status.textContent="Analysis updated using the selected interval. Original data are unchanged.";};
+ get("[data-ec-reset]").onclick=()=>{
+  revealed=false;window.selectedIndex=0;
+  box.querySelectorAll("input[type=radio]").forEach(r=>r.checked=false);
+  box.querySelectorAll("[data-ec-feedback]").forEach(p=>p.textContent="");
+  draw();status.textContent="Case reset. Original synthetic observation retained; controls hidden.";
+ };
+ for(const button of box.querySelectorAll("[data-ec-export]"))button.onclick=()=>{
+  const kind=button.dataset.ecExport;if(["derived","control","repeat"].includes(kind)&&!revealed)return;
+  let headers=data.headers,rows=data.observed;
+  if(kind==="selected"||kind==="derived")rows=ecCaseWindow(c,data,window.value,kind==="derived");
+  else if(kind==="control"){headers=data.controlHeaders;rows=data.controlRows;}
+  else if(kind==="repeat"){headers=data.repeatHeaders;rows=data.repeat;}
+  wsDownload("atlas-synthetic-"+c.id+"-"+kind+(kind==="selected"||kind==="derived"?"-"+window.value:"")+".csv",wsCSV(headers,rows));
+ };
+ draw();
+}
+
+const foundationModuleMounts={"model-investigation":mountFoundationModelInvestigation,"experimental-case":mountExperimentalCase};
 function mountFoundationModules(){
- const article=document.querySelector("[data-foundation-lesson]");if(!article)return;
- const record=foundationLessons[article.dataset.foundationLesson];
- for(const box of article.querySelectorAll("[data-foundation-module]")){
-  const mount=foundationModuleMounts[box.dataset.foundationKind];
-  if(mount&&box.dataset.foundationModule===record.module.id)mount(box,record);
+ for(const box of document.querySelectorAll("[data-foundation-module]")){
+  const kind=box.dataset.foundationKind,mount=foundationModuleMounts[kind];
+  if(!mount)continue;
+  if(kind==="experimental-case"){const c=experimentalCases[box.dataset.ecCase];if(c?.id===box.dataset.foundationModule)mount(box,c);}
+  else{const record=foundationLessons[box.closest("[data-foundation-lesson]")?.dataset.foundationLesson];if(record?.module.id===box.dataset.foundationModule)mount(box,record);}
  }
 }
 

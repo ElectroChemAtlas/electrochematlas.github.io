@@ -109,3 +109,6 @@ Ten canonical records, twenty model scenario benchmarks, source assignment and k
 
 ## Physical illustration candidate
 Test signed and limiting relations, scenario consistency, cursor sample identity, invalid-state clearing, picker behavior and offline interaction. Exact-head CI and manual screenshot inspection outstanding. Preserve original engines, content and pending editorial decisions.
+
+## Experimental reasoning candidate
+Test deterministic datasets, matched physical intervals, independent arithmetic benchmarks, immutable original data, signed blank/ohmic corrections, case graph/search anchors, feedback/reset, export and offline interactions. Exact-head results and screenshot inspection pending. No new engine, scientific validation claim or unapproved consolidation.
