@@ -126,20 +126,59 @@ function wsPlot(points,axes,comparison=null,domains={}){
  return graph({points:wsSample(points),axes,yDomain,xDomain:domains.xDomain??null,scatter:domains.scatter??false},comparison?{points:wsSample(comparison)}:null);
 }
 function wsSample(p){const step=Math.max(1,Math.ceil(p.length/1500));return p.filter((_,i)=>i%step===0||i===p.length-1);}
+// Original Atlas cell artwork, 2026. Reserved new schematic expression; see RIGHTS.md.
+// Conceptual cross-sections, not assembly diagrams or instrument-specific optical layouts.
 function wsCell(id,p){
- const rotating=["rde","rrde"].includes(id);
- const optic=id==="ir";
- let s='<svg class="ws-cell" viewBox="0 0 640 280" role="img" aria-label="'+esc(rotating?"Rotating electrode and flow directions":optic?"Optical interrogation of an electrode interface":"Three-electrode cell with potentiostat")+'"><rect x="36" y="106" width="568" height="144" rx="8" fill="#6ba6c5" opacity=".14"/><path d="M36 82V250H604V82M36 106H604" stroke="currentColor" fill="none" stroke-width="2"/><rect x="225" y="10" width="190" height="45" rx="6" fill="var(--surface)" stroke="currentColor"/><text x="320" y="37" text-anchor="middle" fill="currentColor" font-size="17">'+(id==="rrde"?"Bipotentiostat":"Potentiostat")+'</text>';
- for(const [x,a,k,col] of [[145,265,"WE","#278568"],[320,320,"RE","#d08f48"],[495,375,"CE","#788da7"]]){
-  s+='<path d="M'+a+' 55V70H'+x+'V124" stroke="currentColor" fill="none" stroke-width="2"/><rect x="'+(x-10)+'" y="118" width="20" height="'+(k==="RE"?43:83)+'" rx="3" fill="'+col+'"/><text x="'+x+'" y="94" fill="currentColor" text-anchor="middle" font-size="16">'+k+'</text>';
+ const rotating=["rde","rrde"].includes(id),ring=id==="rrde",optic=id==="ir";
+ const label=ring?"Rotating ring–disk electrochemical cell":rotating?"Rotating disk electrochemical cell":optic?"Electrochemical cell with conceptual optical interrogation":"Three-electrode electrochemical cell";
+ const we="#287b62",re="#a65c18",ce="#506a8c",rc="#8c4e86",ink="#233e37";
+ const wire=(d,color)=>'<path d="'+d+'" stroke="'+color+'" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+ const txt=(x,y,t,size=14,color=ink,weight=500,anchor="middle")=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" fill="'+color+'" font-weight="'+weight+'">'+esc(t)+'</text>';
+ let s='<svg class="ws-cell" viewBox="0 0 480 380" role="img" aria-label="'+esc(label)+'"><title>'+esc(label)+'</title><desc>Conceptual cross-section with separately wired working, reference and counter electrodes. '+(ring?'Disk and ring are electrically separate working-electrode channels; electrolyte approaches the rotating face and moves radially outward.':rotating?'Electrolyte approaches the rotating face and moves radially outward.':optic?'Illustrative reflection probe, not a specific ATR or SEIRAS optical arrangement.':'Reference measures potential; current flows between working and counter electrodes.')+'</desc><g font-family="system-ui,sans-serif"><rect x="1" y="1" width="478" height="378" rx="10" fill="#f7faf8"/>';
+ // Instrument with actual channel identity, not a common wire.
+ s+='<rect x="74" y="14" width="332" height="66" rx="10" fill="#263f39" stroke="#1b332c" stroke-width="1.5"/>'+txt(240,36,ring?"BIPOTENTIOSTAT":"POTENTIOSTAT",16,"#fff",700);
+ const terminals=ring?[[110,"WE D",we],[176,"WE R",rc],[256,"RE",re],[370,"CE",ce]]:[[125,"WE",we],[240,"RE",re],[355,"CE",ce]];
+ for(const [x,k,color] of terminals)s+=txt(x,59,k,13,"#fff",700)+'<circle cx="'+x+'" cy="76" r="5" fill="'+color+'" stroke="#fff" stroke-width="1.5"/>';
+ // Glass vessel, translucent liquid, meniscus; all active interfaces below liquid.
+ s+='<path d="M37 145V307Q37 325 55 325H425Q443 325 443 307V145" fill="#eaf1f2" stroke="#79949a" stroke-width="3"/><path d="M44 190Q240 184 436 190V305Q436 317 424 317H56Q44 317 44 305Z" fill="#d2e8ef"/><path d="M44 190Q240 184 436 190" fill="none" stroke="#78acbd" stroke-width="2"/><path d="M48 204V304Q48 313 59 313" fill="none" stroke="#fff" opacity=".8" stroke-width="4"/>';
+ // Reference: internal element, electrolyte chamber and porous junction.
+ const rx=ring?256:240,cx=ring?370:355;
+ s+=wire("M"+rx+" 80V145",re)+'<path d="M'+(rx-10)+' 145H'+(rx+10)+'V258L'+(rx+3)+' 275H'+(rx-3)+'L'+(rx-10)+' 258Z" fill="#f7fbfc" stroke="'+re+'" stroke-width="2"/><path d="M'+rx+' 145V220" stroke="'+re+'" stroke-width="3"/><rect x="'+(rx-7)+'" y="228" width="14" height="28" fill="#f3d9a8"/><rect x="'+(rx-3)+'" y="271" width="6" height="5" rx="1" fill="'+re+'"/>';
+ // Counter: immersed mesh electrode, distinct from reference.
+ s+=wire("M"+cx+" 80V226",ce)+'<rect x="'+(cx-18)+'" y="224" width="36" height="65" rx="4" fill="#c6d3e2" stroke="'+ce+'" stroke-width="2"/>';
+ for(let k=1;k<5;k++)s+='<path d="M'+(cx-18)+' '+(224+k*13)+'H'+(cx+18)+'" stroke="'+ce+'" stroke-width="1.1"/>';
+ for(let k=-1;k<=1;k++)s+='<path d="M'+(cx+k*9)+' 224V289" stroke="'+ce+'" stroke-width="1.1"/>';
+ if(rotating){
+  s+=wire("M"+(ring?110:125)+" 80V103H116V141",we);
+  if(ring)s+=wire("M176 80V113H151V141",rc);
+  s+='<rect x="89" y="125" width="90" height="43" rx="8" fill="#d6e0e0" stroke="#6b8281" stroke-width="2"/><rect x="100" y="134" width="68" height="15" rx="4" fill="#8ca29f"/>'+txt(134,159,p.rpm+" rpm",12,ink,700)+'<rect x="118" y="168" width="32" height="91" rx="3" fill="#f9faf9" stroke="#718984" stroke-width="2"/>';
+  // Disk conductor and (RRDE only) independently wired ring conductor; insulated shaft.
+  s+='<path d="M128 168V254" stroke="'+we+'" stroke-width="4"/>';
+  if(ring)s+='<path d="M143 168V248L158 259" stroke="'+rc+'" stroke-width="3"/>';
+  s+='<ellipse cx="134" cy="260" rx="35" ry="10" fill="'+(ring?rc:"#e1e9e7")+'" stroke="#657e78" stroke-width="1.5"/>';
+  if(ring)s+='<ellipse cx="134" cy="260" rx="25" ry="7.5" fill="#f7faf8" stroke="#657e78" stroke-width=".8"/>';
+  s+='<ellipse cx="134" cy="260" rx="'+(ring?19:28)+'" ry="'+(ring?5.8:8)+'" fill="'+we+'"/>';
+  s+=wire("M99 181Q134 201 169 181m-10 -1 10 1-3 9","#536e68");
+  s+=wire("M134 303V276m-5 8 5-8 5 8M118 281H77m8-5-8 5 8 5M150 281H191m-8-5 8 5-8 5","#227c9a");
+  s+=txt(134,315,"Convection",12,"#226c83",600);
+ }else{
+  s+=wire("M125 80V233",we)+'<rect x="111" y="150" width="28" height="86" rx="4" fill="#e8eeed" stroke="#688780" stroke-width="2"/><path d="M125 150V229" stroke="'+we+'" stroke-width="4"/><rect x="105" y="230" width="40" height="54" rx="4" fill="'+we+'" stroke="#235a49" stroke-width="2"/><path d="M111 237V276" stroke="#8cc3aa" stroke-width="3"/>';
+  if(optic){
+   s+='<rect x="10" y="214" width="30" height="42" rx="4" fill="#e9b86c" stroke="#a65c18"/>';
+   s+=wire("M40 232L104 252L40 274","#b76b23")+wire("M45 269L40 274L48 275","#b76b23");
+   s+=txt(66,213,"Optical",11,"#875019",600)+txt(66,225,"probe",11,"#875019",600);
+  }
+  if(id==="cv-surface-kinetic")for(let y=237;y<=277;y+=10)s+='<circle cx="145" cy="'+y+'" r="3" fill="#e6aa49" stroke="#805819" stroke-width=".7"/>';
  }
- if(id==="rrde"){s+='<path d="M225 33H76V185H104" stroke="#ba7834" fill="none" stroke-width="2.5"/><text x="77" y="23" text-anchor="middle" fill="currentColor" font-size="13">Ring channel</text><text x="145" y="115" text-anchor="middle" fill="currentColor" font-size="12">Disk channel</text>';}
- if(rotating){s+='<ellipse cx="145" cy="199" rx="49" ry="12" fill="#92a4b8" stroke="currentColor"/><ellipse cx="145" cy="199" rx="'+(id==="rrde"?22:36)+'" ry="7" fill="#278568"/><g stroke="#278568" stroke-width="2.5" fill="none"><path d="M145 245V215l-5 7m5-7 5 7M132 218L78 218l8-5m-8 5 8 5M158 218H212l-8-5m8 5-8 5"/><path class="ws-rotation" d="M105 182Q145 151 185 182l-12-3m12 3-4-10"/></g><text x="145" y="269" text-anchor="middle" fill="currentColor" font-size="13">'+p.rpm+' rpm · '+(id==="rrde"?"disk + ring":"disk")+'</text>';}
- if(optic){s+='<path d="M60 132L145 187L225 132" fill="none" stroke="#d18b4e" stroke-width="4"/><text x="100" y="124" text-anchor="middle" fill="currentColor" font-size="13">IR probe</text>';}
- s+='<text x="365" y="234" fill="currentColor" font-size="15">Electrolyte</text></svg>';
- return s;
+ s+=txt(ring?134:rotating?134:125,112,ring?"Disk + ring":"Working",14,we,700)+txt(rx,112,"Reference",14,re,700)+txt(cx,112,"Counter",14,ce,700);
+ s+=txt(240,345,"Electrolyte • conceptual cell cross-section",14,ink,600);
+ if(ring)s+=txt(240,364,"Green disk · purple ring · insulating gap",12,ink,500);
+ else if(optic)s+=txt(240,364,"Generic reflection probe; not an ATR geometry",12,ink,500);
+ else if(id==="cv-surface-kinetic")s+=txt(240,364,"Gold dots: immobilized redox sites",12,ink,500);
+ else s+=txt(240,364,"WE: reaction · RE: potential · CE: current path",12,ink,500);
+ return s+'</g></svg>';
 }
-function wsLabMarkup(url){return '<section class="panel" id="virtual-workspace"><p class="notice">Synthetic experiments, not material-specific predictions or laboratory operating instructions. Every model has an explicit physical domain.</p><label>Experiment<select id="ws-experiment">'+wsExperiments.map(e=>'<option value="'+e.id+'">'+esc(e.title)+'</option>').join("")+'</select></label><div class="ws-layout"><div><div id="ws-cell"></div><p class="model-scope">Illustrative cell geometry; not to scale.</p><div id="ws-lab-fields" class="data-fields"></div><div class="ws-buttons"><button id="ws-reset">Reset parameters</button><button id="ws-run">Run experiment</button></div><p id="ws-scope" class="model-scope"></p></div><div class="ws-results" aria-live="polite"><div id="ws-lab-output"></div><div class="ws-buttons"><button id="ws-lab-export" disabled>Export full synthetic CSV</button><button id="ws-send" disabled>Analyze this trace</button></div><p id="ws-links"></p></div></div></section><h2>Reading and validation</h2><p>Start from the linked article and its assumptions, compare ideal and perturbed traces, export the parameters with the synthetic dataset, then select an appropriate analysis interval.</p>'+wsReferenceMarkup();}
+function wsLabMarkup(url){return '<section class="panel" id="virtual-workspace"><p class="notice">Synthetic experiments, not material-specific predictions or laboratory operating instructions. Every model has an explicit physical domain.</p><label>Experiment<select id="ws-experiment">'+wsExperiments.map(e=>'<option value="'+e.id+'">'+esc(e.title)+'</option>').join("")+'</select></label><div class="ws-layout"><div><div id="ws-cell"></div><p class="model-scope">Conceptual cell geometry, not to scale or an instrument setup guide.</p><div id="ws-lab-fields" class="data-fields"></div><div class="ws-buttons"><button id="ws-reset">Reset parameters</button><button id="ws-run">Run experiment</button></div><p id="ws-scope" class="model-scope"></p></div><div class="ws-results" aria-live="polite"><div id="ws-lab-output"></div><div class="ws-buttons"><button id="ws-lab-export" disabled>Export full synthetic CSV</button><button id="ws-send" disabled>Analyze this trace</button></div><p id="ws-links"></p></div></div></section><h2>Reading and validation</h2><p>Start from the linked article and its assumptions, compare ideal and perturbed traces, export the parameters with the synthetic dataset, then select an appropriate analysis interval.</p>'+wsReferenceMarkup();}
 // Advanced analysis supports fixed numeric columns and original acquisition order.
 // A malformed or out-of-domain row is never silently coerced to zero.
 const wsModes={
@@ -269,7 +308,7 @@ function wsMountLab(url){
  function run(){
   try{params=Object.fromEntries(exp.fields.map(k=>{const v=el("lab-fields").querySelector('[name="'+k+'"]').value;return[k,v.trim()===""?NaN:Number(v)];}));
    last=wsSim(exp.id,params);el("cell").innerHTML=wsCell(exp.id,params);
-   el("lab-output").innerHTML='<h2>Synthetic response</h2><p><strong>'+esc(last.summary)+'</strong></p><p class="model-scope">Solid green: '+(exp.id==="rrde"?"disk current; dashed orange: ring current (same mA scale).":wsIsKineticCV(exp.id)?"finite-rate synthetic measured current; dashed orange: reversible Faradaic reference, without charging/noise.":"perturbed response; dashed orange: ideal/reference response.")+'</p>'+wsPlot(last.points,last.axes,last.comparison)+wsLabDiagnostics(exp,params,last)+wsTable(last.columns,last.rows);
+   el("lab-output").innerHTML='<h2>Synthetic response</h2><p><strong>'+esc(last.summary)+'</strong></p><p class="model-scope">Solid green: '+(exp.id==="rrde"?"disk current; dashed orange: ring current (same mA scale).":wsIsKineticCV(exp.id)?"finite-rate synthetic measured current; dashed orange: reversible Faradaic reference, without charging/noise.":"perturbed response; dashed orange: ideal/reference response.")+'</p>'+wsPlot(last.points,last.axes,last.comparison)+wsLabDiagnostics(exp,params,last);
    el("lab-export").disabled=false;el("send").disabled=false;
   }catch(e){invalidate();el("lab-output").textContent=e.message;}
  }

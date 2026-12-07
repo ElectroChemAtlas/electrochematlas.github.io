@@ -4,7 +4,7 @@ import vm from "node:vm";
 import {readFileSync as read} from "node:fs";
 const env=vm.createContext({});
 for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
-const s=vm.runInContext("({wsExperiments,wsModes,wsDefaults,wsSim,wsAnalyze,wsParse,wsCSV,wsEisFit,wsMechanisms,impedance,levich,peak,cottrell,topics,models,page,sources,topicRefs,ATLAS_VERSION})",env);
+const s=vm.runInContext("({wsExperiments,wsModes,wsDefaults,wsSim,wsCell,wsAnalyze,wsParse,wsCSV,wsEisFit,wsMechanisms,impedance,levich,peak,cottrell,topics,models,page,sources,topicRefs,ATLAS_VERSION})",env);
 const near=(a,b,tol=1e-7)=>assert.ok(Math.abs(a-b)<=tol,a+" != "+b);
 const defaults=mode=>Object.fromEntries(s.wsModes[mode].fields.map(([k,,v])=>[k,v]));
 test("All experiment and research links exist",()=>{
@@ -104,3 +104,5 @@ test("Runtime release metadata matches package, lock, citation and rendered righ
  for(const v of [p.version,l.version,l.packages[""].version,citation])assert.equal(v,s.ATLAS_VERSION);
  const h=s.page("rights",r=>"/"+r+"/");assert.ok(h.includes("version "+s.ATLAS_VERSION+", 2026"));assert.ok(h.includes("v"+s.ATLAS_VERSION+" · Scientific review pending"));
 });
+
+test('Redesigned cell schematics retain distinct working/reference/counter and ring channels',()=>{for(const exp of s.wsExperiments){const h=s.wsCell(exp.id,s.wsDefaults(exp));assert.match(h,/viewBox="0 0 480 380"/);assert.match(h,/<title>/);assert.match(h,/<desc>/);assert.match(h,/Reference/);assert.match(h,/Counter/);if(exp.id==='rrde'){assert.match(h,/BIPOTENTIOSTAT/);assert.match(h,/WE D/);assert.match(h,/WE R/);assert.match(h,/insulating gap/);}if(exp.id==='ir')assert.match(h,/not an ATR geometry/);if(exp.id==='cv-surface-kinetic')assert.match(h,/immobilized redox sites/);assert.ok(!h.includes('undefined'));}});

@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use ElectroChem Atlas, please cite this project and the original scientific references where relevant."
+message: "Please cite Pouya Hosseini, creator and maintainer of ElectroChem Atlas, with the project contributors and original scientific references where relevant."
 title: ElectroChem Atlas
 type: software
 authors:
@@ -10,4 +10,4 @@ authors:
 version: 0.8.0
 url: https://electrochematlas.github.io/
 repository-code: https://github.com/ElectroChemAtlas/electrochematlas.github.io
-abstract: "Interactive electrochemistry teaching atlas; attribution to project contributors and the respective rights holders is preserved. See RIGHTS.md and LICENSING.md for license scope."
+abstract: "Independent interactive electrochemistry teaching atlas created and maintained by Pouya Hosseini; attribution to project contributors and the respective rights holders is preserved. See RIGHTS.md and LICENSING.md for license scope."
