@@ -55,3 +55,6 @@ New AI-assisted project-specific files src/ir-tafel.js and src/ir-tafel-ui.js, c
 
 ## Phase E first curriculum candidate provenance
 New original curriculum metadata and index/filter rendering additions in src/render.js, src/client.js and src/style.css, and new tests/curriculum.test.mjs and Phase E audit text, are identified as project-specific candidate contributions under the existing prospective policy to the extent protectable rights are held. No historical grant, third-party credit, repository visibility or educational use permission changes. No third-party artwork, dependency, external data or new source text introduced.
+
+## Learning experience candidate provenance
+New original course metadata, reading-progress implementation, practice prompts and calculated Cottrell artwork in src/render.js, src/client.js, src/field.js, src/style.css and src/home.js, and learning tests, are project-specific candidate additions under the existing prospective policy to the extent rights are held. Historical grants, attribution and numerical export permissions remain unaffected. No new third-party dependencies or artwork.

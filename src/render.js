@@ -73,6 +73,126 @@ function curriculumIndexMarkup(url){
  }).join("")+'</div></section>';
 }
 
+// Stable course IDs are independent of titles, array order and progress state.
+const studyCourseIds={
+ "First principles":"first-principles","Experimental electrochemistry":"experimental-electrochemistry","Electrocatalysis researcher":"electrocatalysis-researcher",
+ "Water electrolysis":"water-electrolysis","Surface science and spectroscopy":"surface-spectroscopy","Data quality and experimental design":"data-quality",
+ "Thermodynamics and potential scales":"thermodynamics","Interfacial chemistry and surface charge":"interfaces","Kinetics and mechanistic reasoning":"kinetics",
+ "Transport and hydrodynamic methods":"transport","Impedance and transient diagnostics":"impedance","Carbon electrocatalysis":"carbon","Nitrogen and sulfur electrochemistry":"nitrogen-sulfur",
+ "Energy storage and soluble mediators":"energy-storage","Surface growth and corrosion":"surface-growth-corrosion"
+};
+function studyCourses(){
+ const records=paths.map(([title,objective,seq])=>({id:studyCourseIds[title],title,objective,lessons:seq.split(" ")}));
+ if(records.some(c=>!c.id||new Set(c.lessons).size!==c.lessons.length||c.lessons.some(id=>!article(id)))||new Set(records.map(c=>c.id)).size!==records.length)throw Error("Invalid course registry");
+ return records;
+}
+function studyProgressDecode(raw){
+ if(raw===null)return {version:1,completed:[]};
+ const value=JSON.parse(raw);
+ if(!value||value.version!==1||!Array.isArray(value.completed)||value.completed.some(id=>typeof id!=="string"))throw Error("Unrecognized learning progress format");
+ const known=new Set(topics.map(t=>t.id));
+ return {version:1,completed:[...new Set(value.completed.filter(id=>known.has(id)))]};
+}
+function studyProgressMarkup(){
+ return '<section class="study-progress" data-study-progress hidden><p data-study-status role="status">Learning progress is optional and stored only in this browser.</p><div class="study-actions"><button type="button" data-study-enable>Enable local progress</button><button type="button" data-study-reset hidden>Clear lesson marks</button><button type="button" data-study-disable hidden>Disable and erase progress</button></div></section>';
+}
+function studyCourseMarkup(url){
+ return studyProgressMarkup()+'<div class="study-courses">'+studyCourses().map(c=>'<details class="learning-path study-course" id="course-'+c.id+'" data-course="'+c.id+'"><summary><strong>'+esc(c.title)+'</strong><span>'+c.lessons.length+' lessons <span data-course-count></span></span></summary><p>'+esc(c.objective)+'</p><p><a data-course-resume href="'+url(artPath(c.lessons[0]))+'?course='+c.id+'">Start course →</a></p><ol>'+c.lessons.map(id=>'<li data-course-lesson="'+id+'"><a href="'+url(artPath(id))+'?course='+c.id+'">'+esc(article(id).title)+'</a><span data-course-mark></span></li>').join("")+'</ol></details>').join("")+'</div>';
+}
+const studyPracticeLinks={
+ cell:[["learn/potentiostat","Potentiostat sensing and control"]],
+ potential:[["explore/nernst","Nernst model"],["learn/reference-scale","Reference scales"]],
+ ohmic:[["explore/ir-tafel","Residual iR and apparent Tafel slopes"],["research","Local research workspace"]],
+ "tafel-method":[["explore/ir-tafel","Compare intrinsic and measured Tafel slopes"],["research","Fit a supported Tafel dataset"]],
+ diffusion:[["explore/cottrell","Potential-step model"],["virtual-lab","Synthetic virtual experiments"]],
+ "cv-method":[["virtual-lab","Virtual CV experiments"],["research","Local CV analysis"]],
+ impedance:[["explore/eis","Impedance model"],["virtual-lab","Virtual impedance experiment"],["research","Complex impedance fitting"]],
+ xps:[["characterization/xps","XPS measurement geometry"],["research","Supported spectral analysis"]],
+ "data-processing":[["virtual-lab","Generate a synthetic trace"],["research","Import and process a trace"]],
+ capacity:[["learn/battery","Device-level battery context"],["research","Local integration and plotting"]]
+};
+function studyLinks(id,url){
+ const entries=studyPracticeLinks[id]||[];
+ return entries.length?'<p class="study-links"><strong>Apply this concept:</strong> '+entries.map(([route,label])=>'<a href="'+url(route)+'">'+esc(label)+'</a>').join(" · ")+'</p>':"";
+}
+// Practice variants are synthetic, deterministic and bounded. Existing scientific engines
+// supply the answers; no grading of open-ended scientific reasoning is attempted.
+const studyExerciseMeta={
+ cell:{id:"cell-current-path",type:"choice",objective:"Distinguish sensing from current transport."},
+ potential:{id:"nernst-shift",type:"number",objective:"Predict the signed equilibrium potential shift."},
+ ohmic:{id:"signed-ir",type:"number",objective:"Correct a reported potential without losing its sign."},
+ exchange:{id:"bv-equilibrium",type:"choice",objective:"Interpret zero net charge-transfer current."},
+ diffusion:{id:"cottrell-plot",type:"graph",objective:"Read the time scaling of a planar diffusion transient."},
+ "cv-method":{id:"cv-controls",type:"choice",objective:"Select controls that discriminate peak-separation mechanisms."},
+ impedance:{id:"rc-apex",type:"number",objective:"Find the ideal RC time constant from frequency."},
+ xps:{id:"xps-reference",type:"choice",objective:"Distinguish a charging shift from a chemical-state assignment."},
+ capacity:{id:"charge-energy",type:"number",objective:"Calculate energy from stated charge-weighted voltage."},
+ "data-processing":{id:"trace-provenance",type:"reasoning",objective:"Design an auditable correction and interpretation workflow."}
+};
+function studyExercise(lesson,seed=0){
+ if(!Object.hasOwn(studyExerciseMeta,lesson)||!Number.isInteger(seed)||seed<0||seed>31)throw Error("Unknown exercise or seed outside 0–31");
+ const meta=studyExerciseMeta[lesson],variant=(Math.imul(seed+1,1664525)+1013904223)>>>0;
+ const choose=(prompt,choices,correct,rationale,figure=null)=>({...meta,prompt,choices,correct,rationale,figure,seed});
+ const num=(prompt,answer,units,rationale,abs=0.1,rel=0.005)=>({...meta,prompt,answer,units,rationale,abs,rel,seed});
+ if(lesson==="cell")return choose("In an ideal three-electrode cell, which connection should draw negligible current?",[
+ ["WE","The working electrode carries the reaction current."],["RE","Correct: the reference connection is a high-impedance potential-sensing input."],["CE","The counter electrode carries the balancing current."]],1,"The potentiostat regulates WE potential relative to RE by adjusting current through CE.");
+ if(lesson==="potential"){
+  const n=1+variant%2,q=[0.1,10,100,0.01][(variant>>>4)%4],T=298.15,answer=1000*nernst(0,q,n,T);
+  return num("At 298.15 K, a balanced reduction with n = "+n+" has its dimensionless reaction quotient changed from 1 to "+q+". What is E − E° in the chosen unit?",answer,[["mV",1],["V",1000]],"Use E − E° = −RT ln(Q)/(nF). The sign follows the reduction-reaction quotient; a larger quotient lowers E.");
+ }
+ if(lesson==="ohmic"){
+  const current=(variant%2?1:-1)*(2+(variant>>>4)%5),ru=10+5*((variant>>>8)%5),E=.2;
+  return num("The measured potential is +0.200 V against a stated reference, total current "+current+" mA, uncompensated resistance "+ru+" Ω, with no prior compensation. Calculate the estimated interfacial potential.",1000*ir(E,current,ru,0),[["mV",1],["V",1000]],"Eint = Emeas − IRu. Convert mA to A; cathodic current is negative. The reference scale does not change.");
+ }
+ if(lesson==="exchange")return choose("At dynamic equilibrium for an elementary reversible charge-transfer reaction, what does zero net current mean?",[
+ ["Both partial currents vanish.","Zero net current does not require the microscopic exchange rates to vanish."],["The anodic and cathodic partial currents cancel.","Correct: equal and opposite currents can coexist at equilibrium."],["The exchange current must be zero.","Exchange current characterizes the opposing partial currents at equilibrium."]],1,"The ideal Butler–Volmer equation gives j(0)=0 even for nonzero exchange current density.");
+ if(lesson==="diffusion"){
+  const A=.1+(variant%3)*.1,C=1+(variant>>>4)%3,D=1e-5,n=1;
+  const points=Array.from({length:33},(_,i)=>{const t=1+i/4;return [t,cottrell(t,A,C,D,n)*1000];});
+  const first=points[0][1],last=points.at(-1)[1];
+  return choose("This calculated planar diffusion transient shows current magnitude after a potential step. What happens when elapsed time increases from 1 s to 9 s?",[
+ ["It falls to one third.","Correct: |I| ∝ t⁻¹/², so the ratio is 1/√9."],["It falls to one ninth.","That would correspond to t⁻¹ rather than planar semi-infinite diffusion."],["It remains constant.","A steady current is not the ideal Cottrell transient."]],0,"The Cottrell limit assumes a planar absorbing boundary, semi-infinite diffusion and no convection or charging.",{points,first,last,A,C,D,n});
+ }
+ if(lesson==="cv-method")return choose("CV peak separation grows as scan rate increases. Which follow-up best separates kinetic lag from uncompensated resistance?",[
+ ["Assign a new mechanism from peak separation alone.","Several mechanisms and artifacts widen peaks; this is not unique evidence."],["Measure Ru independently, compare corrected and raw curves, and repeat a controlled scan-rate series.","Correct: resistance and rate dependence are independent discriminating observations."],["Normalize each scan to its maximum and compare shapes only.","Normalization can obscure absolute current-dependent iR loss."]],1,"Use signed currents, a calibrated reference, a stable interface and justified correction; peak separation alone is insufficient.");
+ if(lesson==="impedance"){
+  const f=[5,10,20,50][variant%4];return num("An ideal parallel RC relaxation produces its −Z″ maximum at "+f+" Hz. Calculate τ = RC.",1000/(2*Math.PI*f),[["ms",1],["s",1000]],"At the maximum, ωRC = 1, with ω = 2πf. This relation does not generally identify a CPE or overlapping relaxation.",.03,.005);
+ }
+ if(lesson==="xps")return choose("Several XPS peaks shift together on an insulating specimen. What should be established before assigning a chemical-state change?",[
+ ["That a higher binding energy always indicates a higher oxidation state.","Charging and referencing can shift apparent binding energies."],["Energy referencing, charging behavior and independent chemical-state evidence.","Correct: common shifts can arise from electrostatic charging; line shape and referencing matter."],["That peak area is proportional to absolute coverage without correction.","Sensitivity and attenuation also influence intensity."]],1,"Do not infer a unique chemical state from a common binding-energy shift.");
+ if(lesson==="capacity"){
+  const q=[100,200,300,400][variant%4],V=[3.2,3.6,4.0][(variant>>>4)%3];
+  return num("A discharge delivers "+q+" mAh at a charge-weighted mean terminal voltage of "+V.toFixed(1)+" V. Calculate delivered energy.",q*V,[["mWh",1],["Wh",1000]],"W = ∫V dQ = V̄Q. The charge-weighted voltage is required; capacity alone is not energy.");
+ }
+ return {...meta,seed,prompt:"A synthetic voltammetric trace has a baseline offset and a suspected uncompensated resistance. Describe what you would retain, measure independently, correct, compare and report before fitting kinetics.",rubric:["Preserve original signed current, potential, acquisition order, units and reference.","Measure a matched blank and Ru independently; verify any prior compensation.","Apply only justified, recorded corrections and compare before/after on the same interval.","Fit a physically justified kinetic window and inspect residuals; test transport and surface stability.","Report assumptions, calibration uncertainty and limitations. Do not equate fit quality with mechanism."],rationale:"Different correction orders and uncertain parameters can alter results. A defensible workflow records the exact recipe and alternative explanations."};
+}
+function studyGrade(ex,raw,unit){
+ if(ex.type!=="number")throw Error("Numeric exercise required");
+ const scale=ex.units.find(u=>u[0]===unit)?.[1];
+ if(!scale||typeof raw!=="string"||!raw.trim()||!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$/.test(raw.trim()))return {valid:false};
+ const value=Number(raw)*scale;if(!Number.isFinite(value))return {valid:false};
+ return {valid:true,correct:Math.abs(value-ex.answer)<=Math.max(ex.abs,ex.rel*Math.abs(ex.answer))};
+}
+function studyGraphMarkup(g){
+ const yMax=g.first*1.1,x=t=>45+(t-1)*250/8,y=i=>150-i/yMax*115;
+ const points=g.points.map(([t,i])=>x(t).toFixed(2)+","+y(i).toFixed(2)).join(" ");
+ return '<figure class="study-figure"><svg viewBox="0 0 330 195" role="img" aria-label="Calculated Cottrell current magnitude decreases with time; exact endpoint values are in the caption"><path d="M45 25V150H300" stroke="currentColor" fill="none"/><polyline points="'+points+'" stroke="var(--green)" stroke-width="2.5" fill="none"/>'+[1,3,5,7,9].map(t=>'<text x="'+x(t)+'" y="165" text-anchor="middle" fill="currentColor" font-size="10">'+t+'</text>').join("")+[0,.5,1].map(f=>'<text x="40" y="'+(y(f*yMax)+3)+'" text-anchor="end" fill="currentColor" font-size="10">'+(f*yMax).toFixed(1)+'</text>').join("")+'<text x="173" y="183" text-anchor="middle" fill="currentColor" font-size="12">Time (s)</text><text x="5" y="16" fill="currentColor" font-size="11">|I| (µA)</text></svg><figcaption>Calculated synthetic response: |I|(1 s) = '+g.first.toFixed(3)+' µA; |I|(9 s) = '+g.last.toFixed(3)+' µA. A = '+g.A.toFixed(2)+' cm², C = '+g.C+' mM, D = 10⁻⁵ cm²/s, n = '+g.n+'.</figcaption></figure>';
+}
+function studyExerciseContent(ex){
+ const answer=ex.type==="number"?"Expected: "+Number(ex.answer.toPrecision(6))+" "+ex.units[0][0]+".":ex.choices?"Expected: "+ex.choices[ex.correct][0]:ex.rubric.join(" ");
+ return '<p><strong>'+esc(ex.objective)+'</strong></p><p>'+esc(ex.prompt)+'</p>'+(ex.figure?studyGraphMarkup(ex.figure):"")+
+ '<div data-exercise-input hidden>'+(ex.type==="number"?'<div class="study-number"><label>Answer<input data-exercise-value type="text" inputmode="decimal" autocomplete="off"></label><label>Unit<select data-exercise-unit>'+ex.units.map(([u])=>'<option>'+esc(u)+'</option>').join("")+'</select></label></div><p class="model-scope">Accepted tolerance: the larger of '+ex.abs+' '+esc(ex.units[0][0])+' or '+100*ex.rel+'% of the expected magnitude.</p>':ex.choices?'<fieldset><legend>Select one answer</legend>'+ex.choices.map(([label],i)=>'<label class="study-choice"><input type="radio" name="study-choice" value="'+i+'"> '+esc(label)+'</label>').join("")+'</fieldset>':'<label>Optional reasoning (not stored or graded)<textarea data-exercise-reasoning rows="3"></textarea></label>')+'<div class="study-actions"><button type="button" data-exercise-check>'+(ex.type==="reasoning"?"Compare with model answer":"Check answer")+'</button><button type="button" data-exercise-retry>Retry</button>'+(ex.type==="number"||ex.type==="graph"?'<button type="button" data-exercise-next>Next variant</button><button type="button" data-exercise-reset>Reset variant</button>':"")+'</div><p data-exercise-feedback role="status"></p></div><details data-exercise-answer><summary>Model answer and explanation</summary><p>'+esc(answer)+'</p><p>'+esc(ex.rationale)+'</p></details><p class="model-scope">Practice exercise · synthetic/idealized example · Independent scientific review pending. Variant '+(ex.seed+1)+' of '+((ex.type==="number"||ex.type==="graph")?32:1)+'.</p>';
+}
+function studyExerciseMarkup(id,url){
+ if(!Object.hasOwn(studyExerciseMeta,id))return "";
+ return '<section class="study-exercise panel" id="practice" data-exercise-lesson="'+id+'"><h3>Interactive practice</h3><div data-exercise-content>'+studyExerciseContent(studyExercise(id))+'</div>'+studyLinks(id,url)+'<p class="model-scope">Scientific basis: see the lesson references below. Answer checking is formative, not certification.</p></section>';
+}
+function studyLessonMarkup(id,url){
+ return '<section class="study-lesson-nav" data-study-lesson="'+id+'"><div data-study-course-context></div>'+studyProgressMarkup()+'<button type="button" data-study-mark hidden>Mark lesson complete</button><p><a href="'+url("paths")+'">Browse learning paths</a></p></section>';
+}
+function glossaryAnchor(key){return "definition-"+Array.from(key,c=>c.codePointAt(0).toString(16)).join("-");}
+const studyGlossaryLessons={OCP:"mixed-potential",WE:"cell",RE:"reference-scale",CE:"cell",ECSA:"area",RDE:"rotation",RRDE:"collection",ORR:"orr-chemistry",OER:"oer",HER:"her",EIS:"impedance",Overpotential:"exchange",Activity:"potential","Current density":"area","Faradaic efficiency":"faradaic","Ionic strength":"electrolytes","Sand time":"coulometry","Transference number":"migration"};
+
 function page(route, url) {
   const a = (r, s, cls = "") =>
     '<a class="' + cls + '" href="' + url(r) + '">' + s + "</a>";
@@ -144,23 +264,8 @@ function page(route, url) {
       heading(
         "LEARN",
         "Learning paths",
-        "Fifteen structured pathways from introductory concepts to advanced experimental interpretation. Each step opens a lesson.",
-      ) +
-      paths
-        .map(
-          ([t, d, ids]) =>
-            "<section class=\"learning-path\"><h2>" +
-            t +
-            "</h2><p>" +
-            d +
-            "</p><ol>" +
-            ids
-              .split(" ")
-              .map((id) => "<li>" + al(id) + "</li>")
-              .join("") +
-            "</ol></section>",
-        )
-        .join("");
+        paths.length+" structured pathways. Choose a course, open its lessons directly, and optionally track your own completed reading.",
+      ) + studyCourseMarkup(url);
   else if (route === "explore")
     body =
       heading(
@@ -187,7 +292,7 @@ function page(route, url) {
   } else if (route.startsWith("learn/")) {
     const t=article(route.slice(6)),d=reactionDetails[t.id],m=t.tool?tool(t.tool):topicToolsV03[t.id]?.length?tool(topicToolsV03[t.id][0]):null;
     const refs=assignedTopicRefs(t),education=curriculumRecords().find(r=>r.id===t.id);
-    const toc=[["principle","Physical principles"],...(d?[["stoichiometry","Balanced reactions"],["mechanism","Mechanism & pathways"],...d.sections.map(([h],i)=>["reaction-"+i,h])]:[]),...(m?[["equations","Equations & symbols"],["interactive","Interactive exploration"]]:[]),["experiment","Experimental design"],["limits","Interpretation & artifacts"],["knowledge","Knowledge check"],["references","References"]];
+    const toc=[["principle","Physical principles"],...(d?[["stoichiometry","Balanced reactions"],["mechanism","Mechanism & pathways"],...d.sections.map(([h],i)=>["reaction-"+i,h])]:[]),...(m?[["equations","Equations & symbols"],["interactive","Interactive exploration"]]:[]),["experiment","Experimental design"],["limits","Interpretation & artifacts"],["knowledge","Knowledge check"],...(Object.hasOwn(studyExerciseMeta,t.id)?[["practice","Interactive practice"]]:[]),["references","References"]];
     const routeAnchor=key=>url(route)+(url(route).startsWith("#/")?"?open=":"#")+key;
     const additional=[...new Set([...(d?.tools||[]),...(topicToolsV03[t.id]||[])])];
     const picker=additional.length&&m?'<label class="model-picker">Choose a scientific model<select id="article-model-picker">'+[...new Set([m.id,...additional])].map(id=>'<option value="'+esc(id)+'">'+esc(tool(id).title)+'</option>').join("")+'</select></label>':"";
@@ -197,9 +302,9 @@ function page(route, url) {
     (m?'<h2 id="equations">Equations and definitions</h2>'+typeset(m)+symbolTable(m.id)+'<p class="model-scope"><strong>Model assumptions.</strong> '+esc(m.scope)+'</p>':"")+
     '<section class="example">'+kicker("WORKED EXAMPLE")+'<p>'+t.example+'</p></section>'+
     (m?'<h2 id="interactive">Interactive exploration</h2><div class="embedded-model">'+picker+'<div id="active-model-description"><p>'+esc(m.question)+'</p></div><section id="model" data-article-model="'+m.id+'"></section><p id="active-model-link">'+a(toolPath(m.id),"Open full tool →")+'</p></div>':"")+
-    '<h2 id="experiment">Experimental design</h2><p>'+t.control+'</p><h2 id="limits">Limits of interpretation</h2><p>'+t.limit+'</p><h2 id="knowledge">Knowledge check</h2><details class="check"><summary>Knowledge check · '+t.question+'</summary><p>'+t.answer+'</p></details><h2>Continue reading</h2><ul>'+t.related.map(id=>"<li>"+al(id)+"</li>").join("")+'</ul>'+libArticleNavigation(t.id,url)+(additional.length?'<h2>Related interactive models</h2><ul>'+additional.map(id=>'<li>'+tl(id)+'</li>').join('')+'</ul>':'')+'<h2 id="references">Sources and further reading</h2>'+
+    '<h2 id="experiment">Experimental design</h2><p>'+t.control+'</p>'+studyLinks(t.id,url)+'<h2 id="limits">Limits of interpretation</h2><p>'+t.limit+'</p><h2 id="knowledge">Knowledge check</h2><details class="check"><summary>Knowledge check · '+t.question+'</summary><p>'+t.answer+'</p></details>'+studyExerciseMarkup(t.id,url)+'<h2>Continue reading</h2><ul>'+t.related.map(id=>"<li>"+al(id)+"</li>").join("")+'</ul>'+libArticleNavigation(t.id,url)+(additional.length?'<h2>Related interactive models</h2><ul>'+additional.map(id=>'<li>'+tl(id)+'</li>').join('')+'</ul>':'')+'<h2 id="references">Sources and further reading</h2>'+
     (refs.length?refs.map(i=>'<p><a href="'+sources[i][1]+'">'+sources[i][0]+'</a><br><span class="source-note">'+esc(sources[i][2])+'</span></p>').join(""):'<p>Topic-specific reference verification is pending. See the shared reference library; this lesson is not independently reviewed.</p>')+
-    a("reference","Glossary and equation index →")+"</article>";
+    a("reference","Glossary and equation index →")+studyLessonMarkup(t.id,url)+"</article>";
   } else if (route === "virtual-lab")
     body=heading("VIRTUAL LAB","Virtual electrochemical laboratory","Run controlled synthetic experiments, introduce measurement artifacts and transfer the resulting traces to analysis.")+wsLabMarkup(url)+libSectionLinks(url,[["advanced-lab","Advanced virtual experiments","Surface redox, nucleation, mass and spectroscopy","Virtual"]]);
   else if (route === "research")
@@ -215,7 +320,7 @@ function page(route, url) {
       ) +
       a("virtual-lab","Open virtual experiments →","solid") + libSectionLinks(url,[["characterization","Characterization methods","Instrument principles and experimental controls","Research"],["analyze","Experimental diagnosis","Find controls for unexpected results","Analyze"]]) +
       '<p class="notice">For bench work, use your institution’s approved SOP for acids, oxidizers, gases, electrical equipment and rotating hardware.</p>' +
-      '<p class="meta">'+protocols.length+' protocols · Teaching and interpretation guides, not approved laboratory SOPs.</p>' + atlasProtocolMarkup(al);
+      '<p class="meta">'+protocols.length+' protocols · Teaching and interpretation guides, not approved laboratory SOPs.</p>' + atlasProtocolMarkup(al,url);
   else if (route === "analyze")
     body =
       heading(
@@ -244,7 +349,7 @@ function page(route, url) {
         "Field reference",
         "Look up a term, inspect an equation, or trace a convention to its source.",
       ) +
-      '<h2>Glossary</h2>'+atlasIndex("Browse definitions",atlasIndexSearch("glossary-index","Search terms and definitions…")+'<dl id="glossary-index">'+Object.entries(glossary).map(([k,v])=>'<div class="glossary-entry"><dt>'+k+'</dt><dd>'+v+'</dd></div>').join("")+'</dl>',Object.keys(glossary).length)+
+      '<h2>Glossary</h2>'+atlasIndex("Browse definitions",atlasIndexSearch("glossary-index","Search terms and definitions…")+'<dl id="glossary-index">'+Object.entries(glossary).map(([k,v])=>'<div class="glossary-entry" id="'+glossaryAnchor(k)+'"><dt>'+esc(k)+'</dt><dd>'+esc(v)+(Object.hasOwn(studyGlossaryLessons,k)?' · '+al(studyGlossaryLessons[k]):"")+'</dd></div>').join("")+'</dl>',Object.keys(glossary).length)+
       "<h2>Constants and conventions</h2><p>F = 96,485.33212 C/mol. R = 8.314462618 J/(mol K). Positive current denotes oxidation. 1 mM = 10⁻⁶ mol/cm³ = 1 mol/m³. Every potential needs a named reference.</p><h2>Reference scales</h2><p>SHE has a defined standard potential of 0 V. RHE follows the hydrogen equilibrium at the electrolyte pH. Ag/AgCl, SCE and Hg/HgO require their filling electrolyte and a temperature-specific offset. Use the measured offset in the converter.</p><table><caption>Nominal offsets vs SHE at 25 °C · CEOCOR Table 1</caption><thead><tr><th>Reference / filling solution</th><th>Offset (V)</th></tr></thead><tbody><tr><td>Ag/AgCl · 3 M KCl</td><td>+0.210</td></tr><tr><td>Ag/AgCl · saturated KCl</td><td>+0.197</td></tr><tr><td>SCE · saturated KCl</td><td>≈ +0.240</td></tr></tbody></table><h2>Equation index</h2>" +
       atlasIndex("Browse equations",atlasIndexSearch("equation-index","Search equation or model…")+'<div id="equation-index">'+models.map((m) => '<details class="panel equation-entry"><summary>'+tl(m.id)+'</summary>'+typeset(m)+symbolTable(m.id)+'</details>').join("")+'</div>',models.length) +
       "<h2>Source library</h2>" +

@@ -59,8 +59,8 @@ const protocols = [
 const paths = [
   [
     "First principles",
-    "Follow charge from a balanced half-reaction to a measured current.",
-    "electron-balance cell potential interface exchange diffusion cv-method validation",
+    "Follow charge, potential sensing, thermodynamics, kinetics and transport from a balanced reaction to an auditable measurement. The current-ratio lesson is a complementary method example.",
+    "electron-balance cell potentiostat electrochemical-potential potential reference-scale interface ohmic exchange tafel-method diffusion cv-method validation data-processing",
   ],
   [
     "Experimental electrochemistry",
@@ -261,6 +261,18 @@ const prerequisites = {
   capacity: ["electron-balance"],
   calibration: ["cell"],
   validation: ["orr-balance"],
+  potentiostat: ["cell"],
+  "electrochemical-potential": ["electron-balance"],
+  "double-layer-charging": ["interface"],
+  "chronoamperometry": ["diffusion"],
+  "cpe-method": ["impedance"],
+  "warburg-method": ["impedance"],
+  "data-processing": ["calibration"],
+  xps: ["spectroscopy"],
+  xas: ["spectroscopy"],
+  infrared: ["spectroscopy"],
+  uvvis: ["spectroscopy"],
+  "eqcm-method": ["electron-balance"],
 };
 const ringDiagram =
   '<figure class="technical"><svg viewBox="0 0 540 192" role="img" aria-label="Generator collector schematic. Oxygen is reduced at the central disk. Some peroxide travels radially outward to the surrounding ring where oxidation gives anodic current. Both channels share one reference and counter."><g stroke="#3e6858" stroke-width="2"><circle cx="97" cy="93" r="72" fill="#e1eadc"/><circle cx="97" cy="93" r="54" fill="none" stroke="#ac6a35" stroke-width="15"/><circle cx="97" cy="93" r="34" fill="#41765e"/><path d="M94 76h48m-6-4 6 4-6 4" stroke="white" fill="none"/><path d="M126 104l64 22h28m-66-61 37-21h29" fill="none"/></g><g fill="#203c30" font-family="system-ui,sans-serif"><text x="231" y="46" font-size="18">Ring · anodic detector</text><text x="231" y="69" font-size="15">H₂O₂ → O₂ + 2H⁺ + 2e⁻</text><text x="231" y="130" font-size="18">Disk · cathodic generator</text><text x="231" y="153" font-size="15">O₂ + 2H⁺ + 2e⁻ → H₂O₂</text></g></svg><figcaption>Acidic peroxide branch · electrode face viewed from the solution. A bipotentiostat biases disk and ring independently against a shared reference.</figcaption></figure>';

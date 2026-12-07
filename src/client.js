@@ -389,7 +389,7 @@ function searchResults(q) {
       rest.join(" "),
       "protocol-" + i,
     ]),
-    ...paths.map(([s,d,seq])=>["paths",s,d,"Learning path",seq]),
+    ...studyCourses().map(c=>["paths",c.title,c.objective,"Learning path",c.lessons.join(" "),"course-"+c.id]),
     ...trouble.map(([s, id, d], i) => [
       "analyze",
       s,
@@ -404,6 +404,7 @@ function searchResults(q) {
       v,
       "Definition",
       "",
+      glossaryAnchor(k),
     ]),
   ];
   const words = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -477,6 +478,59 @@ function mountCurriculumIndex(){
  reset.onclick=()=>{subject.value=level.value="all";query.value="";update();};
  controls.hidden=false;update();
 }
+function mountStudyExercise(){
+ const box=document.querySelector("[data-exercise-lesson]");if(!box)return;
+ let seed=0;const lesson=box.dataset.exerciseLesson,content=box.querySelector("[data-exercise-content]");
+ const draw=()=>{
+  const ex=studyExercise(lesson,seed);content.innerHTML=studyExerciseContent(ex);
+  const input=content.querySelector("[data-exercise-input]"),feedback=content.querySelector("[data-exercise-feedback]"),answer=content.querySelector("[data-exercise-answer]");
+  input.hidden=false;answer.open=false;
+  const retry=()=>{feedback.textContent="";answer.open=false;input.querySelectorAll("input[type=radio]").forEach(r=>r.checked=false);const v=input.querySelector("[data-exercise-value],[data-exercise-reasoning]");if(v)v.value="";(input.querySelector("input,textarea")||input.querySelector("button")).focus();};
+  input.querySelector("[data-exercise-retry]").onclick=retry;
+  const next=input.querySelector("[data-exercise-next]");if(next)next.onclick=()=>{seed=(seed+1)%32;draw();content.querySelector("[data-exercise-next]").focus();};
+  const reset=input.querySelector("[data-exercise-reset]");if(reset)reset.onclick=()=>{seed=0;draw();content.querySelector("[data-exercise-reset]").focus();};
+  input.querySelector("[data-exercise-check]").onclick=()=>{
+   if(ex.type==="number"){const result=studyGrade(ex,input.querySelector("[data-exercise-value]").value,input.querySelector("[data-exercise-unit]").value);feedback.textContent=!result.valid?"Enter a finite numerical value and choose a unit.":result.correct?"Correct. "+ex.rationale:"Not within tolerance. Check units, signs and the equation; retry or open the model answer.";if(result.correct)answer.open=true;}
+   else if(ex.choices){const selected=input.querySelector("input:checked");if(!selected){feedback.textContent="Select an answer first.";return;}const i=Number(selected.value);feedback.textContent=(i===ex.correct?"Correct. ":"Not quite. ")+ex.choices[i][1]+" "+(i===ex.correct?ex.rationale:"Try again or open the model answer.");if(i===ex.correct)answer.open=true;}
+   else{feedback.textContent="Compare your reasoning with the model answer; no automatic grade is assigned.";answer.open=true;}
+  };
+ };draw();
+}
+function mountStudyProgress(query){
+ const panel=document.querySelector("[data-study-progress]");if(!panel)return;
+ const lesson=document.querySelector("[data-study-lesson]"),context=lesson?.querySelector("[data-study-course-context]"),mark=lesson?.querySelector("[data-study-mark]");
+ const courses=studyCourses(),course=courses.find(c=>c.id===query.get("course")&&c.lessons.includes(lesson?.dataset.studyLesson));
+ const key="ec-learning-v1:"+new URL(url(""),location.href).pathname;
+ const status=panel.querySelector("[data-study-status]"),enable=panel.querySelector("[data-study-enable]"),reset=panel.querySelector("[data-study-reset]"),disable=panel.querySelector("[data-study-disable]");
+ let state=null,available=true,problem="";
+ try{const raw=localStorage.getItem(key);if(raw!==null)state=studyProgressDecode(raw);}
+ catch{available=false;problem="Learning progress storage is unavailable or has an unrecognized format. Existing data were not overwritten.";}
+ function sync(){
+  const done=new Set(state?.completed||[]);
+  panel.hidden=false;enable.hidden=!!state;enable.disabled=!available;reset.hidden=!state;disable.hidden=!state&&!problem;
+  if(mark){mark.hidden=!state;mark.textContent=done.has(lesson.dataset.studyLesson)?"Unmark lesson":"Mark lesson complete";}
+  status.textContent=problem||(state?done.size+" lessons marked complete in this browser. Marks are shared across courses; they indicate reading, not proficiency.":"Learning progress is off. Enable it only if you want to save reading marks locally.");
+  document.querySelectorAll("[data-course]").forEach(box=>{
+   const c=courses.find(x=>x.id===box.dataset.course),remaining=c.lessons.find(id=>!done.has(id)),count=c.lessons.filter(id=>done.has(id)).length;
+   box.querySelector("[data-course-count]").textContent=state?" · "+count+"/"+c.lessons.length+" marked":"";
+   const resume=box.querySelector("[data-course-resume]");resume.href=url(artPath(remaining||c.lessons[0]))+"?course="+c.id;
+   resume.textContent=state?(remaining?(count?"Resume course →":"Start course →"):"Revisit course →"):"Start course →";
+   for(const item of box.querySelectorAll("[data-course-lesson]"))item.querySelector("[data-course-mark]").textContent=state&&done.has(item.dataset.courseLesson)?" · Completed":"";
+  });
+  if(context&&course){
+   const i=course.lessons.indexOf(lesson.dataset.studyLesson),next=course.lessons[i+1],previous=course.lessons[i-1];
+   const back=url("paths")+(single?"?open=":"#")+"course-"+course.id;
+   context.innerHTML='<p><a href="'+back+'">'+esc(course.title)+'</a> · Lesson '+(i+1)+' of '+course.lessons.length+'</p><p>'+[previous?'<a href="'+url(artPath(previous))+'?course='+course.id+'">← Previous lesson</a>':"",next?'<a href="'+url(artPath(next))+'?course='+course.id+'">Next lesson →</a>':'<a href="'+back+'">Return to course →</a>'].filter(Boolean).join(" · ")+'</p>';
+  }
+ }
+ function save(next){try{localStorage.setItem(key,JSON.stringify(next));state=next;problem="";available=true;}catch{problem="Progress could not be saved. Previous marks were not changed.";}sync();}
+ enable.onclick=()=>save({version:1,completed:[]});
+ reset.onclick=()=>{if(state)save({version:1,completed:[]});};
+ disable.onclick=()=>{try{localStorage.removeItem(key);state=null;available=true;problem="";}catch{problem="Progress could not be erased because storage is unavailable.";}sync();};
+ if(mark)mark.onclick=()=>{if(!state)return;const done=new Set(state.completed),id=lesson.dataset.studyLesson;if(done.has(id))done.delete(id);else done.add(id);save({version:1,completed:[...done]});};
+ sync();
+}
+
 function openAtlasAnchor(anchor){
  if(!anchor)return;
  let dst=document.getElementById(anchor);
@@ -486,6 +540,7 @@ function openAtlasAnchor(anchor){
   const q=document.getElementById("protocol-search");if(q&&q.value){q.value="";q.dispatchEvent(new Event("input",{bubbles:true}));}
  }
  if(dst.matches("[data-curriculum-chapter]")&&document.getElementById("curriculum-reset"))document.getElementById("curriculum-reset").click();
+ if(dst.id.startsWith("definition-")){const q=document.querySelector('[data-simple-filter="glossary-index"]');if(q&&q.value){q.value="";q.dispatchEvent(new Event("input",{bubbles:true}));}}
  if(dst.tagName==="DETAILS")dst.open=true;
  for(let parent=dst.parentElement;parent;parent=parent.parentElement)if(parent.tagName==="DETAILS")parent.open=true;
  dst.scrollIntoView();
@@ -534,6 +589,8 @@ function init() {
   if (["surface-explorer","mechanism-library","advanced-lab","comparison"].includes(route)) advMount(route,url);
   mountAtlasDiscovery();
   mountCurriculumIndex();
+  mountStudyExercise();
+  mountStudyProgress(query);
   mountFigureControls();
   if (route === "virtual-lab") wsMountLab(url);
   if (route === "research") { wsMountAnalysis(); rdMount(); }
