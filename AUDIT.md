@@ -112,3 +112,6 @@ Test signed and limiting relations, scenario consistency, cursor sample identity
 
 ## Experimental reasoning candidate
 Test deterministic datasets, matched physical intervals, independent arithmetic benchmarks, immutable original data, signed blank/ohmic corrections, case graph/search anchors, feedback/reset, export and offline interactions. Exact-head results and screenshot inspection pending. No new engine, scientific validation claim or unapproved consolidation.
+
+## Advanced experimental reasoning candidate
+Seven staged cases in canonical lessons; test exact circuit equivalence, signed charging and normalization, reference offset invariants, recovery uncertainty, distinct CSV units and Research replay for EIS/CV. Candidate exact-head CI and screenshots pending. All R01–R21 pending, README and licensing unchanged.

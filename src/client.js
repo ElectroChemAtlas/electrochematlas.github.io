@@ -606,7 +606,7 @@ function mountExperimentalCase(box,c){
    const i=Number(selected.value);feedback.textContent=(i===q.correct?"Supported choice. ":"Not sufficiently supported. ")+q.options[i][1];
   };
  }
- reveal.onclick=()=>{revealed=true;draw();status.textContent="Synthetic control evidence revealed. Compare the original and derived results over identical intervals.";controls.querySelector("[data-ec-export]").focus();};
+ reveal.onclick=()=>{revealed=true;draw();status.textContent="Synthetic control evidence revealed. Compare the original and comparison results over identical intervals.";controls.querySelector("[data-ec-export]").focus();};
  window.onchange=()=>{draw();status.textContent="Analysis updated using the selected interval. Original data are unchanged.";};
  get("[data-ec-reset]").onclick=()=>{
   revealed=false;window.selectedIndex=0;
@@ -617,10 +617,10 @@ function mountExperimentalCase(box,c){
  for(const button of box.querySelectorAll("[data-ec-export]"))button.onclick=()=>{
   const kind=button.dataset.ecExport;if(["derived","control","repeat"].includes(kind)&&!revealed)return;
   let headers=data.headers,rows=data.observed;
-  if(kind==="selected"||kind==="derived")rows=ecCaseWindow(c,data,window.value,kind==="derived");
+  if(kind==="selected"||kind==="derived"){rows=ecCaseWindow(c,data,window.value,kind==="derived");if(kind==="derived")headers=data.derivedHeaders||data.headers;}
   else if(kind==="control"){headers=data.controlHeaders;rows=data.controlRows;}
   else if(kind==="repeat"){headers=data.repeatHeaders;rows=data.repeat;}
-  wsDownload("atlas-synthetic-"+c.id+"-"+kind+(kind==="selected"||kind==="derived"?"-"+window.value:"")+".csv",wsCSV(headers,rows));
+  wsDownload("atlas-synthetic-"+c.id+"-"+(kind==="derived"?(data.derivedFileKind||kind):kind)+(kind==="selected"||kind==="derived"?"-"+window.value:"")+".csv",wsCSV(headers,rows));
  };
  draw();
 }

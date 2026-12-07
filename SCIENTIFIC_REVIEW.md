@@ -104,3 +104,6 @@ Teaching views reuse existing charge, reference, BV, Cottrell, diffusion-profile
 
 ## Experimental reasoning candidate
 Constructed CV, Tafel and chrono cases distinguish observations, modeled controls, derived signals and conditional interpretation. Existing source assignments inherited; no independent scientific review claimed. Numerical closure and fit-window benchmarks in tests/experimental-cases.test.mjs. Model limitations in PHASE_E_STATUS.md.
+
+## Advanced experimental reasoning candidate
+Four original synthetic cases demonstrate EIS transfer-function non-identifiability and changing state, conditional capacitance normalization, independent constant-reference calibration and product recovery uncertainty. Case-local literature links and assumptions recorded in PHASE_E_STATUS.md; no independent scientific review or claim of mechanism identification. Existing numerical engines preserved.

@@ -126,6 +126,13 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         expect(p.locator('#ws-raw')).to_be_visible()
         p.locator('#ws-analyze').click()
         expect(p.locator('#ws-export')).to_be_enabled()
+        p.goto(base+'learn/impedance/#experimental-case')
+        p.locator('[data-ec-reveal]').click()
+        expect(p.locator('.ec-case-result').last).to_contain_text('Independent repeat spectrum')
+        assert p.locator('[data-ec-results] [role=alert]').count()==0
+        p.goto(base+'learn/faradaic/#experimental-case')
+        p.locator('[data-ec-reveal]').click()
+        expect(p.locator('.ec-case-result').last).to_contain_text('80 ± 3.67 percentage points')
         p.goto(base+'learn/diffusion/#guided-investigation')
         p.locator('[data-foundation-load="later"]').click()
         expect(p.locator('#model [name=t]')).to_have_value('4')
