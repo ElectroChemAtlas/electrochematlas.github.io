@@ -1,0 +1,40 @@
+# Phase D integrated research candidate — scope and release gates
+
+Base: e8a6b35f40794fcc819f3b4b323229785416da9b (merged iR/Tafel PR #23).
+This candidate extends all D0–D7 milestones. It does not claim independent
+scientific certification or full acceptance of every master-prompt requirement.
+Do not start Phase E by treating this checklist as a completed release.
+
+| Phase | Implemented candidate | Remaining before full acceptance |
+|---|---|---|
+| D0 | Versioned immutable source datasets, canonical roles/units, validated metadata, active context and up to eight retained datasets; cancellable nonlinear fit worker | Worst-case performance and storage quota tests, full dependency lineage/migration, cancellation of every long processing operation |
+| D1 | Generic delimited UTF-8 data, sequential multi-file mapping, EC-Lab ASCII counted-header and Gamry EXPLAIN counted-table subsets, full synthetic trace transfer | Real instrument-version fixture coverage; binary/non-UTF-8/proprietary readers; automatic mapping of every virtual experiment not claimed |
+| D2 | Explicit recipe replay, offset, linear/polynomial/row-aligned reference baselines, mass/area/reference/peak normalization, signed iR, median/SG/moving average, differentiation/integration, scan/range selection and exclusion, before/after common-support charge | General resampling and cross-file reference recipes; advanced filtering and additional physically justified unit operations |
+| D3 | Gap-aware XY/overlay of two datasets or separate incompatible dimensions, log/reversed axes, display units, Nyquist/Bode, ranges/zoom/pan, cursor, full-data CSV and SVG/PNG | Arbitrary multi-trace overlays, full error bars, drag selection and publication styling, extreme-label and device stress testing |
+| D4 | Signed Tafel, Cottrell, Levich/KL prepared series, CV peak/charge/scaling, RRDE calibrated recovery and out-of-domain flags, bounded complex Rs/RC/CPE/Warburg fit, corrosion branches | Common-potential rotation-series interpolation, validated Nicholson/Laviron inverse or forward-model fitting, corrosion-rate uncertainty, KK consistency testing and stronger noisy/ill-conditioned benchmarks |
+| D5 | IR/Raman/UV–Vis/XPS/XRD/XAS workflows via mapped spectra, peak components, band integration, differences, transmission/absorbance, calibrations, two-reference mixture, sensitivity-factor ratio, Bragg/conditional Scherrer, linear pre/post-edge normalization, pre-extracted EXAFS k-weighting, aligned spectral map/cross sections | General series peak tracking, robust Raman cosmic-ray treatment, constrained XPS doublets and energy referencing, quantitative EXAFS shell model, modality-specific expert validation |
+| D6 | Independent replicates, n/mean/SD/SEM/t CI, MAD flags without deletion, OLS covariance/residuals, bounded fit covariance when eligible, ratio propagation with covariance | Weighted linear regression, confidence/prediction bands, specialized multivariate RRDE/FE uncertainty, coverage/conditioning benchmarks |
+| D7 | Explicit local IndexedDB save/open/delete; versioned JSON raw+mapping+recipe+hash/settings; verified reconstruction; fit configuration replay; print-ready HTML report; local export | Complete persistence/replay of all secondary analysis states, reusable recipe remapping, storage quota and physical-device validation |
+
+Scientific limits: all fits are conditional on model, units, selected interval and
+assumptions. Nonlinear covariance is approximate and withheld for boundary,
+nonconverged or ill-conditioned results. RRDE estimates are not clipped. Tafel
+requires signed corrected kinetic branch. Cottrell and transport models require
+independently specified physical inputs. Scherrer requires Gaussian broadening
+assumptions. XAS normalization is not quantitative EXAFS. Replicates must
+represent independent preparations, not adjacent points in one trace.
+No experimental data are sent to a server. Local browser storage is not a
+permanent backup. Export project JSON explicitly. Unsupported files are rejected,
+not interpreted by filename alone.
+
+Instrument text layout references:
+- Gamry: https://help.gamry.com/Framework/general-information_datafileformat.html
+- EC-Lab format details: https://dgbowl.github.io/yadg/5.0/apidoc/yadg.parsers.electrochem.html
+- EC-Lab text header information: https://openreadout.github.io/openreadout/formats/biologic-eclab.html
+
+Fixtures are synthetic, authored for supported layout subsets, not vendor
+certification. No external parser code copied. Source and data rights unchanged.
+
+Release gate: exact-head syntax, unit, build, browser, offline/PWA and screenshot
+review; then maintainer acceptance and independent scientific review. This
+candidate must remain a draft until its validation and residual scope are clear.
