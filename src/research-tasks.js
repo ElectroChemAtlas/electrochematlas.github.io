@@ -64,3 +64,147 @@ function rdProjectDB(){
 async function rdProjectStore(method,arg){
  const db=await rdProjectDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('projects',['put','delete'].includes(method)?'readwrite':'readonly'),store=tx.objectStore('projects');let result;const req=method==='getAllKeys'?store.getAllKeys():store[method](arg);req.onsuccess=()=>{result=req.result;};tx.oncomplete=()=>resolve(result);tx.onerror=tx.onabort=()=>reject(tx.error||req.error||Error('Local storage transaction failed.'));});}finally{db.close();}
 }
+
+function rdTaskContext(root,api){
+ const $=id=>root.querySelector('#ra-'+id),btn=id=>root.querySelector('#rd-'+id),msg=(id,text)=>{$(id).textContent=text;},active=()=>api.active(),entries=()=>api.entries(),fmt=v=>v===null||v===undefined?'Not available':typeof v==='number'?Number.isFinite(v)?Number(v.toPrecision(6)).toString():'Out of range':String(v);
+ const number=(id,optional=false)=>{const s=$(id).value.trim(),v=Number(s);if(optional&&!s)return null;if(!s||!Number.isFinite(v))throw Error('Enter a finite value for '+id+'.');return v;};
+ const channelLabel=c=>`${c.role} (${c.unit}${c.normalizationBasis?', '+c.normalizationBasis:''}) · ${c.originalName.slice(0,55)} [${c.id}]`;
+ const option=(v,t)=>`<option value="${esc(v)}">${esc(t)}</option>`;
+ const fill=(el,items,choose,blank='No compatible channel')=>{if(!el)return;const old=choose??el.value;el.innerHTML=(items.length?items.map(([v,t])=>option(v,t)).join(''):option('',blank));if(items.some(([v])=>v===old))el.value=old;};
+ const channels=(e,roles)=>e?e.view.channels.filter(c=>!roles||roles.includes(c.role)):[];
+ const ch=(e,id)=>{const c=e?.view.channels.find(c=>c.id===id);if(!c)throw Error('Select a mapped channel.');return c;};
+ const choice=(el,e,roles,choose)=>fill(el,channels(e,roles).map(c=>[c.id,channelLabel(c)]),choose);
+ const idKey=e=>e?e.dataset.id+'|'+JSON.stringify(e.view.recipe):'';
+ const same=(a,b)=>a.role===b.role&&a.unit===b.unit&&a.normalizationBasis===b.normalizationBasis;
+ const state={records:{},plotRecords:{},visible:'data',key:'initial',registryKey:'initial'};
+ const metric=s=>`<div><span>${esc(s.name)}</span><strong>${esc(fmt(s.value))}</strong>${s.unit?`<small>${esc(s.unit)}</small>`:''}${s.uncertainty?`<small>95% interval: ${esc(s.uncertainty.map(fmt).join(' – '))}</small>`:''}</div>`;
+ const setRange=(task,e)=>{const n=e?.view.sourceLines.length||1;$(task+'-start').value=1;$(task+'-end').value=n;$(task+'-start').max=$(task+'-end').max=n;};
+ const range=(task,e)=>{const start=number(task+'-start')-1,endExclusive=number(task+'-end');if(!Number.isInteger(start)||!Number.isInteger(endExclusive)||start<0||endExclusive>e.view.sourceLines.length||endExclusive<=start)throw Error('Choose a valid contiguous acquisition interval.');return {start,endExclusive};};
+ function renderFigure(host,figure,scale=3){
+  const box=document.createElement('section');box.className='ra-figure';const heading=document.createElement('h3');heading.textContent=figure.title;box.append(heading);host.append(box);
+  try{
+   const compact=(host.clientWidth||root.clientWidth||600)<490,g=rdResearchFigure(figure,compact);box.append(g.svg);const caption=document.createElement('p');caption.className='model-scope';caption.textContent=`${g.valid} finite pairs; ${g.missing} missing or invalid-log pairs retained as gaps. Display reduction only; exports use full data.${figure.caption?' '+figure.caption:''}`;box.append(caption);
+   const cursor=document.createElement('p');cursor.className='ra-cursor model-scope';cursor.textContent='Hover, tap or use arrow keys to inspect plot coordinates.';box.append(cursor);let keyboard=.5;
+   const show=(a,b)=>{cursor.textContent=`X ${fmt(g.xBack(a))} · Y ${fmt(g.yBack(b))} · axis coordinates (not an interpolated observation)`;};
+   const pointer=e=>{const m=g.svg.getScreenCTM();if(!m)return;const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()),{width,height,pad,right,top,bt}=g.L,[x0,x1,y0,y1]=g.domain;if(q.x<pad||q.x>width-right||q.y<top||q.y>height-bt)return;show(x0+(q.x-pad)/(width-pad-right)*(x1-x0),y1-(q.y-top)/(height-bt-top)*(y1-y0));};
+   g.svg.onpointermove=g.svg.onclick=pointer;g.svg.onkeydown=e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();keyboard=Math.min(1,Math.max(0,keyboard+(e.key==='ArrowRight'?.025:-.025)));show(g.domain[0]+keyboard*(g.domain[1]-g.domain[0]),(g.domain[2]+g.domain[3])/2);};
+   const actions=document.createElement('div');actions.className='ws-buttons';for(const type of ['SVG','PNG']){const b=document.createElement('button');b.type='button';b.textContent='Export '+type;b.dataset.raFigureExport=type.toLowerCase();b.onclick=()=>type==='SVG'?wsDownload('atlas-research-figure.svg',plotExportSVG(g.svg),'image/svg+xml'):rdExportPNG(g.svg,'atlas-research-figure.png',scale,t=>{cursor.textContent=t;});actions.append(b);}box.append(actions);return g;
+  }catch(e){const p=document.createElement('p');p.className='notice';p.textContent=e.message;box.append(p);return null;}
+ }
+ function csv(headers,rows){const cell=v=>{if(v===null||v===undefined)return '';if(typeof v==='number')return String(v);let s=String(v);if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};return [headers,...rows].map(r=>r.map(cell).join(',')).join('\n')+'\n';}
+ const renderResult=(task,result)=>{const el=$(task+'-output');el.innerHTML=`<div class="ra-metrics">${result.summary.map(metric).join('')}</div>${result.warnings.map(x=>`<p class="model-scope">${esc(x)}</p>`).join('')}`;for(const f of result.plots)renderFigure(el,f);if(result.details&&Object.keys(result.details).length){const d=document.createElement('details'),s=document.createElement('summary'),pre=document.createElement('pre');s.textContent='Numerical diagnostics, covariance and parameter settings';pre.className='ra-diagnostics';pre.textContent=JSON.stringify(result.details,null,2);d.append(s,pre);el.append(d);}};
+ return {root,api,$,btn,msg,active,entries,fmt,number,channelLabel,option,fill,channels,ch,choice,idKey,same,state,metric,setRange,range,renderFigure,csv,renderResult};
+}
+
+function rdTaskSpecs(){
+ const n=(k,t,v)=>[k,t,'num',v],b=(k,t,v=false)=>[k,t,'check',v],s=(k,t,v)=>[k,t,'select',v],r=(k,t,roles=null)=>[k,t,roles],p=r('x','Corrected potential',['potential']),j=r('y','Signed current density',['currentDensity']),axis=r('x','Spectral axis'),signal=r('y','Signal',['intensity','normalized','auxiliary']),rev=b('reverseX','Reverse spectral display'),origin=b('origin','Constrain intercept to zero (justify)'),confirm=b('confirm','I confirm common corrected potential and consistent normalization'),transport=[b('infer','Infer n from independent physical inputs'),n('diffusivity','D (cm²/s)',.000019),n('viscosity','Kinematic viscosity (cm²/s)',.01),n('conc','Concentration (mM)',1)],peakSettings=[s('profile','Peak shape',[['gaussian','Gaussian'],['lorentzian','Lorentzian'],['pseudoVoigt','Pseudo-Voigt (height mixing)']]),n('mix','Lorentzian fraction (pseudo-Voigt only)',.5),s('count','Number of components',[['1','1'],['2','2'],['3','3']]),rev];
+ const make=(channels,guide,settings=[],defs=null)=>({channels,guide,settings,defs});
+ return {
+ tafel:make([p,r('y','Signed current or density',['current','currentDensity'])],'Signed η (mV) versus log₁₀ |j|. Require one corrected kinetic branch; intercept is free.',[n('eq','Equilibrium potential, same reference (V)',''),s('branch','Signed branch',[['anodic','Anodic (+I)'],['cathodic','Cathodic (−I)']]),n('area','Matching area if total current (cm²)',.196),b('confirm','I confirm reference, correction and kinetic interval')]),
+ cottrell:make([r('x','Time',['time']),r('y','Signed total current',['current'])],'Signed I versus t⁻¹/²; choose planar diffusion interval outside charging and convection.',[origin,b('infer','Infer D from independent inputs'),n('area','Area (cm²)',.196),n('conc','Concentration (mM)',1),n('electrons','Electron number',1)]),
+ levich:make([r('x','Rotation rate',['rotationRate']),j],'|j| versus √ω; ω = 2π rpm/60.',[confirm,origin,...transport]),
+ kl:make([r('x','Rotation rate',['rotationRate']),j],'1/|j| versus 1/√ω; use one common corrected potential.',[confirm,...transport]),
+ cv:make([r('x','Time',['time']),r('y','Potential',['potential']),r('z','Current',['current'])],'Acquisition-order scan-direction extrema and signed charge; boundary extrema flagged.',[n('blank','Constant current blank (A)',0)]),
+ scanScaling:make([r('x','Scan rate',['scanRate']),r('y','Extracted signed peak current or density',['current','currentDensity'])],'One independently extracted peak per scan rate; log–log slope does not identify a unique mechanism.'),
+ rrde:make([r('x','Potential',['potential']),r('y','Signed disk current',['current']),r('z','Signed ring current',['current'])],'Calibrated two-product balance; out-of-domain estimates are flagged, not clipped.',[n('N','Calibrated collection fraction',.25),n('recovery','Independent ring recovery fraction',1),n('diskblank','Signed disk blank (A)',0),n('ringblank','Signed ring blank (A)',0),n('floor','Minimum disk magnitude (A)',1e-8)]),
+ eis:make([r('x','Frequency',['frequency']),r('y','Real impedance',['impedanceReal']),r('z','Imaginary impedance',['impedanceImag'])],'Bounded complex nonlinear least squares; inspect Nyquist, Bode and residuals.',[s('imagSign','Imported imaginary convention',[['','Choose explicitly'],['im','Im Z'],['negativeIm','−Im Z']]),s('circuit','Equivalent circuit',[['rc','Rs + (Rct ∥ Cdl)'],['cpe','Rs + (Rct ∥ CPE)'],['rs','Rs only']]),s('weight','Residual weighting',[['absolute','Equal absolute components'],['modulus','1/|Z| relative components']])],'eis'),
+ corrosion:make([p,j],'Separate activation-controlled partial branches; extrapolated intersection and conditional Stern–Geary B.',[b('confirm','I confirm selected branches exclude mixed-current/nonkinetic regions'),b('infer','Estimate B/Rp from independently measured Rp'),n('rp','Area-specific Rp (Ω cm²)',1000)]),
+ linear:make([r('x','Independent channel'),r('y','Dependent channel')],'Unweighted linear regression with residuals and conditional t intervals.',[origin]),
+ calibration:make([r('x','Calibration or potential axis'),r('y','Calibrated response or band position')],'Beer–Lambert calibration or Stark tuning regression using explicit units. No automatic concentration or coverage inference.',[origin]),
+ band:make([axis,signal],'Signed band integration on a monotonic axis using absolute increments.',[rev]),
+ difference:make([axis,signal,r('z','Matched reference',['intensity','normalized','auxiliary'])],'Subtract same-unit explicitly row-aligned reference.',[rev]),
+ absorbance:make([axis,r('y','Transmittance intensity',['intensity'])],'A = −log₁₀ T; only mapped transmittance or %T can be converted.',[rev]),
+ peaks:make([axis,signal],'Fit 1–3 components with explicit guesses and bounds; no automatic assignment.',peakSettings,'peaks'),
+ xrd:make([r('x','Diffraction angle 2θ',['diffractionAngle']),signal],'Bragg spacing and optional size-only Scherrer with Gaussian instrumental broadening correction.',[...peakSettings,n('wavelength','X-ray wavelength (Å)',1.5406),b('scherrer','Apply Gaussian broadening correction and Scherrer'),n('instrument','Instrument FWHM (degrees 2θ)',.05),n('shape','Shape factor K',.9)],'peaks'),
+ mixture:make([axis,r('y','Sample intensity',['intensity','normalized']),r('z','Reference A',['intensity','normalized']),r('w','Reference B',['intensity','normalized'])],'Two-reference linear mixture, fractions constrained to [0,1] and sum to one.',[rev]),
+ xas:make([r('x','Photon energy (eV)',['energy','bindingEnergy']),signal],'Linear pre/post-edge fit, normalized by positive edge step at explicit E₀.',[n('e0','E₀ (eV)',''),n('pre','Upper pre-edge limit (eV)',''),n('post','Lower post-edge limit (eV)','')]),
+ exafs:make([r('x','Photon energy (eV)',['energy','bindingEnergy']),signal],'Convert energy above specified E₀ to k and optionally k-weight extracted χ. No EXAFS shell fit.',[n('e0','Justified E₀ (eV)',''),s('power','k weighting exponent',[['0','0'],['1','1'],['2','2'],['3','3']])])
+ };
+}
+
+function rdDemoData(kind){
+ const fields=(...cols)=>cols.map((c,i)=>({column:i,role:c[1],unit:c[2],...(c[1]==='currentDensity'?{normalizationBasis:'geometric'}:{})}));
+ const log=(a,b,n)=>Array.from({length:n},(_,i)=>10**(Math.log10(a)+(Math.log10(b)-Math.log10(a))*i/(n-1)));
+ const make=(cols,rows,settings={})=>({cols,rows,settings,mapping:fields(...cols)}),P=['E','potential','V'],J=['j','currentDensity','A/cm²'],I=['I','current','A'],T=['t','time','s'],W=['Wavenumber','wavenumber','cm⁻¹'],Y=['Signal','intensity','a.u.'],F=['f','frequency','Hz'],RE=['Re Z','impedanceReal','Ω'],IM=['Im Z','impedanceImag','Ω'];
+ if(kind==='tafel')return make([P,J],log(.0001,.01,41).map(j=>[.5+.06*Math.log10(j/1e-6),j]),{eq:.5,branch:'anodic',confirm:true});
+ if(kind==='cottrell')return make([T,I],log(.1,10,41).map(t=>[t,-.001/Math.sqrt(t)+.00002]));
+ if(kind==='levich'||kind==='kl')return make([['rpm','rotationRate','rpm'],J],[400,625,900,1225,1600,2025,2500].map(r=>{const j=.0002*Math.sqrt(2*Math.PI*r/60);return[r,kind==='kl'?1/(1/.01+1/j):j];}),{confirm:true});
+ if(kind==='cv')return make([T,P,I],Array.from({length:101},(_,i)=>{const e=i<=50?.6-i*.016:-.2+(i-50)*.016;return[i*.1,e,(i<=50?-1:1)*.001*Math.exp(-(((e-(i<=50?.05:.3))/.1)**2))];}));
+ if(kind==='scanScaling')return make([['Scan rate','scanRate','V/s'],I],log(.01,1,16).map(v=>[v,-.001*Math.sqrt(v)]));
+ if(kind==='rrde')return make([P,['Disk','current','A'],['Ring','current','A']],Array.from({length:31},(_,i)=>[.8-i*.02,-(i+1)*1e-4,(i+1)*1e-4*.25*.1]),{N:.25,recovery:1});
+ if(kind==='eis')return make([F,RE,IM],log(.1,10000,51).map(f=>[f,...atlasResearch.impedance(f,[10,100,1e-4],'rc')]),{imagSign:'im',circuit:'rc',weight:'absolute'});
+ if(kind==='corrosion')return make([P,J],[-1,1].flatMap(sign=>log(1e-5,1e-3,21).map(j=>[-.2+sign*.08*Math.log10(j/1e-6),sign*j])),{confirm:true});
+ if(kind==='absorbance')return make([['Wavelength','wavelength','nm'],['T','intensity','transmittance']],Array.from({length:61},(_,i)=>{const x=400+5*i;return[x,10**(-.4*Math.exp(-(((x-550)/40)**2)))];}));
+ if(kind==='xrd')return make([['2theta','diffractionAngle','deg'],['Counts','intensity','counts']],Array.from({length:121},(_,i)=>{const x=35+i*.025;return[x,atlasResearch.peak(x,1000,36.5,.25,'gaussian')];}));
+ if(kind==='xas')return make([['Photon energy','energy','eV'],Y],Array.from({length:101},(_,i)=>{const x=7100+i;return[x,.1+.001*(x-7100)+1/(1+Math.exp(-(x-7150)/2))];}),{e0:7150,pre:7130,post:7170});
+ if(kind==='exafs')return make([['Photon energy','energy','eV'],Y],Array.from({length:101},(_,i)=>{const x=7113+i*2,k=Math.sqrt((x-7112)/3.80998212);return[x,.1*Math.sin(3*k)*Math.exp(-k/10)];}),{e0:7112,power:2});
+ if(kind==='calibration'||kind==='linear')return make([['x','auxiliary','1'],Y],Array.from({length:12},(_,i)=>[i,.2+.35*i+(i%3-1)*.02]));
+ if(kind==='stats')return make([['Independent sample','auxiliary','1'],Y],[[1,1.02],[2,.98],[3,1.1],[4,.93],[5,1.05]]);
+ const xx=Array.from({length:121},(_,i)=>1940+i),a=xx.map(x=>atlasResearch.peak(x,.05,1985,15,'gaussian')),b=xx.map(x=>atlasResearch.peak(x,.08,2020,20,'gaussian'));
+ if(kind==='mixture')return make([W,Y,['Reference A','intensity','a.u.'],['Reference B','intensity','a.u.']],xx.map((x,i)=>[x,.35*a[i]+.65*b[i],a[i],b[i]]));
+ if(kind==='difference')return make([W,Y,['Reference','intensity','a.u.']],xx.map((x,i)=>[x,a[i]+b[i],a[i]]));
+ return make([W,Y],xx.map((x,i)=>[x,a[i]]));
+}
+
+async function rdLoadDemo(C,kind){
+ const d=rdDemoData(kind),text=[d.cols.map(x=>x[0]).join(','),...d.rows.map(r=>r.join(','))].join('\n');
+ const dataset=await atlasData.importText({text,filename:`synthetic-${kind}.csv`,origin:'synthetic',settings:{delimiter:',',header:true},mapping:d.mapping,metadata:{sampleId:'Synthetic '+kind,conditions:'Analytic demonstration, not experimental data'}});
+ if(!C.root.isConnected)return null;C.api.add({dataset,view:atlasData.rawView(dataset),bytes:null});return d;
+}
+
+function rdFitTasks(C){
+ const {$,btn,msg,active,number,channels,ch,option,channelLabel,state,range,setRange,idKey,renderResult,csv,root}=C,specs=rdTaskSpecs(),results={};let worker=null,workerToken=0,rejectWorker=null;
+ function disable(task,off){for(const k of ['csv','json'])btn(task+'-'+k).disabled=off;}
+ function stop(){workerToken++;if(worker){worker.terminate();worker=null;}if(rejectWorker){rejectWorker(Error('Calculation cancelled.'));rejectWorker=null;}for(const task of ['fit','spectra']){btn(task+'-run').disabled=!active();btn(task+'-cancel').disabled=true;}}
+ function invalidate(task){stop();delete results[task];disable(task,true);$(task+'-output').replaceChildren();msg(task+'-status','Settings changed. Run again to update results.');}
+ function fields(task,config=null){
+  const e=active(),kind=$(task+'-method').value,spec=specs[kind],host=$(task+'-fields');msg(task+'-guide',spec.guide);
+  host.innerHTML=`<div class="rd-fields">${spec.channels.map(([k,t,roles])=>`<label>${esc(t)}<select id="ra-${task}-ch-${k}">${channels(e,roles).map(c=>option(c.id,channelLabel(c))).join('')||option('','No compatible channel')}</select></label>`).join('')}</div><details open><summary>Model settings and assumptions</summary><div class="rd-fields">${spec.settings.map(([k,t,type,v])=>type==='check'?`<label class="ra-check"><input id="ra-${task}-set-${k}" data-setting="${k}" data-type="check" type="checkbox"${v?' checked':''}>${esc(t)}</label>`:type==='select'?`<label>${esc(t)}<select id="ra-${task}-set-${k}" data-setting="${k}" data-type="select">${v.map(([a,b])=>option(a,b)).join('')}</select></label>`:`<label>${esc(t)}<input id="ra-${task}-set-${k}" data-setting="${k}" data-type="num" type="number" step="any" value="${esc(v)}"></label>`).join('')}</div>${spec.defs?`<div id="ra-${task}-defs"></div>`:''}</details>`;
+  const used=new Set();for(const [k,,roles] of spec.channels){const el=$(task+'-ch-'+k),pool=channels(e,roles),saved=config?.channels?.[k];if(pool.some(c=>c.id===saved))el.value=saved;else{const x=pool.find(c=>!used.has(c.id));if(x)el.value=x.id;}used.add(el.value);}
+  if(config)for(const el of host.querySelectorAll('[data-setting]')){const v=config.settings?.[el.dataset.setting];if(v!==undefined){if(el.dataset.type==='check')el.checked=v===true;else el.value=v;}}
+  if(spec.defs){bounds(task,config?.settings?.defs);for(const k of ['circuit','count']){const el=$(task+'-set-'+k);if(el)el.onchange=()=>{bounds(task);invalidate(task);};}}
+  host.oninput=()=>invalidate(task);host.onchange=e=>{if(e.target.id.startsWith(`ra-${task}-ch-`)){if(spec.defs)bounds(task);invalidate(task);}};
+ }
+ function bounds(task,saved=null){
+  const e=active(),kind=$(task+'-method').value,spec=specs[kind],host=$(task+'-defs');if(!host||!spec.defs)return;
+  try{
+   const get=k=>ch(e,$(task+'-ch-'+k).value),x=get('x').values,y=get('y').values,fx=x.filter(Number.isFinite),fy=y.filter(Number.isFinite);if(fx.length<2||fy.length<2)throw Error('Select compatible channels before editing bounds.');
+   const x0=Math.min(...fx),x1=Math.max(...fx),span=Math.max(1e-12,x1-x0),ys=Math.max(1e-12,...fy.map(Math.abs)),def=(name,unit,initial,lo,hi,log)=>({name,unit,initial,lo,hi,log});let defs=[];
+   if(spec.defs==='eis'){const circuit=$(task+'-set-circuit').value,im=get('z').values,positiveF=fx.filter(v=>v>0);if(!positiveF.length)throw Error('Positive frequencies required.');const rs=Math.max(ys*.001,Math.min(...fy)),r=Math.max(ys*.01,Math.max(...fy)-Math.min(...fy)),peak=im.reduce((best,v,i)=>Number.isFinite(v)&&Math.abs(v)>Math.abs(im[best]||0)?i:best,0),f=Number.isFinite(x[peak])&&x[peak]>0?x[peak]:Math.sqrt(Math.min(...positiveF)*Math.max(...positiveF)),cap=1/(2*Math.PI*f*r);defs=[def('Rs','Ω',rs,ys*1e-7,ys*1e3,true)];if(circuit!=='rs'){defs.push(def('Rct','Ω',r,ys*1e-7,ys*1e3,true),def(circuit==='cpe'?'Q':'Cdl',circuit==='cpe'?'S·s^α':'F',cap,Math.max(1e-18,cap*1e-6),Math.max(1e-17,cap*1e6),true));if(circuit==='cpe')defs.push(def('α','1',.85,.1,1,false));}}
+   else{const count=Number($(task+'-set-count').value)||1,k=y.reduce((k,v,i)=>Number.isFinite(v)&&Math.abs(v)>Math.abs(y[k]||0)?i:k,0),h=y[k]||ys,center=Number.isFinite(x[k])?x[k]:(x0+x1)/2;for(let i=0;i<count;i++)defs.push(def('Peak '+(i+1)+' height',get('y').unit,h/count,-10*ys,10*ys,false),def('Peak '+(i+1)+' center',get('x').unit,count===1?center:x0+span*(i+1)/(count+1),x0,x1,false),def('Peak '+(i+1)+' FWHM',get('x').unit,span/(4*count),span*1e-5,span*2,true));}
+   if(Array.isArray(saved)&&saved.length===defs.length)defs=defs.map((d,i)=>({...d,initial:saved[i].initial,lo:saved[i].lo,hi:saved[i].hi}));
+   host.innerHTML=`<p class="model-scope">Initial values are suggestions, not estimates. Review bounds. Three deterministic starts, bounded damped least squares.</p>${defs.map((d,i)=>`<div class="ra-def" data-def="${i}" data-name="${esc(d.name)}" data-unit="${esc(d.unit)}" data-log="${d.log}"><strong>${esc(d.name)} (${esc(d.unit)})</strong><div class="rd-fields"><label>Initial<input data-param="initial" type="number" step="any" value="${d.initial}"></label><label>Lower bound<input data-param="lo" type="number" step="any" value="${d.lo}"></label><label>Upper bound<input data-param="hi" type="number" step="any" value="${d.hi}"></label></div></div>`).join('')}`;
+  }catch(e){host.textContent=e.message;}
+ }
+ function config(task){
+  const e=active();if(!e)throw Error('Import or load a synthetic dataset first.');const kind=$(task+'-method').value,spec=specs[kind],cfg={...range(task,e),channels:{},settings:{}};
+  for(const [k] of spec.channels){const v=$(task+'-ch-'+k).value;if(!v)throw Error('Select compatible channels.');cfg.channels[k]=v;}
+  for(const el of $(task+'-fields').querySelectorAll('[data-setting]')){const k=el.dataset.setting,type=el.dataset.type;cfg.settings[k]=type==='check'?el.checked:type==='num'?number(task+'-set-'+k):['count','power'].includes(k)?Number(el.value):el.value;}
+  if(spec.defs){cfg.settings.defs=[...$(task+'-defs').querySelectorAll('[data-def]')].map(row=>{const o={name:row.dataset.name,unit:row.dataset.unit,log:row.dataset.log==='true'};for(const k of ['initial','lo','hi']){const x=row.querySelector('[data-param="'+k+'"]').value.trim();if(!x||!Number.isFinite(Number(x)))throw Error('Enter finite parameter bounds and guesses.');o[k]=Number(x);}return o;});if(!cfg.settings.defs.length)throw Error('Specify fitting bounds.');}
+  return {kind,cfg};
+ }
+ async function calculate(task,kind,cfg){
+  const e=active();if(!e)return;stop();const token=workerToken,key=idKey(e);btn(task+'-run').disabled=true;btn(task+'-cancel').disabled=false;msg(task+'-status','Calculating from selected full-resolution rows…');
+  try{
+   let result;
+   if(['eis','peaks','xrd'].includes(kind)&&typeof Worker==='function'&&atlasResearch.workerSource){
+    const src='const atlasResearch = ('+atlasResearch.workerSource()+')();\nconst rdAnalysis='+rdAnalysis.toString()+';\nself.onmessage=e=>{try{self.postMessage({result:rdAnalysis(e.data.view,e.data.kind,e.data.config)});}catch(err){self.postMessage({error:err.message});}};';
+    const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));try{worker=new Worker(u);}finally{URL.revokeObjectURL(u);}
+    result=await new Promise((resolve,reject)=>{rejectWorker=reject;worker.onmessage=e=>e.data.error?reject(Error(e.data.error)):resolve(e.data.result);worker.onerror=()=>reject(Error('Calculation worker failed.'));worker.postMessage({view:e.view,kind,config:cfg});});
+   }else{if(['eis','peaks','xrd'].includes(kind)&&cfg.endExclusive-cfg.start>500)throw Error('Background worker unavailable: select at most 500 observations for nonlinear fitting.');result=rdAnalysis(e.view,kind,cfg);}
+   if(token!==workerToken||idKey(active())!==key||!root.isConnected)return;
+   results[task]={result,kind,config:cfg,key};state.records[e.dataset.id]={...(state.records[e.dataset.id]||{}),[task]:{kind,config:cfg,recipe:e.view.recipe,summary:result.summary,warnings:result.warnings,verified:true}};renderResult(task,result);disable(task,false);btn(task+'-replay').disabled=false;msg(task+'-status',`${result.rows.length} output rows · source lines ${result.selection.sourceLines.join('–')} · current recipe recorded.`);
+  }catch(e){if(token===workerToken){delete results[task];disable(task,true);$(task+'-output').replaceChildren();msg(task+'-status',e.message);}}
+  finally{if(token===workerToken){rejectWorker=null;if(worker){worker.terminate();worker=null;}btn(task+'-run').disabled=!active();btn(task+'-cancel').disabled=true;}}
+ }
+ for(const task of ['fit','spectra']){
+  const cancel=document.createElement('button');cancel.type='button';cancel.id='rd-'+task+'-cancel';cancel.textContent='Cancel calculation';cancel.disabled=true;cancel.onclick=()=>{stop();msg(task+'-status','Calculation cancelled. No new result was applied.');};btn(task+'-run').after(cancel);
+  $(task+'-method').onchange=()=>{invalidate(task);fields(task);};for(const k of ['start','end'])$(task+'-'+k).oninput=()=>invalidate(task);
+  btn(task+'-run').onclick=()=>{try{const {kind,cfg}=config(task);calculate(task,kind,cfg);}catch(e){msg(task+'-status',e.message);}};
+  btn(task+'-replay').onclick=()=>{const e=active(),rec=e&&state.records[e.dataset.id]?.[task];if(!rec||!specs[rec.kind]||!rec.config||JSON.stringify(rec.recipe)!==JSON.stringify(e.view.recipe)){msg(task+'-status','Saved analysis unavailable or refers to another processing recipe.');return;}try{$(task+'-method').value=rec.kind;fields(task,rec.config);$(task+'-start').value=rec.config.start+1;$(task+'-end').value=rec.config.endExclusive;const {kind,cfg}=config(task);calculate(task,kind,cfg);}catch(e){msg(task+'-status',e.message);}};
+  btn(task+'-example').onclick=async()=>{try{const kind=$(task+'-method').value,d=await rdLoadDemo(C,kind);if(!d)return;$(task+'-method').value=kind;fields(task,{settings:d.settings});msg(task+'-status','Clearly labeled synthetic example loaded. Review settings and run.');}catch(e){msg(task+'-status',e.message);}};
+  btn(task+'-csv').onclick=()=>{const a=results[task],e=active();if(a&&a.key===idKey(e))wsDownload('atlas-'+a.kind+'-analysis.csv',csv(['dataset_id','origin',...a.result.headers],a.result.rows.map(r=>[e.dataset.id,e.dataset.source.origin,...r])));};
+  btn(task+'-json').onclick=()=>{const a=results[task],e=active();if(a&&a.key===idKey(e)){const {plots,rows,...out}=a.result;wsDownload('atlas-'+a.kind+'-analysis.json',JSON.stringify({softwareVersion:ATLAS_VERSION,datasetId:e.dataset.id,origin:e.dataset.source.origin,sourceSha256:e.dataset.source.sha256,recipe:e.view.recipe,config:a.config,...out},null,2),'application/json');}};disable(task,true);
+ }
+ return {refresh(){stop();for(const task of ['fit','spectra']){delete results[task];disable(task,true);$(task+'-output').replaceChildren();setRange(task,active());fields(task);btn(task+'-replay').disabled=!active()||!state.records[active().dataset.id]?.[task];msg(task+'-status',active()?'Select analysis settings and a valid interval.':'Load a matching synthetic example or import data.');}},show(task){if(results[task])renderResult(task,results[task].result);},stop};
+}
