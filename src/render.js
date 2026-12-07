@@ -220,10 +220,89 @@ function foundationModelInvestigation(module){
   return '<section class="foundation-scenario"><h3>'+esc(s.label)+'</h3><dl>'+fields.map(([key,label])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(params[key])+'</dd></div>').join("")+'</dl><button type="button" data-foundation-load="'+esc(s.id)+'" hidden>Load model scenario</button><details class="check"><summary>Reveal expected result and reasoning</summary><p><strong>'+esc(Number(s.expected.toPrecision(6)))+' '+esc(s.unit)+'</strong></p><p>'+esc(s.why)+'</p></details></section>';
  }).join("")+'</div><p data-foundation-status role="status"></p><p class="model-scope">Compare one variable at a time; the embedded model below provides the computed result and CSV. Loading a preset replaces model inputs, not research data. The expected values are independently calculated teaching benchmarks.</p></div>';
 }
-const foundationModuleRenderers={"model-investigation":foundationModelInvestigation};
-function foundationModuleMarkup(module){
+
+// Experimental case contract: existing generators and analysis engines are canonical.
+// These fixed, noiseless teaching fixtures are not new general-purpose solvers.
+function ecCaseData(c){
+ if(c.id==="cv-separation-controls"){
+  const p={area:.196,scan:.1,conc:1.2,diff:1.9e-5,n:1,cap:0,ru:180,noise:0};
+  const observed=wsSim("cv",p).transfer.map(r=>r.slice()),repeat=wsSim("cv",{...p,scan:.025}).transfer.map(r=>r.slice());
+  const controlRu=180;
+  const derived=observed.map(([t,e,i])=>[t,ir(e,i,controlRu,0),i]);
+  const sep=rows=>{const a=rows.reduce((a,b)=>a[2]>b[2]?a:b),b=rows.reduce((a,b)=>a[2]<b[2]?a:b);return Math.abs(a[1]-b[1])*1000;};
+  return {observed,derived,headers:wsModes.cv.headers,controlHeaders:["Ru_ohm","prior_removed_pct"],controlRows:[[controlRu,0]],repeat,repeatHeaders:wsModes.cv.headers,
+   controls:[["Independent synthetic Ru calibration","180 Ω; no prior potential correction"],["Reported peak separation, 100 mV/s",fvValue(sep(observed),"mV")],["Reported peak separation, 25 mV/s",fvValue(sep(repeat),"mV")],["Limiting reversible benchmark",fvValue(2218*R*298.15/F,"mV")]],
+   correction:"Ederived = Ereported − I_mA × 180 Ω / 1000. Time and current are unchanged.",plot:[1,2],axes:["E − E°′ (V)","Signed I (mA)"],analysisSettings:{lo:-1,hi:1,blank:0,qref:0}};
+ }
+ if(c.id==="tafel-window-controls"){
+  const p={...irTafel.defaults,b:60,ru:100,f:80,A:.2,j0:.001,jmin:.1,jmax:10,lo:.1,hi:10};
+  irTafel.validate(p);
+  const observed=irTafel.logGrid(p.jmin,p.jmax,121).map(j=>[irTafel.at(p,j).apparent/1000,j]);
+  const derived=observed.map(([eta,j])=>[ir(eta,j*p.A,p.ru,p.f),j]);
+  return {observed,derived,headers:wsModes.tafel.headers,controlHeaders:["Ru_ohm","prior_removed_pct","area_cm2"],controlRows:[[p.ru,p.f,p.A]],controls:[["Independent synthetic resistance calibration","100 Ω"],["Previously removed fraction (export metadata)","80% of IRu"],["Geometric area","0.200 cm²"],["Residual resistance","20 Ω"]],
+   correction:"ηderived = ηreported − j_mA/cm² × 0.200 cm² × 20 Ω / 1000. The current-density windows are matched, not reselected by voltage.",plot:[1,0],logX:true,axes:["log₁₀(j / (mA/cm²))","Overpotential (V)"],analysisSettings:{}};
+ }
+ if(c.id==="transient-blank-controls"){
+  const p={area:.196,conc:.5,diff:1e-5,n:1,cap:200,ru:500,step:.5,time:10,noise:0},sim=wsSim("chrono",p);
+  const observed=sim.transfer.map(r=>r.slice()),blank=sim.rows.map(r=>[r[0],r[2]]);
+  const derived=observed.map(([t,i],k)=>{if(t!==blank[k][0])throw Error("Matched blank time grid differs.");return [t,i-blank[k][1]];});
+  return {observed,derived,headers:wsModes.chrono.headers,controlHeaders:wsModes.chrono.headers,controlRows:blank,
+   controls:[["Synthetic matched blank","Charging-only response on the identical 201-sample time grid"],["Independent synthetic Ru and areal capacitance","500 Ω; 200 µF/cm²"],["Calculated ideal RC time constant",fvValue(p.ru*p.cap*p.area*1e-6,"s")]],
+   correction:"Iderived(t) = Iobserved(t) − Iblank(t). Both currents are signed, time-matched and in mA.",plot:[0,1],logX:true,axes:["log₁₀(t/s)","Signed I (mA)"],analysisSettings:{area:p.area,C:p.conc,n:p.n}};
+ }
+ throw Error("Unknown experimental case "+c.id);
+}
+function ecCaseWindow(c,data,id,derived=false){
+ const w=c.windows.find(x=>x.id===id);if(!w)throw Error("Unknown case interval");
+ const rows=derived?data.derived:data.observed,dimension=c.mode==="tafel"?1:0;
+ const selected=w.lo===undefined?rows.slice():rows.filter(r=>r[dimension]>=w.lo*(1-1e-12)&&r[dimension]<=w.hi*(1+1e-12));
+ if(selected.length<3)throw Error("Too few samples for the selected teaching interval.");
+ return selected;
+}
+function ecCaseAnalyze(c,data,id,derived=false){
+ const rows=ecCaseWindow(c,data,id,derived);
+ const settings={...data.analysisSettings};
+ // Preselect by the physical independent variable; tell the existing engine to
+ // include exactly this supplied subset, without a second, different window.
+ if(c.mode==="tafel"||c.mode==="chrono"){
+  const values=rows.map(r=>r[0]);settings.lo=Math.min(...values);settings.hi=Math.max(...values);
+ }
+ return {rows,settings,result:wsAnalyze(c.mode,rows,settings)};
+}
+function ecCasePlot(data,showControl=false){
+ const points=rows=>rows.map(r=>[data.logX?Math.log10(r[data.plot[0]]):r[data.plot[0]],r[data.plot[1]]]);
+ const series=[{label:"Original synthetic observation",points:points(data.observed)}];
+ if(showControl)series.push({label:"Derived after stated correction",dash:true,points:points(data.derived)});
+ const all=series.flatMap(s=>s.points),range=k=>{const lo=Math.min(...all.map(x=>x[k])),hi=Math.max(...all.map(x=>x[k])),pad=Math.max((hi-lo)*.055,1e-12);return [lo-pad,hi+pad];};
+ return fvPlot({series,xRange:range(0),yRange:range(1),xLabel:data.axes[0],yLabel:data.axes[1]});
+}
+function ecCaseFitMarkup(c,data,id,derived=false){
+ const {rows,settings,result:r}=ecCaseAnalyze(c,data,id,derived);
+ // Display the actual existing analyzer output and residuals, not an invented grade.
+ const residual=c.mode==="tafel"||c.mode==="chrono";
+ let chart="";
+ if(residual){
+  const pts=r.out.map(a=>[a[0],a[3]]),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),m=Math.max(1e-12,...ys.map(Math.abs))*1.12;
+  chart=fvPlot({series:[{label:"Fit residual",points:pts}],xRange:[Math.min(...xs),Math.max(...xs)],yRange:[-m,m],xLabel:c.mode==="tafel"?"log₁₀ |j / (mA/cm²)|":"t⁻¹/² (s⁻¹/²)",yLabel:c.mode==="tafel"?"Residual (V)":"Residual (mA)"});
+ }
+ return '<section class="ec-case-result"><h4>'+ (derived?"Derived trace":"Original observation")+'</h4><p>'+esc(r.summary)+'</p><p class="model-scope">'+rows.length+' included samples. '+(residual?"Residual = observation − fit. Axes scale independently to the residual magnitudes; compare the labeled values, not visual height alone.":"Sampled extrema; no kinetic parameter inferred.")+'</p>'+chart+(r.warnings.length?foundationList(r.warnings):"")+'<details><summary>Analysis settings and CSV columns</summary><p>'+esc(Object.entries(settings).map(([k,v])=>k+" = "+fvNum(v,7)).join(" · "))+'</p><p>'+esc(data.headers.join(", "))+'</p></details></section>';
+}
+function ecCaseQuestion(q,group){
+ return '<fieldset class="ec-case-question" data-ec-question="'+esc(group)+'"><legend>'+esc(q.question)+'</legend>'+q.options.map(([label],i)=>'<label class="study-choice"><input type="radio" name="ec-case-'+esc(group)+'" value="'+i+'"> '+esc(label)+'</label>').join("")+'<button type="button" data-ec-check="'+esc(group)+'">Check reasoning</button><p data-ec-feedback role="status"></p></fieldset>';
+}
+function ecCaseMarkup(c,url){
+ const data=ecCaseData(c);
+ const anchor='experimental-case';
+ const links=c.links.map(id=>{const n=kgRegistry().nodes.get(id);if(!n)throw Error("Missing case resource "+id);return '<li><a href="'+esc(kgURL(n,url))+'">'+esc(n.title)+'</a></li>';}).join("");
+ const analysisNode=kgRegistry().nodes.get("analysis:"+c.mode);
+ return '<div class="foundation-investigation ec-case" data-foundation-kind="'+esc(c.kind)+'" data-foundation-module="'+esc(c.id)+'" data-ec-case="'+esc(c.lesson)+'"><p class="model-scope"><strong>Constructed experimental reasoning case · synthetic data only · independent scientific review pending.</strong></p><h3>'+esc(c.title)+'</h3><p><strong>Learning objective:</strong> '+esc(c.objective)+'</p><p>'+esc(c.context)+'</p><h4>1. Inspect the observation</h4><p>'+esc(c.observation)+'</p><p class="model-scope">'+esc(c.known)+'</p><div data-ec-plot>'+ecCasePlot(data)+'</div><details><summary>Observation preview and column definitions</summary>'+wsTable(data.headers,data.observed,5)+'<p class="model-scope">First five rows shown. Original full numeric data can be exported below. All potentials and currents retain the stated sign convention.</p></details><h4>2. Consider competing explanations</h4>'+foundationList(c.hypotheses)+'<div data-ec-interactive hidden>'+ecCaseQuestion(c.decision,"decision")+'<h4>3. Request discriminating evidence</h4><p>'+esc(c.control)+'</p><div class="study-actions"><button type="button" data-ec-reveal>Reveal synthetic control evidence</button><button type="button" data-ec-reset>Reset case</button></div><section data-ec-control hidden><h4>Constructed control observations</h4><dl class="fv-values">'+data.controls.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join("")+'</dl><p>'+esc(data.correction)+'</p><div class="study-actions"><button type="button" data-ec-export="control">Export control CSV</button>'+(data.repeat?'<button type="button" data-ec-export="repeat">Export repeat scan CSV</button>':"")+'</div></section><h4>4. Analyze the data</h4><label>Analysis interval<select data-ec-window>'+c.windows.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.label)+'</option>').join("")+'</select></label><p class="model-scope">Uses the existing '+esc(wsModes[c.mode].title)+' engine. Fit windows are selected by the stated physical independent variable. No automated mechanism identification.</p><div data-ec-results></div><details><summary>Export and reproduce in Research</summary><p>All files are synthetic. Export the complete original first; selected-interval files reproduce the displayed analysis. Exported derived data retain the original acquisition order where applicable. Open the linked existing analyzer, load the appropriate CSV as headered data, reproduce the displayed settings, and run it. Do not apply a second correction to a derived file. Retain the independent control CSV and the correction formula with your report.</p><div class="study-actions"><button type="button" data-ec-export="original">Export complete original CSV</button><button type="button" data-ec-export="selected">Export selected original CSV</button><button type="button" data-ec-export="derived" hidden>Export selected derived CSV</button></div><p><a href="'+esc(kgURL(analysisNode,url))+'">Open existing Research analysis →</a></p></details><section data-ec-assessment hidden><h4>5. Interpret the evidence</h4>'+ecCaseQuestion(c.assessment,"assessment")+'</section><p data-ec-status role="status"></p></div><noscript><p>Enable JavaScript for staged controls, regression, formative feedback and CSV export.</p></noscript><h4>Scientific limitations</h4><p>'+esc(c.limitations)+'</p><details><summary>Connected scientific resources and literature</summary><ul>'+links+'</ul><p>See the assigned sources in this canonical lesson and the linked model/method pages. This case is an original constructed teaching dataset, not a reproduction of a published experiment.</p></details></div>';
+}
+
+const foundationModuleRenderers={"model-investigation":foundationModelInvestigation,"experimental-case":ecCaseMarkup};
+function foundationModuleMarkup(module,url){
  if(!Object.hasOwn(foundationModuleRenderers,module.kind))throw Error("Unsupported lesson module kind: "+module.kind);
- return foundationHeading("guided-investigation","Guided model investigation",foundationModuleRenderers[module.kind](module));
+ const isCase=module.kind==="experimental-case";
+ return foundationHeading(isCase?"experimental-case":"guided-investigation",isCase?"Experimental case study":"Guided model investigation",foundationModuleRenderers[module.kind](module,url));
 }
 function foundationFront(record){return foundationHeading("objectives","Learning objectives",foundationList(record.objectives))+foundationHeading("intuition","Physical intuition",foundationParagraphs(record.intuition));}
 function foundationTheory(record){return foundationHeading("derivation","Mathematical derivation",'<ol class="foundation-derivation">'+record.derivation.map(([equation,reason])=>'<li><div class="foundation-equation">'+esc(equation)+'</div><p>'+esc(reason)+'</p></li>').join("")+'</ol>')+foundationHeading("domain","Assumptions and domain",foundationParagraphs(record.domain));}
@@ -332,8 +411,8 @@ function page(route, url) {
         .join("");
   } else if (route.startsWith("learn/")) {
     const t=article(route.slice(6)),d=reactionDetails[t.id],m=t.tool?tool(t.tool):topicToolsV03[t.id]?.length?tool(topicToolsV03[t.id][0]):null;
-    const refs=assignedTopicRefs(t),education=curriculumRecords().find(r=>r.id===t.id),deep=foundationLessons[t.id];
-    const toc=[...(deep?[["objectives","Learning objectives"],["intuition","Physical intuition"]]:[]),["principle","Physical principles"],...(d?[["stoichiometry","Balanced reactions"],["mechanism","Mechanism & pathways"],...d.sections.map(([h],i)=>["reaction-"+i,h])]:[]),...(m?[["equations","Equations & symbols"]]:[]),...(deep?[["derivation","Mathematical derivation"],["domain","Assumptions and domain"],["guided-investigation","Guided model investigation"]]:[]),...(m?[["interactive","Interactive exploration"]]:[]),["experiment","Experimental design"],["limits","Interpretation & artifacts"],...(deep?[["interpretation","Data interpretation"],["misconceptions","Common misconceptions"]]:[]),["knowledge","Knowledge check"],...(Object.hasOwn(studyExerciseMeta,t.id)?[["practice","Interactive practice"]]:[]),...(deep?[["assessment","Extended knowledge assessment"]]:[]),["references","References"]];
+    const refs=assignedTopicRefs(t),education=curriculumRecords().find(r=>r.id===t.id),deep=foundationLessons[t.id],caseStudy=experimentalCases[t.id];
+    const toc=[...(deep?[["objectives","Learning objectives"],["intuition","Physical intuition"]]:[]),["principle","Physical principles"],...(d?[["stoichiometry","Balanced reactions"],["mechanism","Mechanism & pathways"],...d.sections.map(([h],i)=>["reaction-"+i,h])]:[]),...(m?[["equations","Equations & symbols"]]:[]),...(deep?[["derivation","Mathematical derivation"],["domain","Assumptions and domain"],["guided-investigation","Guided model investigation"]]:[]),...(m?[["interactive","Interactive exploration"]]:[]),["experiment","Experimental design"],["limits","Interpretation & artifacts"],...(deep?[["interpretation","Data interpretation"],["misconceptions","Common misconceptions"]]:[]),...(caseStudy?[["experimental-case","Experimental case study"]]:[]),["knowledge","Knowledge check"],...(Object.hasOwn(studyExerciseMeta,t.id)?[["practice","Interactive practice"]]:[]),...(deep?[["assessment","Extended knowledge assessment"]]:[]),["references","References"]];
     const routeAnchor=key=>url(route)+(url(route).startsWith("#/")?"?open=":"#")+key;
     const additional=[...new Set([...(d?.tools||[]),...(topicToolsV03[t.id]||[])])];
     const picker=additional.length&&m?'<label class="model-picker">Choose a scientific model<select id="article-model-picker">'+[...new Set([m.id,...additional])].map(id=>'<option value="'+esc(id)+'">'+esc(tool(id).title)+'</option>').join("")+'</select></label>':"";
@@ -343,7 +422,7 @@ function page(route, url) {
     (m?'<h2 id="equations">Equations and definitions</h2>'+typeset(m)+symbolTable(m.id)+'<p class="model-scope"><strong>Model assumptions.</strong> '+esc(m.scope)+'</p>':"")+
     (deep?foundationTheory(deep):"")+'<section class="example">'+kicker("WORKED EXAMPLE")+'<p>'+t.example+'</p></section>'+(deep?foundationModuleMarkup(deep.module):"")+
     (m?'<h2 id="interactive">Interactive exploration</h2><div class="embedded-model">'+picker+'<div id="active-model-description"><p>'+esc(m.question)+'</p></div>'+(Object.hasOwn(foundationVisuals,t.id)?'<p class="model-scope">The physical illustration follows the primary model parameters below. Change a parameter or load a guided scenario to compare states. Selecting another model retains its original controls and numerical output.</p>':"")+'<section id="model" data-article-model="'+m.id+'"></section><p id="active-model-link">'+a(toolPath(m.id),"Open full tool →")+'</p></div>':"")+
-    '<h2 id="experiment">Experimental design</h2><p>'+t.control+'</p>'+(deep?foundationParagraphs(deep.experiment):"")+studyLinks(t.id,url)+'<h2 id="limits">Limits of interpretation</h2><p>'+t.limit+'</p>'+(deep?foundationInterpretation(deep):"")+'<h2 id="knowledge">Knowledge check</h2><details class="check"><summary>Knowledge check · '+t.question+'</summary><p>'+t.answer+'</p></details>'+studyExerciseMarkup(t.id,url)+(deep?foundationAssessment(deep,url):"")+'<h2>Continue reading</h2><ul>'+t.related.map(id=>"<li>"+al(id)+"</li>").join("")+'</ul>'+libArticleNavigation(t.id,url)+kgOverview(t.id,url)+(additional.length?'<h2>Related interactive models</h2><ul>'+additional.map(id=>'<li>'+tl(id)+'</li>').join('')+'</ul>':'')+'<h2 id="references">Sources and further reading</h2>'+
+    '<h2 id="experiment">Experimental design</h2><p>'+t.control+'</p>'+(deep?foundationParagraphs(deep.experiment):"")+studyLinks(t.id,url)+'<h2 id="limits">Limits of interpretation</h2><p>'+t.limit+'</p>'+(deep?foundationInterpretation(deep):"")+(caseStudy?foundationModuleMarkup(caseStudy,url):"")+'<h2 id="knowledge">Knowledge check</h2><details class="check"><summary>Knowledge check · '+t.question+'</summary><p>'+t.answer+'</p></details>'+studyExerciseMarkup(t.id,url)+(deep?foundationAssessment(deep,url):"")+'<h2>Continue reading</h2><ul>'+t.related.map(id=>"<li>"+al(id)+"</li>").join("")+'</ul>'+libArticleNavigation(t.id,url)+kgOverview(t.id,url)+(additional.length?'<h2>Related interactive models</h2><ul>'+additional.map(id=>'<li>'+tl(id)+'</li>').join('')+'</ul>':'')+'<h2 id="references">Sources and further reading</h2>'+
     (refs.length?refs.map(i=>'<p><a href="'+sources[i][1]+'">'+sources[i][0]+'</a><br><span class="source-note">'+esc(sources[i][2])+'</span></p>').join(""):'<p>Topic-specific reference verification is pending. See the shared reference library; this lesson is not independently reviewed.</p>')+
     a("reference","Glossary and equation index →")+studyLessonMarkup(t.id,url)+"</article>";
   } else if (route === "virtual-lab")

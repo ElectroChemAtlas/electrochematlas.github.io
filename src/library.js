@@ -76,14 +76,14 @@ function libArticleNavigation(id,url){
 const kgTypes={
  lesson:"Lessons",equation:"Equations",model:"Models",reaction:"Reactions",material:"Materials",method:"Characterization",
  experiment:"Virtual experiments",advanced:"Advanced experiments",analysis:"Analysis modules",protocol:"Protocols",
- diagnostic:"Diagnostic entries",exercise:"Exercises",course:"Learning paths",definition:"Definitions",source:"Sources",workspace:"Workspaces"
+ diagnostic:"Diagnostic entries",exercise:"Exercises",case:"Experimental cases",course:"Learning paths",definition:"Definitions",source:"Sources",workspace:"Workspaces"
 };
 const kgRelations={
  reading:["Suggested reading","Suggested by"],prerequisite:["Suggested prerequisite","Prepares for"],model:["Related quantitative model","Illustrates or supports"],
  equation:["Equation represented by model","Model for this equation"],reaction:["Reaction context","Associated lesson"],
  material:["Material context","Associated lesson"],method:["Characterization context","Associated lesson or model"],
  experiment:["Synthetic experiment","Associated lesson, method or model"],analysis:["Related analysis","Associated scientific context"],
- protocol:["Teaching protocol","Associated lesson"],diagnostic:["Diagnostic reading","Associated lesson"],exercise:["Practice exercise","Associated lesson"],
+ protocol:["Teaching protocol","Associated lesson"],diagnostic:["Diagnostic reading","Associated lesson"],exercise:["Practice exercise","Associated lesson"],case:["Experimental reasoning case","Associated scientific context"],
  course:["Included in course","Course lessons"],definition:["Related definition","Associated lesson"],citation:["Assigned or cited source","Cited or assigned by"],workspace:["Related workspace","Associated resources"]
 };
 const kgAdvancedLessons={surface:"cv-method",nucleation:"nucleation",deposition:"deposition",eqcm:"eqcm-method",xps:"xps",ir:"infrared",xrd:"xrd",doubleStep:"chronoamperometry",cpeWarburg:"impedance"};
@@ -136,6 +136,7 @@ function kgRegistry(){
  trouble.forEach(([title,id,desc],i)=>add("diagnostic:"+i,"diagnostic",title,desc,"analyze",{anchor:troubleAnchor(i),aliases:id}));
  for(const [id,title,lesson] of libDiagnostics)add("diagnostic:guided-"+id,"diagnostic",title,"Rule-based checks; select the observed symptom. Not a diagnosis.","analyze",{params:{diagnostic:id},anchor:"lib-diagnostics",aliases:lesson});
  for(const [id,ex] of Object.entries(studyExerciseMeta))add("exercise:"+ex.id,"exercise",article(id).title+" — practice",ex.objective,artPath(id),{anchor:"practice"});
+ for(const c of Object.values(experimentalCases))add("case:"+c.id,"case",c.title,c.objective,artPath(c.lesson),{anchor:"experimental-case",aliases:c.hypotheses.join(" ")});
  for(const c of studyCourses())add("course:"+c.id,"course",c.title,c.objective,"paths",{anchor:"course-"+c.id});
  for(const [key,value] of Object.entries(glossary))add("definition:"+glossaryAnchor(key),"definition",key,value,"reference",{anchor:glossaryAnchor(key)});
  for(const [id,title,desc] of kgWorkspaces)add("workspace:"+id,"workspace",title,desc,id);
@@ -185,6 +186,10 @@ function kgRegistry(){
  trouble.forEach((p,i)=>edge(p[1],"diagnostic:"+i,"diagnostic","Existing diagnostic lesson assignment"));
  for(const [id,,lesson] of libDiagnostics)edge(lesson,"diagnostic:guided-"+id,"diagnostic","Existing guided checklist lesson assignment");
  for(const [id,ex] of Object.entries(studyExerciseMeta))edge(id,"exercise:"+ex.id,"exercise","Existing lesson practice assignment");
+ for(const c of Object.values(experimentalCases)){
+  const key="case:"+c.id;edge(c.lesson,key,"case","Canonical staged synthetic teaching module");
+  for(const id of c.links){const n=nodes.get(id);if(!n)throw Error("Missing experimental case resource "+id);if(n.type==="lesson")edge(id,key,"case","Curated teaching context");else edge(key,id,n.type==="analysis"?"analysis":n.type==="model"?"model":"experiment","Existing scientific engine or workflow used for case context");}
+ }
  for(const c of studyCourses())for(const id of c.lessons)edge(id,"course:"+c.id,"course","Existing course sequence");
  for(const [key,id] of Object.entries(studyGlossaryLessons))if(Object.hasOwn(glossary,key))edge(id,"definition:"+glossaryAnchor(key),"definition","Existing glossary-to-lesson link");
  for(const [id,,,lessons] of kgWorkspaces)for(const lesson of lessons)edge(lesson,"workspace:"+id,"workspace","Curated educational context");
@@ -213,7 +218,7 @@ function kgOverview(id,url){
 function kgEquationIndex(url){return models.map(m=>'<details class="panel equation-entry" id="equation-'+esc(m.id)+'"><summary>'+libLink(url,toolPath(m.id),esc(m.title))+'</summary>'+typeset(m)+symbolTable(m.id)+'<p>'+kgGraphLink("equation:"+m.id,url)+'</p></details>').join("");}
 function kgSourceIndex(url){return kgRegistry().sourceEntries.map(s=>'<p id="'+esc(s.anchor)+'"><a href="'+esc(s.href)+'">'+esc(s.title)+'</a><br>'+esc(s.description)+'<br>'+kgGraphLink(s.id,url,"Find citing Atlas resources →")+'</p>').join("");}
 function kgSearchExtras(){
- return [...kgRegistry().nodes.values()].filter(n=>["equation","source","advanced","exercise"].includes(n.type)).map(n=>[n.route,esc(n.title),esc(n.description),kgTypes[n.type],n.aliases+" "+n.id,n.anchor,n.params]);
+ return [...kgRegistry().nodes.values()].filter(n=>["equation","source","advanced","exercise","case"].includes(n.type)).map(n=>[n.route,esc(n.title),esc(n.description),kgTypes[n.type],n.aliases+" "+n.id,n.anchor,n.params]);
 }
 function kgOptions(q="",selected="interface"){
  const g=kgRegistry(),items=[...g.nodes.values()];return Object.entries(kgTypes).map(([type,label])=>{

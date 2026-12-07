@@ -611,6 +611,48 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         expect(p.locator('#source-0')).to_be_visible()
         p.goto(base+'knowledge-map/?focus=not-a-lesson')
         assert p.locator('#lib-map-select').input_value()=='interface'
+        # Staged experimental cases reuse canonical analyzers, export immutable synthetic data.
+        for lesson in ['cv-method','tafel-method','diffusion']:
+            p.goto(base+'learn/'+lesson+'/#experimental-case')
+            case=p.locator('[data-ec-case]')
+            expect(case).to_be_visible()
+            expect(case.locator('[data-ec-control]')).to_be_hidden()
+            expect(case.locator('[data-ec-results] .ec-case-result')).to_have_count(1)
+            case.locator('[data-ec-check="decision"]').click()
+            expect(case.locator('[data-ec-question="decision"] [data-ec-feedback]')).to_contain_text('Select an interpretation')
+            case.locator('[data-ec-question="decision"] input').first.check()
+            case.locator('[data-ec-check="decision"]').click()
+            assert case.locator('[data-ec-question="decision"] [data-ec-feedback]').inner_text()
+            case.locator('[data-ec-reveal]').click()
+            expect(case.locator('[data-ec-control]')).to_be_visible()
+            expect(case.locator('[data-ec-results] .ec-case-result')).to_have_count(2)
+            assert case.locator('[role=alert]').count()==0
+            assert case.locator('[data-ec-results]').inner_text().find('Derived trace')>=0
+            if lesson!='cv-method':
+                case.locator('[data-ec-window]').select_option(index=1)
+                expect(case.locator('[data-ec-status]')).to_contain_text('Original data are unchanged')
+            case.locator('[data-ec-question="assessment"] input').last.check()
+            case.locator('[data-ec-check="assessment"]').click()
+            assert case.locator('[data-ec-question="assessment"] [data-ec-feedback]').inner_text()
+            case.get_by_text('Export and reproduce in Research',exact=True).click()
+            with p.expect_download() as save:
+                case.locator('[data-ec-export="derived"]').click()
+            assert save.value.suggested_filename.startswith('atlas-synthetic-') and save.value.suggested_filename.endswith('.csv')
+            assert len(Path(save.value.path()).read_text().splitlines())>3
+            for width in [360,390,768,1440]:
+                p.set_viewport_size({'width':width,'height':900})
+                assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),('experimental case',lesson,width)
+                if i==0 and width in [360,1440]:
+                    p.locator('html').evaluate("el=>el.dataset.theme='light'")
+                    case.locator('[data-ec-results]').screenshot(path=f'screenshots/experimental-{lesson}-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
+            case.locator('[data-ec-reset]').click()
+            expect(case.locator('[data-ec-control]')).to_be_hidden()
+            expect(case.locator('[data-ec-results] .ec-case-result')).to_have_count(1)
+            expect(case.locator('[data-ec-question="decision"] input:checked')).to_have_count(0)
+            p.set_viewport_size({'width':1440,'height':900})
+        p.goto(base+'knowledge-map/?focus=case%3Atransient-blank-controls')
+        p.locator('#kg-open-resource').click()
+        expect(p.locator('#experimental-case')).to_be_visible()
         # Ten deep foundational lessons reuse canonical routes and model controls.
         for lesson in ['electron-balance','cell','electrochemical-potential','potential','reference-scale','interface','ohmic','exchange','diffusion','cv-method']:
             p.goto(base+'learn/'+lesson+'/')
@@ -1005,6 +1047,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     assert p.url.endswith('#/learn/rotation')
     p.go_back()
     expect(p.locator('#lib-map-select')).to_have_value('rotation')
+    p.goto(standalone+'#/learn/tafel-method?open=experimental-case')
+    p.locator('[data-ec-reveal]').click()
+    expect(p.locator('[data-ec-results] .ec-case-result')).to_have_count(2)
+    p.locator('[data-ec-window]').select_option('high')
+    expect(p.locator('[data-ec-status]')).to_contain_text('Original data are unchanged')
     p.goto(standalone+'#/learn/potential?open=guided-investigation')
     p.locator('[data-foundation-load="two-electron"]').click()
     expect(p.locator('#model [name=n]')).to_have_value('2')
