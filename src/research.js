@@ -427,10 +427,53 @@ function mpRender(id,path,m,i){
 function mpContext(id,url){
  const d=wsMechanisms[id];return '<p class="model-scope">'+esc(d.note)+'</p><p>Related: '+d.links.map(([r,l])=>'<a href="'+url(r)+'">'+esc(l)+'</a>').join(' · ')+'</p><details><summary>Scientific basis and limitations</summary><p>Formal stoichiometric teaching paths; no kinetics, activation barriers, probabilities, surface charge distribution or material-specific predictions. Independent scientific review pending.</p><ul>'+d.sources.map(([label,href])=>'<li><a href="'+href+'">'+esc(label)+'</a></li>').join("")+'</ul></details>';
 }
+// Compare complete stoichiometric paths in the same medium; never compare rates or energies implicitly.
+function mpCompare(id,a,b,m){
+ const A=mpTrace(id,a,m),B=mpTrace(id,b,m);
+ return {a:A,b:B,sameNet:mpSame(A.net,B.net)};
+}
+function mpCompareOptions(id,path,m){
+ return wsMechanisms[id].paths.filter(p=>p.id!==path&&mpMedia(p).includes(m));
+}
+function mpCompareMarkup(id,a,b,m){
+ const d=mpCompare(id,a,b,m),label=p=>wsMechanisms[id].paths.find(x=>x.id===p).label;
+ const card=(p,t)=>'<article class="mp-compare-card"><h4>'+esc(label(p))+'</h4>'+chemEq(t.overall)+'<p class="model-scope">'+t.rows.length+' formal events · '+(t.sites?t.sites+' modeled sites':'no surface states assumed')+'</p><ol>'+t.rows.map(r=>'<li><strong>'+esc(r.name)+'</strong>'+chemEq(r.eq)+'<p class="model-scope">'+esc(mpInventory(r.before))+' → '+esc(mpInventory(r.after))+'</p></li>').join("")+'</ol></article>';
+ return '<p class="notice">'+(d.sameNet?"Same net species balance; this does not establish a common microscopic mechanism.":"Different net species balances; do not compare rates or free-energy profiles without a common reference.")+'</p><div class="mp-compare-grid">'+card(a,d.a)+card(b,d.b)+'</div>';
+}
+// Only the original CHE models with matching canonical stoichiometry are embedded.
+// G values in eV per written reaction event, relative to the starting state.
+// Adsorption of molecular O2 is not a separate CHE state.
+const mpEnergySpec={
+ "orr-chemistry/associative":{labels:["O₂ + *","OOH*","O*","OH*","2H₂O + *"],fields:[["oh","ΔG(OH*) (eV)",1,-2,4],["o","ΔG(O*) (eV)",2.6,-2,6],["ooh","ΔG(OOH*) (eV)",4.2,0,7]],U:0.9,model:"che",ref:"https://doi.org/10.1021/jp047349j",note:"CHE reference H₂/H₂O and O₂; implicit water/proton bookkeeping. Separate molecular O₂ adsorption is not resolved. One electron consumed per CHE step."},
+ "oer/aem":{labels:["*","OH*","O*","OOH*","O₂ + *"],fields:[["oh","ΔG(OH*) (eV)",1,-2,4],["o","ΔG(O*) (eV)",2.6,-2,6],["ooh","ΔG(OOH*) (eV)",4.2,0,7]],U:1.5,model:"oer-che",ref:"https://doi.org/10.1021/jp047349j",note:"Conventional AEM CHE: H₂/H₂O reference; four one-electron oxidation steps. No lattice oxygen free energies are supplied."},
+ "her/volmer-heyrovsky":{labels:["*","H*","H₂ + *"],fields:[["h","ΔG(H*) (eV)",0.1,-2,2]],U:-0.1,model:"her-che",ref:"https://doi.org/10.1021/jp047349j",note:"H* referenced to ½H₂. Acid-reference Volmer–Heyrovsky sequence, one electron consumed per step; no Tafel pair or water-dissociation energy is assumed."}
+};
+function mpEnergy(id,path,m,p){
+ const s=mpEnergySpec[id+"/"+path];if(!s||m!=="acid")throw Error("No matching CHE profile for this pathway and medium");
+ if(!Number.isFinite(p.U)||p.U< -1||p.U>3)throw Error("Potential must be finite and between −1 and 3 V vs RHE");
+ for(const [k,l,,lo,hi] of s.fields)if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi)throw Error(l+" outside teaching input domain");
+ const g=s.model==="che"?che(p.oh,p.o,p.ooh,p.U):s.model==="oer-che"?oerCHE(p.oh,p.o,p.ooh,p.U):herCHE(p.h,p.U);
+ const delta=g.slice(1).map((x,i)=>x-g[i]);return {g,delta,labels:s.labels};
+}
+function mpEnergySVG(r){
+ const min=Math.min(...r.g),max=Math.max(...r.g),pad=Math.max(.15,(max-min)*.1),lo=min-pad,hi=max+pad;
+ const y=v=>172-(v-lo)/(hi-lo)*134,x=i=>54+i*284/(r.g.length-1);
+ return '<svg class="mp-energy-svg" viewBox="0 0 392 212" role="img" aria-label="Relative CHE state free energies in eV; no activation barriers"><title>Relative free energy, eV per written reaction</title><rect width="392" height="212" fill="#f8faf8" rx="8"/><g fill="#20362b" font-size="10" font-family="system-ui,sans-serif"><text x="12" y="16">G (eV)</text><path d="M38 27V180H365" fill="none" stroke="#667b70"/>'+[lo,(lo+hi)/2,hi].map(v=>'<text x="35" y="'+(y(v)+3)+'" text-anchor="end">'+v.toFixed(2)+'</text>').join("")+r.g.slice(1).map((v,i)=>'<path d="M'+(x(i)+15)+' '+y(r.g[i])+'L'+(x(i+1)-15)+' '+y(v)+'" stroke="#7b9188" stroke-dasharray="3 4" fill="none"/>').join("")+r.g.map((v,i)=>'<path d="M'+(x(i)-15)+' '+y(v)+'H'+(x(i)+15)+'" stroke="#225d45" stroke-width="3"/><text x="'+x(i)+'" y="'+(y(v)-6)+'" text-anchor="middle">'+v.toFixed(2)+'</text><text x="'+x(i)+'" y="197" text-anchor="middle">'+(i+1)+'</text>').join("")+'</g></svg>';
+}
+function mpEnergyFields(id,path,m,url){
+ const s=mpEnergySpec[id+"/"+path];
+ if(!s||m!=="acid")return '<p class="model-scope">No matched free-energy profile for this pathway and representation. An energy diagram is deliberately withheld.</p>';
+ const input=(k,l,v,lo,hi)=>'<label>'+esc(l)+'<input type="number" step="0.05" min="'+lo+'" max="'+hi+'" value="'+v+'" data-mp-energy="'+k+'"></label>';
+ return '<p>Illustrative user-adjustable energies, 298.15 K, unit standard activities and H₂ fugacity, potential vs RHE. Free energies are relative to the start in eV per written reaction event. '+esc(s.note)+' No activation barriers, kinetics, measured onset or material-specific prediction.</p><div class="mp-energy-fields">'+input("U","Potential U (V vs RHE)",s.U,-1,3)+s.fields.map(f=>input(...f)).join("")+'</div><div id="mp-energy-result" aria-live="polite"></div><p><a href="'+url("explore/"+s.model)+'">Open original CHE model</a> · <a href="'+s.ref+'">CHE scientific basis</a></p>';
+}
+function mpEnergyOutput(r){
+ return mpEnergySVG(r)+'<table class="mp-energy-table"><thead><tr><th>State</th><th>G (eV)</th><th>ΔG from previous (eV)</th></tr></thead><tbody>'+r.g.map((v,i)=>'<tr><td>'+esc(r.labels[i])+'</td><td>'+v.toFixed(3)+'</td><td>'+(i?r.delta[i-1].toFixed(3):"—")+'</td></tr>').join("")+'</tbody></table><p class="model-scope">Dashed connections are visual guides between thermodynamic states, not transition-state profiles.</p>';
+}
+
 function wsMechanismMarkup(id,url,library=false){
  if(!Object.hasOwn(wsMechanisms,id))return "";
  const d=wsMechanisms[id],opts=d.paths.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join("");
- return '<section class="science-figure mechanism-player" data-reaction="'+id+'"><div class="fig-title">Interactive molecular reaction pathways</div><p>Select one complete formal pathway. Alternative branches are separate; no molecular dynamics or kinetic prediction is implied.</p><div class="ws-buttons">'+(library?'<label>Reaction<select id="mp-reaction">'+Object.entries(wsMechanisms).map(([k,v])=>'<option value="'+k+'">'+v.title+'</option>').join("")+'</select></label>':"")+'<label>Pathway<select id="mp-path">'+opts+'</select></label><label>Representation<select id="mp-medium">'+mpOptionMedia(d.paths[0])+'</select></label><button type="button" id="mp-prev">Previous</button><button type="button" id="mp-next">Next</button><button type="button" id="mp-play">Play steps</button><button type="button" id="mp-reset">Reset</button><button type="button" id="mp-export">Export SVG</button></div><div id="mp-output" aria-live="polite">'+mpRender(id,d.paths[0].id,"acid",0)+'</div><div class="atom-legend"><span><i style="background:#b63434"></i> Oxygen</span><span><i style="background:#afc9ec"></i> Hydrogen</span><span><i style="background:#45545d"></i> Carbon</span><span><i style="background:#2d59a5"></i> Nitrogen</span><span><i style="background:#a0adbf"></i> Catalyst site</span></div><div id="mp-context">'+mpContext(id,url)+'</div></section>';
+ return '<section class="science-figure mechanism-player" data-reaction="'+id+'"><div class="fig-title">Interactive molecular reaction pathways</div><p>Select one complete formal pathway. Alternative branches are separate; no molecular dynamics or kinetic prediction is implied.</p><div class="ws-buttons">'+(library?'<label>Reaction<select id="mp-reaction">'+Object.entries(wsMechanisms).map(([k,v])=>'<option value="'+k+'">'+v.title+'</option>').join("")+'</select></label>':"")+'<label>Pathway<select id="mp-path">'+opts+'</select></label><label>Representation<select id="mp-medium">'+mpOptionMedia(d.paths[0])+'</select></label><button type="button" id="mp-prev">Previous</button><button type="button" id="mp-next">Next</button><button type="button" id="mp-play">Play steps</button><button type="button" id="mp-reset">Reset</button><button type="button" id="mp-export">Export SVG</button></div><div id="mp-output" aria-live="polite">'+mpRender(id,d.paths[0].id,"acid",0)+'</div><div class="atom-legend"><span><i style="background:#b63434"></i> Oxygen</span><span><i style="background:#afc9ec"></i> Hydrogen</span><span><i style="background:#45545d"></i> Carbon</span><span><i style="background:#2d59a5"></i> Nitrogen</span><span><i style="background:#a0adbf"></i> Catalyst site</span></div><div id="mp-context">'+mpContext(id,url)+'</div><details id="mp-comparison"><summary>Compare reaction pathways</summary><div id="mp-compare-controls"></div><div id="mp-compare-output" aria-live="polite"></div></details><details id="mp-energetics"><summary>Thermodynamic free-energy exploration</summary><div id="mp-energy-controls"></div></details></section>';
 }
 let wsMechanismTimer=null;
 function wsMountMechanism(url){
@@ -442,10 +485,19 @@ function wsMountMechanism(url){
  const draw=()=>{const t=mpTrace(id,path(),medium());el("output").innerHTML=mpRender(id,path(),medium(),i);el("prev").disabled=i===0;el("next").disabled=i===t.rows.length-1;el("play").disabled=reduce.matches;};
  el("prev").onclick=()=>{stop();i=Math.max(0,i-1);draw();};
  el("next").onclick=()=>{stop();i=Math.min(mpTrace(id,path(),medium()).rows.length-1,i+1);draw();};
- const reset=()=>{stop();i=0;draw();};const setMedia=()=>{const old=medium(),p=wsMechanisms[id].paths.find(x=>x.id===path());el("medium").innerHTML=mpOptionMedia(p);if(mpMedia(p).includes(old))el("medium").value=old;};el("path").onchange=()=>{setMedia();reset();};el("medium").onchange=reset;el("reset").onclick=reset;
+ const aux=()=>{
+  const choices=mpCompareOptions(id,path(),medium()),box=el("compare-controls"),out=el("compare-output");
+  box.innerHTML=choices.length?'<label>Compare with<select id="mp-compare-path">'+choices.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join("")+'</select></label>':'<p class="model-scope">No second path is available in this medium for this reaction family.</p>';
+  const compare=()=>{out.innerHTML=choices.length?mpCompareMarkup(id,path(),el("compare-path").value,medium()):"";};
+  if(choices.length)el("compare-path").onchange=compare;compare();
+  const ec=el("energy-controls");ec.innerHTML=mpEnergyFields(id,path(),medium(),url);
+  const fields=[...ec.querySelectorAll("[data-mp-energy]")],res=el("energy-result");
+  if(res){const update=()=>{try{res.innerHTML=mpEnergyOutput(mpEnergy(id,path(),medium(),Object.fromEntries(fields.map(e=>[e.dataset.mpEnergy,e.value.trim()===""?NaN:Number(e.value)]))));}catch(e){res.textContent=e.message;}};for(const e of fields)e.oninput=update;update();}
+ };
+ const reset=()=>{stop();i=0;draw();aux();};const setMedia=()=>{const old=medium(),p=wsMechanisms[id].paths.find(x=>x.id===path());el("medium").innerHTML=mpOptionMedia(p);if(mpMedia(p).includes(old))el("medium").value=old;};el("path").onchange=()=>{setMedia();reset();};el("medium").onchange=reset;el("reset").onclick=reset;
  if(el("reaction"))el("reaction").onchange=()=>{id=el("reaction").value;root.dataset.reaction=id;el("path").innerHTML=wsMechanisms[id].paths.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join("");el("context").innerHTML=mpContext(id,url);setMedia();reset();};
  el("play").onclick=()=>{if(reduce.matches)return;if(wsMechanismTimer!==null){stop();return;}i=0;draw();el("play").textContent="Pause";wsMechanismTimer=setInterval(()=>{if(!root.isConnected){clearInterval(wsMechanismTimer);wsMechanismTimer=null;return;}if(reduce.matches||i===mpTrace(id,path(),medium()).rows.length-1){stop();draw();return;}i++;draw();},2200);};
- el("export").onclick=()=>{const row=mpTrace(id,path(),medium()).rows[i];wsDownload("atlas-"+id+"-"+path()+"-"+medium()+"-"+(i+1)+".svg",mpSVG(row,medium()),"image/svg+xml");};draw();
+ el("export").onclick=()=>{const row=mpTrace(id,path(),medium()).rows[i];wsDownload("atlas-"+id+"-"+path()+"-"+medium()+"-"+(i+1)+".svg",mpSVG(row,medium()),"image/svg+xml");};draw();aux();
 }
 const legacyReactionSectionV05=reactionSection;
 reactionSection=function(id,url){const html=legacyReactionSectionV05(id);return html.replace('<h2 id="mechanism">Reaction mechanism and pathways</h2>','<h2 id="mechanism">Reaction mechanism and pathways</h2>'+wsMechanismMarkup(id,url));};
