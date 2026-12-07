@@ -10,7 +10,7 @@ const defaults=mode=>Object.fromEntries(s.wsModes[mode].fields.map(([k,,v])=>[k,
 test("All experiment and research links exist",()=>{
  assert.equal(s.wsExperiments.length,19);assert.equal(Object.keys(s.wsModes).length,8);
  for(const e of s.wsExperiments){assert.ok(s.topics.some(t=>t.id===e.lesson),e.lesson);if(e.model)assert.ok(s.models.some(m=>m.id===e.model),e.model);}
- for(const [route,marker] of [["virtual-lab",'id="virtual-workspace"'],["research",'id="advanced-analysis"'],["audit","79 article review records"]])assert.ok(s.page(route,r=>"/"+r+"/").includes(marker),route);
+ for(const [route,marker] of [["virtual-lab",'id="virtual-workspace"'],["research",'id="advanced-analysis"'],["audit",s.topics.length+" article review records"]])assert.ok(s.page(route,r=>"/"+r+"/").includes(marker),route);
 });
 for(const e of s.wsExperiments){
  test("Virtual experiment finite, reproducible and responsive: "+e.id,()=>{

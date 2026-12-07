@@ -1,7 +1,7 @@
 # ElectroChem Atlas roadmap
 
 ## Version 0.3 — target expansion
-- 14 chapters, 79 lessons, 80 distinct interactive models, 20 reaction modules, 50 teaching laboratory protocols, 15 learning pathways.
+- 14 chapters, 78 lessons, 80 distinct interactive models, 20 reaction modules, 50 teaching laboratory protocols, 15 learning pathways.
 - Original reaction-network diagrams and native MathML, with explicit model scope and unit conventions.
 - All new models linked to relevant articles and usable through in-article model selectors and the interactive workbench.
 - Existing browser and offline routes, data-analysis workbench, original identity and licensing retained.

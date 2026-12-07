@@ -2,6 +2,7 @@ import {
   readFileSync as read,
   writeFileSync as write,
   mkdirSync as mkdir,
+  rmSync as rm,
 } from "node:fs";
 import { join, relative } from "node:path";
 import vm from "node:vm";
@@ -55,6 +56,8 @@ function template(attrs, title, styles, html, js, pwa = "") {
     "</body></html>"
   );
 }
+// dist is generated output; clean retired routes before publishing or rebuilding locally.
+rm("dist", { recursive: true, force: true });
 mkdir("dist/assets", { recursive: true });
 buildIcons();
 write("dist/favicon.svg", logo);

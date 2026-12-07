@@ -30,6 +30,17 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         if p is not None:p.context.close()
         p=new_test_page()
         base=f'http://127.0.0.1:{server.server_port}/'+('electrochem-atlas/' if i else '')
+        # Retired case is absent from both the published site and the generated offline application.
+        assert not (here/'dist/learn/pd-case/index.html').exists()
+        for asset in ['assets/atlas.js','offline.html','sw.js']:
+            body=(here/'dist'/asset).read_text()
+            for removed in ['pd-case','Peroxide yield above 100%','Pd appears to give two electrons','Seven controls for an apparent two-electron result']:
+                assert removed not in body,(asset,removed)
+        p.goto(base+'analyze/')
+        assert p.locator('#symptom-0,#symptom-1').count()==0
+        expect(p.locator('#symptom-2 summary')).to_have_text('ECSA changes between cycles')
+        p.goto(base+'search/?q=Pd+appears+to+give+two+electrons')
+        assert p.locator('a[href*="pd-case"],a[href*="symptom-1"]').count()==0
         for file in sorted((here/'dist').rglob('index.html')):
             route=file.parent.relative_to(here/'dist').as_posix()
             route='' if route=='.' else route+'/'
@@ -342,7 +353,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         dp.context.close()
         for width in [360,390,768,1440]:
             p.set_viewport_size({'width':width,'height':900})
-            for route in ['','rights/','surface-explorer/','mechanism-library/','advanced-lab/','comparison/','materials/','materials/pd/','characterization/','characterization/atr-seiras/','knowledge-map/','virtual-lab/','research/','audit/','learn/cpe-method/','learn/warburg-method/','learn/xrd/','learn/pd-case/','learn/oer/','learn/her/','learn/quinone-redox/','learn/urea-oxidation/','explore/finite-diffusion-block/','explore/','paths/','learn/potential/','explore/rrde/','explore/oer-che/','reference/','lab/','analyze/','reactions/']:
+            for route in ['','rights/','surface-explorer/','mechanism-library/','advanced-lab/','comparison/','materials/','materials/pd/','characterization/','characterization/atr-seiras/','knowledge-map/','virtual-lab/','research/','audit/','learn/cpe-method/','learn/warburg-method/','learn/xrd/','learn/orr-balance/','learn/oer/','learn/her/','learn/quinone-redox/','learn/urea-oxidation/','explore/finite-diffusion-block/','explore/','paths/','learn/potential/','explore/rrde/','explore/oer-che/','reference/','lab/','analyze/','reactions/']:
                 p.goto(base+route)
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),(route,width,p.evaluate('Array.from(document.querySelectorAll("main *")).filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,8).map(e=>[e.tagName,e.className?.baseVal||e.className,e.getBoundingClientRect().right])'))
             if width in (360,1440) and i==0:
@@ -668,7 +679,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         with p.expect_download() as save:p.locator('#ws-png').click()
         assert save.value.suggested_filename=='atlas-rrde-plot.png'
         p.locator('#ws-raw').fill('x,y,z\n0,1,=3');p.locator('#ws-analyze').click();assert p.locator('#ws-export').is_disabled()
-        p.goto(base+'audit/');assert '79 article review records' in p.locator('main').inner_text();assert '80 model review records' in p.locator('main').inner_text()
+        p.goto(base+'audit/');assert '78 article review records' in p.locator('main').inner_text();assert '80 model review records' in p.locator('main').inner_text()
         p.goto(base+'learn/orr-chemistry/');assert 'Step 1 of 5' in p.locator('#mp-output').inner_text()
         p.locator('#mp-medium').select_option('alkaline');p.locator('#mp-next').click()
         assert 'OOH* + OH⁻' in p.locator('#mp-output').inner_text()

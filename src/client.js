@@ -396,7 +396,7 @@ function searchResults(q) {
       d,
       "Diagnostic",
       id,
-      "symptom-" + i,
+      troubleAnchor(i),
     ]),
     ...Object.entries(glossary).map(([k, v]) => [
       "reference",

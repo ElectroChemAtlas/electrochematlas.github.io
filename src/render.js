@@ -184,8 +184,8 @@ function page(route, url) {
       a("research","Open advanced research analysis →","solid") + libDiagnosticMarkup() + dataWorkbenchMarkup() + "<h2>Experimental diagnostics</h2>" + trouble
         .map(
           ([s, id, d], i) =>
-            '<details class="panel" id="symptom-' +
-            i +
+            '<details class="panel" id="' +
+            troubleAnchor(i) +
             '"><summary>' +
             s +
             "</summary><p>" +
@@ -236,24 +236,9 @@ function page(route, url) {
       "</summary><p>" +
       ans +
       "</p></details>";
-    if (id === "pd-case")
-      extra +=
-        '<h2 id="controls">Seven controls for an apparent two-electron result</h2>' +
-        orrControls
-          .map(
-            ([label, goal, limit]) =>
-              '<details class="panel"><summary>' +
-              label +
-              "</summary><p>" +
-              goal +
-              "</p><p><strong>Interpretive limit.</strong> " +
-              limit +
-              "</p></details>",
-          )
-          .join("");
     extra +=
       '<div class="sequence">' +
-      kicker("ORR LEARNING SEQUENCE · " + (i + 1) + " OF 6") +
+      kicker("ORR LEARNING SEQUENCE · " + (i + 1) + " OF " + orrSequence.length) +
       "<ol>" +
       orrSequence
         .map(

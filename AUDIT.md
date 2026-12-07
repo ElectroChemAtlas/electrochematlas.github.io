@@ -89,3 +89,8 @@ Initial exact-head a7458b62e1946a9a52b945ce816a7ded157884fa passed numerical/bui
 
 ## Phase D production quality audit (7 December 2026)
 Production base f6a24de8443a265fb7906bba5e296e8ce7d82352 verified: workflow 47821863955, screenshot artifact 16060787518, Pages artifact 16061675068. Independent artifact benchmarks and concrete plot tick/viewport findings in PHASE_D_AUDIT.md. Corrective branch adds adaptive tick labels, saved viewport persistence and noisy-model regression coverage. New exact-head CI required; no production merge or release authorization.
+
+## Approved editorial cleanup — 7 December 2026
+Remove two overly case-specific experimental diagnostics, the dedicated palladium case lesson, its seven-control case-specific panel, related case questions and all public registry references. General ORR/RRDE, materials, valid numerical limits, calibration, peroxide chemistry and uncertainty remain. Preserve existing diagnostic fragment IDs, recalculate the sequence length and lesson count, and clean generated dist before rebuilding so removed routes cannot survive an incremental build. Historical audit counts above reflect the revision at which they were recorded. No other candidate content removed pending maintainer review. No release/version or license changes.
+
+Initial removal head e7ab197d16180647beb6dbd40414ec7994da1f74: 339/341 passed; the two failed assertions expected the historical 79-article count, while the actual approved count is 78. Update homepage, audit-page and browser count expectations while retaining all other checks. Full exact-head rerun required.
