@@ -60,6 +60,6 @@ test("CV cursor uses exact existing waveform samples and preserves acquisition o
   assert.equal(a.series.length,801);near(first.e,end.e);near(first.e,-vertex.e);near(vertex.t,end.t/2);
   assert.equal(first.branch,"Initial state");assert.equal(vertex.branch,"Switching vertex");assert.equal(end.branch,"End of return sweep");
   assert.ok(a.series.every((row,i)=>i===0||row[0]>a.series[i-1][0]));
-  for(const index of [0,200,400,600,800]){const x=s.fvCVSample(a,index);assert.deepEqual([x.t,x.e,x.i],Array.from(a.series[index]));assert.ok(!/NaN|Infinity|undefined/.test(s.fvMarkup(a,index))); }
+  for(const index of [0,200,400,600,800]){const x=s.fvCVSample(a,index);assert.deepEqual([x.t,x.e,x.i],Array.from(a.series[index]));const html=s.fvMarkup(a,index);assert.ok(!/NaN|Infinity|undefined/.test(html));assert.equal(html.split('class="fv-cv-item"').length,3); }
  }
 });

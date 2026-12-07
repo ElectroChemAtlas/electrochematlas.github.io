@@ -437,7 +437,7 @@ function fvCVPlots(state,index){
  const s=fvCVSample(state,index);
  const a={series:[{label:"Potential waveform",points:state.series.map(([t,e])=>[t,e])}],xRange:state.timeRange,yRange:state.eRange,xLabel:"Time (s)",yLabel:"E − E½ (V)",marker:[s.t,s.e]};
  const b={series:[{label:"Cathodic-going",points:state.series.slice(0,state.half+1).map(([,e,i])=>[e,i])},{label:"Return",dash:true,points:state.series.slice(state.half).map(([,e,i])=>[e,i])}],xRange:state.eRange,yRange:state.iRange,xLabel:"E − E½ (V)",yLabel:"Current (mA)",marker:[s.e,s.i]};
- return '<div class="fv-cv-grid">'+fvPlot(a)+fvPlot(b)+'</div>';
+ return '<div class="fv-cv-grid"><div class="fv-cv-item">'+fvPlot(a)+'</div><div class="fv-cv-item">'+fvPlot(b)+'</div></div>';
 }
 function fvCursorSummary(state,index){
  const s=fvCVSample(state,index);

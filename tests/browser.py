@@ -640,6 +640,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                         figure.screenshot(path=f'screenshots/physical-cv-dark-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
             p.set_viewport_size({'width':1440,'height':900})
         p.goto(base+'learn/cv-method/')
+        assert p.locator('.fv-cv-grid > .fv-cv-item').count()==2
+        for item in p.locator('.fv-cv-grid > .fv-cv-item').all():
+            assert item.locator('svg').count()==1 and item.locator('.fv-legend').count()==1
         scrub=p.locator('[data-fv-scrub]')
         scrub.focus();p.keyboard.press('End')
         expect(scrub).to_have_value('800')
