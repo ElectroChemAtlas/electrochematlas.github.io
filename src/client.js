@@ -359,6 +359,7 @@ function mountModel(m) {
 }
 function searchResults(q) {
   const records = [
+    ...Object.entries(wsMechanisms).map(([id,d])=>["learn/"+id,d.title+" molecular pathways",d.note,"Mechanism",d.paths.map(p=>p.label).join(" ")]),
     ...libMaterials.map(m=>["materials/"+m[0],m[2],m[5],"Material",m.join(" ")]),
     ...libMethods.map(m=>["characterization/"+m[0],m[1],m[4],"Characterization",m.join(" ")]),
     ...wsExperiments.map(e=>["virtual-lab",e.title,e.scope,"Virtual experiment",e.id]),
@@ -480,7 +481,7 @@ function init() {
   mountFigureControls();
   if (route === "virtual-lab") wsMountLab(url);
   if (route === "research") wsMountAnalysis();
-  wsMountMechanism();
+  wsMountMechanism(url);
   if (route === "search") {
     let input = document.querySelector("input[name=q]");
     input.value = query.get("q") || "";

@@ -292,34 +292,111 @@ function wsMountAnalysis(){
 }
 
 
-// The player uses the same atom/charge/site-balanced equations as each article.
-// Alternative branches are explicitly marked, never animated as sequential steps.
+// B3: explicit species composition and schematic molecular geometry.
+// Surface species use formal neutral-adsorbate bookkeeping, not actual partial charges.
+const mpSpecies={
+ "*":[0,0,0,1,[],[]],"e⁻":[0,0,-1,0,[],[]],
+ "H⁺":[1,0,1,0,[["H",0,0]],[]],"H₂":[2,0,0,0,[["H",-11,0],["H",11,0]],[[0,1]]],
+ "O₂":[0,2,0,0,[["O",-12,0],["O",12,0]],[[0,1]]],
+ "H₂O":[2,1,0,0,[["O",0,-6],["H",-14,9],["H",14,9]],[[0,1],[0,2]]],
+ "OH⁻":[1,1,-1,0,[["O",-8,0],["H",12,0]],[[0,1]]],
+ "H₂O₂":[2,2,0,0,[["O",-12,0],["O",12,0],["H",-23,-15],["H",23,15]],[[0,1],[0,2],[1,3]]],
+ "HO₂⁻":[1,2,-1,0,[["O",-12,0],["O",12,0],["H",-23,-15]],[[0,1],[0,2]]],
+ "O₂*":[0,2,0,1,[["O",0,0],["O",16,-20]],[[0,1]]],
+ "OOH*":[1,2,0,1,[["O",0,0],["O",16,-20],["H",32,-12]],[[0,1],[1,2]]],
+ "O*":[0,1,0,1,[["O",0,0]],[]],"OH*":[1,1,0,1,[["O",0,0],["H",14,-16]],[[0,1]]],"H*":[1,0,0,1,[["H",0,0]],[]]
+}; // [H,O,charge,sites,atoms,bonds]
+const mpPath=(id,label,sites,steps,overall=[0,1])=>({id,label,sites,steps,overall});
 const wsMechanisms={
- "orr-chemistry":[["O₂ + *","O₂*"],["O₂*","OOH*"],["OOH*","O*"],["O*","OH*"],["OH*","*"],["OOH*","*"]],
- oer:[["*","OH*"],["OH*","O*"],["O*","OOH*"],["OOH*","O₂ + *"]],
- her:[["*","H*"],["H*","H₂ + *"],["2H*","H₂ + 2*"]],
- hor:[["H₂ + 2*","2H*"],["H*","*"],["H₂ + *","H*"]]
+ "orr-chemistry":{title:"ORR",paths:[mpPath("associative","Associative 4e⁻",1,[0,1,2,3,4]),mpPath("peroxide","Competing 2e⁻ peroxide release",1,[0,1,5],[2,3]),mpPath("dissociative","Dissociative 4e⁻ (two sites)",2,["diss",3,4,3,4]),mpPath("sequential","Sequential 2+2e⁻",1,[0,1,5,"peroxide"])],note:"Peroxide escape is not total peroxide formation. Further reduction, chemical loss and O₂ recycling can occur. Dissociation assumes two available sites; sequential HPRR is shown as a net reaction, not an asserted elementary step.",sources:[["Selective oxygen reduction reaction: mechanism understanding, catalyst design and practical application","https://doi.org/10.1039/D4SC02853H"],["Electrocatalysis: From Planar Surfaces to Nanostructured Interfaces","https://doi.org/10.1021/acs.chemrev.4c00133"],["Twenty years after: scaling relations in oxygen electrocatalysis and beyond","https://doi.org/10.1039/D5CS00597C"]],links:[["learn/hpor","Peroxide chemistry"],["explore/rrde","RRDE"],["explore/che","Associative CHE energetics"],["characterization/dems","DEMS"]]},
+ oer:{title:"OER",paths:[mpPath("aem","Adsorbate evolution (AEM)",1,[0,1,2,3])],note:"Illustrative single-site AEM. Lattice oxygen participation, adjacent-site coupling and reconstruction are possible on specific materials. Isotope exchange controls, oxygen inventory and operando spectroscopy constrain alternatives; no universal lattice oxygen cycle is assumed.",sources:[["Activating lattice oxygen redox reactions in metal oxides to catalyse oxygen evolution","https://doi.org/10.1038/nchem.2695"],["Twenty years after: scaling relations in oxygen electrocatalysis and beyond","https://doi.org/10.1039/D5CS00597C"]],links:[["explore/oer-che","AEM CHE energetics"],["explore/faradaic-efficiency","Product balance"],["characterization/xas","XAS"]]},
+ her:{title:"HER",paths:[mpPath("volmer-heyrovsky","Volmer–Heyrovsky",1,[0,1]),mpPath("volmer-tafel","Volmer–Tafel",2,[0,0,2])],note:"H* is surface hydrogen, not bulk absorption or hydride. Water is the formal proton donor in alkaline media. A Tafel slope or hydrogen adsorption energy alone does not identify a kinetic pathway.",sources:[["The hydrogen evolution reaction: from material to interfacial descriptors","https://doi.org/10.1039/C9SC03831K"],["New insights into the electrochemical hydrogen oxidation and evolution reaction mechanism","https://doi.org/10.1039/C4EE00440J"]],links:[["explore/her-che","Hydrogen adsorption energetics"],["explore/tafel","Tafel analysis"],["materials/pd","Surface versus bulk hydrogen"]]},
+ hor:{title:"HOR",paths:[mpPath("tafel-volmer","Tafel–Volmer",2,[0,1,1]),mpPath("heyrovsky-volmer","Heyrovsky–Volmer",1,[2,1])],note:"Formal reverse sequences do not establish which path dominates at a given potential, pH or surface state. Hydrogen transport and poisoning can obscure kinetics.",sources:[["New insights into the electrochemical hydrogen oxidation and evolution reaction mechanism","https://doi.org/10.1039/C4EE00440J"]],links:[["explore/kinetics","Electrode kinetics"],["explore/levich","Mass transport"],["learn/her","Hydrogen evolution"]]}
 };
-function wsMechanismMarkup(id){
- const states=wsMechanisms[id],steps=reactionDetails[id]?.steps;if(!states||!steps)return "";
- return '<section class="science-figure mechanism-player" data-reaction="'+id+'"><div class="fig-title">Interactive formal reaction steps</div><p>Choose an electrolyte and step through the formal surface states. Alternative branches are labeled; animation is a teaching sequence, not a physical trajectory or reaction-rate model.</p><div class="ws-buttons"><label>Representation<select id="mp-medium"><option value="acid">Acid</option><option value="alkaline">Alkaline</option></select></label><button id="mp-prev">Previous</button><button id="mp-next">Next</button><button id="mp-play">Play steps</button></div><div id="mp-output" aria-live="polite"></div><div class="atom-legend"><span><i style="background:#d34b4b"></i> Oxygen</span><span><i style="background:#659fe9"></i> Hydrogen</span><span><i style="background:#a0adbf"></i> Catalyst</span></div></section>';
+// Exact canonical species labels mapped to explicit composition; no formula parser.
+function mpParse(eq){
+ const sides=eq.split(/ → | ⇌ /);if(sides.length!==2)throw Error("Invalid equation: "+eq);
+ return sides.map(side=>{const d={};for(const token of side.split(" + ")){const [,n,k]=token.match(/^(\d+)?(.+)$/)||[];if(!Object.hasOwn(mpSpecies,k)||!Number.isSafeInteger(Number(n||1))||Number(n||1)<=0)throw Error("Unknown or invalid species: "+token);d[k]=(d[k]||0)+Number(n||1);}return d;});
+}
+function mpSum(side){const sum=[0,0,0,0];for(const [k,n] of Object.entries(side)){if(!Object.hasOwn(mpSpecies,k)||!Number.isSafeInteger(n)||n<=0)throw Error("Invalid inventory: "+k);for(let i=0;i<4;i++)sum[i]+=n*mpSpecies[k][i];}return sum;}
+function mpDelta(a,b){const d={};for(const k of new Set([...Object.keys(a),...Object.keys(b)])){const n=(b[k]||0)-(a[k]||0);if(n)d[k]=n;}return d;}
+function mpAdd(a,b){const d={...a};for(const [k,n] of Object.entries(b)){d[k]=(d[k]||0)+n;if(!d[k])delete d[k];}return d;}
+function mpSame(a,b){return Object.keys(mpDelta(a,b)).length===0;}
+function mpEquation(d){const side=s=>Object.entries(d).filter(([,n])=>n*s>0).map(([k,n])=>(Math.abs(n)===1?"":Math.abs(n))+k).join(" + ")||"—";return side(-1)+" → "+side(1);}
+function mpTrace(id,path,medium){
+ if(!Object.hasOwn(wsMechanisms,id)||!["acid","alkaline"].includes(medium))throw Error("Unsupported reaction or medium");
+ const p=wsMechanisms[id].paths.find(x=>x.id===path);if(!p)throw Error("Unsupported pathway");return mpValidatePath(id,p,medium);
+}
+function mpValidatePath(id,p,medium){
+ if(!["acid","alkaline"].includes(medium)||![1,2].includes(p.sites)||!p.steps.length)throw Error("Invalid pathway domain");
+ const m=medium==="acid"?0:1;let state={"*":p.sites},net={},rows=[];
+ for(const n of p.steps){
+  let name,eq;
+  if(n==="diss"){name="Dissociative adsorption";eq="O₂ + 2* → 2O*";}
+  else if(n==="peroxide"){name="Further peroxide reduction (net reaction, not an elementary step)";eq=reactionDetails.hpor.equations[m?2:0][1];}
+  else if(typeof n==="object"){name=n.name;eq=n.equations[m];}
+  else{const [label,acid,alk]=reactionDetails[id].steps[n];name=label;eq=m?alk:acid;}
+  const [left,right]=mpParse(eq),a=mpSum(left),b=mpSum(right);
+  if(a.some((v,i)=>v!==b[i]))throw Error("Unbalanced step: "+eq);
+  const before={...state};
+  for(const [k,v] of Object.entries(left))if(mpSpecies[k][3]){if((state[k]||0)<v)throw Error("Unavailable surface state: "+eq);state[k]-=v;if(!state[k])delete state[k];}
+  for(const [k,v] of Object.entries(right))if(mpSpecies[k][3])state[k]=(state[k]||0)+v;
+  if(mpSum(state)[3]!==p.sites)throw Error("Site inventory changed");
+  net=mpAdd(net,mpDelta(left,right));rows.push({id:id+"-"+n,name,eq,left,right,before,after:{...state},net:{...net}});
+ }
+ const overall=reactionDetails[id].equations[p.overall[m]][1],expected=mpDelta(...mpParse(overall));
+ if(!mpSame(net,expected)||!mpSame(state,{"*":p.sites}))throw Error("Path must regenerate sites and match net equation");
+ return {rows,overall,net,sites:p.sites};
+}
+function mpMolecule(k,x,y,ads=false){
+ const g=mpSpecies[k][4],b=mpSpecies[k][5];
+ if(k==="e⁻")return '<text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" fill="#263e6c" font-weight="bold">e⁻</text>';
+ let svg=ads&&g.length?'<path d="M'+x+' '+(y+26)+'L'+x+' '+y+'" stroke="#456273" stroke-width="2.5"/>':"";
+ for(const [i,j] of b)svg+='<path d="M'+(x+g[i][1])+' '+(y+g[i][2])+'L'+(x+g[j][1])+' '+(y+g[j][2])+'" stroke="#456273" stroke-width="3"/>';
+ for(const [a,dx,dy] of g){const X=x+dx,Y=y+dy,r=a==="O"?10:7;svg+='<circle cx="'+X+'" cy="'+Y+'" r="'+r+'" fill="'+(a==="O"?"#b63434":"#afc9ec")+'" stroke="#456273" stroke-width=".8"/><text x="'+X+'" y="'+(Y+3)+'" text-anchor="middle" fill="'+(a==="O"?"#fff":"#182c46")+'" font-size="9" font-weight="bold">'+a+'</text>';}
+ return svg;
+}
+function mpSVG(row,medium){
+ const side=(state,inventory,x,heading)=>{
+  let s='<g transform="translate('+x+' 0)"><rect x="2" y="3" width="216" height="207" rx="8" fill="#f8faf8" stroke="#9caaa3"/><text x="110" y="21" font-size="13" font-weight="bold" text-anchor="middle">'+heading+'</text>';
+  const list=Object.entries(state).flatMap(([k,n])=>Array(n).fill(k));
+  list.forEach((k,i)=>{const X=list.length===1?110:65+90*i;s+='<rect x="'+(X-22)+'" y="94" width="44" height="25" rx="5" fill="#a0adbf" stroke="#456273"/><text x="'+X+'" y="111" text-anchor="middle" font-size="11">'+(k==="*"?"free *":"site")+'</text>'+mpMolecule(k,X,68,true);});
+  s+='<path d="M17 130H203" stroke="#9caaa3"/><text x="110" y="143" text-anchor="middle" font-size="10">Electrolyte / gas / electrons</text>';
+  const bulk=Object.entries(inventory).filter(([k])=>!mpSpecies[k][3]);bulk.forEach(([k,n],i)=>{const X=110+(i-(bulk.length-1)/2)*65;s+=mpMolecule(k,X,170)+'<text x="'+X+'" y="200" text-anchor="middle" font-size="11">'+(n===1?"":n+" × ")+esc(k)+'</text>';});return s+'</g>';
+ };
+ return '<svg xmlns="http://www.w3.org/2000/svg" class="mp-diagram" viewBox="0 0 464 215" role="img" aria-label="'+esc(row.eq)+'; schematic before and after states, '+medium+'"><title>'+esc(row.eq)+'</title><g font-family="system-ui,sans-serif" fill="#20362b">'+side(row.before,row.left,0,"Before")+side(row.after,row.right,244,"After")+'<text x="232" y="110" font-size="23" text-anchor="middle">→</text></g></svg>';
+}
+function mpInventory(s){return Object.entries(s).map(([k,n])=>(n===1?"":n+" × ")+k).join(", ");}
+function mpRender(id,path,m,i){
+ const t=mpTrace(id,path,m),r=t.rows[i];if(!r)throw Error("Unsupported step");
+ const signed=(n,k)=>Math.abs(n)+" "+k+" "+(n<0?"consumed":n>0?"produced":"net");
+ return '<p class="meta">Step '+(i+1)+' of '+t.rows.length+' · '+esc(wsMechanisms[id].paths.find(p=>p.id===path).label)+'</p><h3>'+esc(r.name)+'</h3>'+mpSVG(r,m)+chemEq(r.eq)+'<p class="model-scope">Surface before: '+esc(mpInventory(r.before))+'; after: '+esc(mpInventory(r.after))+'. Icons are schematic species, not coordinates or trajectories. Bonds are not calculated bond orders.</p><p><strong>Cumulative net bookkeeping:</strong> '+esc(["e⁻","H⁺","OH⁻"].map(k=>signed(r.net[k]||0,k)).join("; "))+'</p>'+chemEq(mpEquation(r.net))+'<p><strong>Complete pathway:</strong></p>'+chemEq(t.overall)+'<p class="model-scope">'+(i===t.rows.length-1?"Cycle complete: all "+t.sites+" site(s) regenerated.":"Surface inventory: "+t.sites+" conserved site(s).")+'</p>';
+}
+function mpContext(id,url){
+ const d=wsMechanisms[id];return '<p class="model-scope">'+esc(d.note)+'</p><p>Related: '+d.links.map(([r,l])=>'<a href="'+url(r)+'">'+esc(l)+'</a>').join(' · ')+'</p><details><summary>Scientific basis and limitations</summary><p>Formal stoichiometric teaching paths; no kinetics, activation barriers, probabilities, surface charge distribution or material-specific predictions. Independent scientific review pending.</p><ul>'+d.sources.map(([label,href])=>'<li><a href="'+href+'">'+esc(label)+'</a></li>').join("")+'</ul></details>';
+}
+function wsMechanismMarkup(id,url,library=false){
+ if(!Object.hasOwn(wsMechanisms,id))return "";
+ const d=wsMechanisms[id],opts=d.paths.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join("");
+ return '<section class="science-figure mechanism-player" data-reaction="'+id+'"><div class="fig-title">Interactive molecular reaction pathways</div><p>Select one complete formal pathway. Alternative branches are separate; no molecular dynamics or kinetic prediction is implied.</p><div class="ws-buttons">'+(library?'<label>Reaction<select id="mp-reaction">'+Object.entries(wsMechanisms).map(([k,v])=>'<option value="'+k+'">'+v.title+'</option>').join("")+'</select></label>':"")+'<label>Pathway<select id="mp-path">'+opts+'</select></label><label>Representation<select id="mp-medium"><option value="acid">Acid</option><option value="alkaline">Alkaline</option></select></label><button type="button" id="mp-prev">Previous</button><button type="button" id="mp-next">Next</button><button type="button" id="mp-play">Play steps</button><button type="button" id="mp-reset">Reset</button><button type="button" id="mp-export">Export SVG</button></div><div id="mp-output" aria-live="polite">'+mpRender(id,d.paths[0].id,"acid",0)+'</div><div class="atom-legend"><span><i style="background:#b63434"></i> Oxygen</span><span><i style="background:#afc9ec"></i> Hydrogen</span><span><i style="background:#a0adbf"></i> Catalyst site</span></div><div id="mp-context">'+mpContext(id,url)+'</div></section>';
 }
 let wsMechanismTimer=null;
-function wsMountMechanism(){
+function wsMountMechanism(url){
  if(wsMechanismTimer!==null){clearInterval(wsMechanismTimer);wsMechanismTimer=null;}
  const root=document.querySelector(".mechanism-player");if(!root)return;
- const id=root.dataset.reaction,steps=reactionDetails[id].steps,states=wsMechanisms[id],el=k=>document.getElementById("mp-"+k);let i=0;
+ let id=root.dataset.reaction,i=0;
+ const el=k=>document.getElementById("mp-"+k),path=()=>el("path").value,medium=()=>el("medium").value,reduce=matchMedia("(prefers-reduced-motion: reduce)");
  const stop=()=>{if(wsMechanismTimer!==null)clearInterval(wsMechanismTimer);wsMechanismTimer=null;el("play").textContent="Play steps";};
- const draw=()=>{const [name,acid,alk]=steps[i],[before,after]=states[i],eq=el("medium").value==="acid"?acid:alk;
-  const alt=(id==="orr-chemistry"&&i===5)||(id==="her"&&i===2)||(id==="hor"&&i===2);
-  el("output").innerHTML='<p class="meta">Step '+(i+1)+' of '+steps.length+(alt?" · Alternative branch":" · Formal step")+'</p><h3>'+esc(name)+'</h3><div class="mp-states"><div>'+adsState(before)+'<strong>'+esc(before)+'</strong></div><span aria-hidden="true">→</span><div>'+adsState(after)+'<strong>'+esc(after)+'</strong></div></div>'+chemEq(eq)+'<p class="model-scope">Surface-state drawing omits solution species; the balanced equation includes them.'+(alt?" This branch does not follow the preceding step in sequence.":"")+'</p>';
-  el("prev").disabled=i===0;el("next").disabled=i===steps.length-1;};
- el("prev").onclick=()=>{stop();i=Math.max(0,i-1);draw();};el("next").onclick=()=>{stop();i=Math.min(steps.length-1,i+1);draw();};el("medium").onchange=draw;
- el("play").onclick=()=>{if(wsMechanismTimer!==null){stop();return;}i=0;draw();el("play").textContent="Pause";wsMechanismTimer=setInterval(()=>{if(!root.isConnected){clearInterval(wsMechanismTimer);wsMechanismTimer=null;return;}if(i===steps.length-1){stop();return;}i++;draw();},2200);};
- draw();
+ const draw=()=>{const t=mpTrace(id,path(),medium());el("output").innerHTML=mpRender(id,path(),medium(),i);el("prev").disabled=i===0;el("next").disabled=i===t.rows.length-1;el("play").disabled=reduce.matches;};
+ el("prev").onclick=()=>{stop();i=Math.max(0,i-1);draw();};
+ el("next").onclick=()=>{stop();i=Math.min(mpTrace(id,path(),medium()).rows.length-1,i+1);draw();};
+ const reset=()=>{stop();i=0;draw();};el("path").onchange=reset;el("medium").onchange=reset;el("reset").onclick=reset;
+ if(el("reaction"))el("reaction").onchange=()=>{id=el("reaction").value;root.dataset.reaction=id;el("path").innerHTML=wsMechanisms[id].paths.map(p=>'<option value="'+p.id+'">'+esc(p.label)+'</option>').join("");el("context").innerHTML=mpContext(id,url);reset();};
+ el("play").onclick=()=>{if(reduce.matches)return;if(wsMechanismTimer!==null){stop();return;}i=0;draw();el("play").textContent="Pause";wsMechanismTimer=setInterval(()=>{if(!root.isConnected){clearInterval(wsMechanismTimer);wsMechanismTimer=null;return;}if(reduce.matches||i===mpTrace(id,path(),medium()).rows.length-1){stop();draw();return;}i++;draw();},2200);};
+ el("export").onclick=()=>{const row=mpTrace(id,path(),medium()).rows[i];wsDownload("atlas-"+id+"-"+path()+"-"+medium()+"-"+(i+1)+".svg",mpSVG(row,medium()),"image/svg+xml");};draw();
 }
 const legacyReactionSectionV05=reactionSection;
-reactionSection=function(id){const html=legacyReactionSectionV05(id);return html.replace('<h2 id="mechanism">Reaction mechanism and pathways</h2>','<h2 id="mechanism">Reaction mechanism and pathways</h2>'+wsMechanismMarkup(id));};
+reactionSection=function(id,url){const html=legacyReactionSectionV05(id);return html.replace('<h2 id="mechanism">Reaction mechanism and pathways</h2>','<h2 id="mechanism">Reaction mechanism and pathways</h2>'+wsMechanismMarkup(id,url));};
 
 function wsLabDiagnostics(exp,p,result){
  let html="";

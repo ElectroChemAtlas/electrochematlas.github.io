@@ -32,3 +32,6 @@ Priority A implementation: RRDE, signed regression, numerical and export integri
 Ideal, benchmarked FCC/BCC/HCP lattice and surface exploration, adsorption-site geometry, and balanced molecular reaction illustrations. Preserve ideal-vs-working-state distinctions. Expand material profiles with appropriate sources; do not generate material-specific Pourbaix predictions without validated thermodynamic datasets.
 
 - v0.8 B1 initial scope: extend the existing ideal surface viewer with low-index BCC and ideal HCP basal geometry; keep non-basal HCP, independent density benchmarks, unit-cell rendering, adsorption sites and export as subsequent validated increments.
+
+## B3 — molecular mechanism candidate (independent of B1 draft)
+First increment: four reaction families, nine continuous formal pathways with acid/alkaline bookkeeping, original SVG and selected-state export. B1 crystallography was merged into main; its geometry and tests are preserved in this integration candidate. Defer additional crystallography and broad material expansion. Pending: exact-head CI and screenshot inspection, independent scientific review, additional reactions and material-specific mechanisms; C/D/E follow validated release boundaries. Release version metadata remains at the production baseline until coordinated release authorization.
