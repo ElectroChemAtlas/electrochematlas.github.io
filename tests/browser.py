@@ -75,10 +75,13 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         expect(dp.locator('#rd-plot svg')).to_have_count(2)
         dp.locator('#rd-apply').click()
         expect(dp.locator('#rd-active')).to_contain_text('2 applied operations')
+        expect(dp.locator('#rd-op-preview')).to_be_disabled()
+        expect(dp.locator('#rd-import-form')).to_be_hidden()
         Path('screenshots').mkdir(exist_ok=True)
         for width in [360,390,768,1440]:
             dp.set_viewport_size({'width':width,'height':900})
             assert dp.evaluate('document.documentElement.scrollWidth <= innerWidth'),('research process',width)
+            if width in [360,390]:expect(dp.locator('#rd-plot svg').first).to_have_attribute('viewBox','0 0 340 270')
             if i==0 and width in [360,1440]:
                 for theme in ['light','dark']:
                     dp.locator('html').evaluate('(el,theme)=>el.dataset.theme=theme',theme)
@@ -96,8 +99,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         dp.locator('#rd-data-tab').click()
         expect(dp.locator('#rd-active')).to_contain_text('2 applied operations')
         source='\ufefft;E;I\r\n0;0,1;-2,0\r\n1;0,2;\r\n2;0,1;-4,0\r\n'.encode('utf-8')
+        dp.locator('#rd-new-import').click()
         dp.locator('#rd-file').set_input_files({'name':'test.csv','mimeType':'text/csv','buffer':source})
         expect(dp.locator('#rd-import-status')).to_contain_text('bytes. Choose origin')
+        assert all(dp.locator('#rd-'+field).input_value()=='' for field in ['sample','reference','conditions'])
+        assert dp.locator('#rd-paste-panel').get_attribute('open') is None
         dp.locator('#rd-origin').select_option('experimental')
         dp.locator('#rd-delimiter').select_option(';')
         dp.locator('#rd-decimal').select_option(',')

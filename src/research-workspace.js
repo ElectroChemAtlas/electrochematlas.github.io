@@ -4,18 +4,18 @@ function rdWorkspaceMarkup(legacy){
  <div class="ws-buttons rd-nav" aria-label="Research workspace tasks"><button type="button" id="rd-data-tab" aria-pressed="true" aria-controls="rd-data">Import &amp; process</button><button type="button" id="rd-legacy-tab" aria-pressed="false" aria-controls="rd-legacy">Technique analysis</button></div>
  <div id="rd-data">
  <section class="panel rd-panel"><h2>Data import</h2><p class="model-scope">Experimental data stay in this browser session. Nothing is uploaded or saved automatically. Export the original file and recipe before leaving.</p>
- <div class="ws-buttons"><button id="rd-demo" type="button">Load synthetic CV example</button><button id="rd-clear" type="button">Clear import &amp; processing</button></div>
+ <div class="ws-buttons"><button id="rd-new-import" type="button" hidden>Import another dataset</button><button id="rd-clear" type="button">Clear import &amp; processing</button></div><div id="rd-import-form"><div class="ws-buttons"><button id="rd-demo" type="button">Load synthetic CV example</button></div>
  <div class="rd-fields"><label>Local UTF-8 text file<input id="rd-file" type="file" accept=".csv,.tsv,.txt,.asc,.dat,.mpt,.dta,text/plain,text/csv"></label><label>Data origin<select id="rd-origin"><option value="">Choose origin</option><option value="experimental">Experimental</option><option value="synthetic">Synthetic / teaching</option></select></label></div>
  <p class="model-scope">Generic delimited text only (2 MB, 50,000 rows, 64 columns). Binary and instrument-specific parsing are not supported. Use an explicit instrument text export.</p>
  <details id="rd-paste-panel"><summary>Paste delimited text instead</summary><label>Source text<textarea id="rd-text" rows="5" spellcheck="false"></textarea></label></details>
  <div class="rd-fields"><label>Delimiter<select id="rd-delimiter"><option value="auto">Detect unambiguous</option><option value=",">Comma</option><option value=";">Semicolon</option><option value="tab">Tab</option></select></label><label>Decimal separator<select id="rd-decimal"><option value=".">Decimal point</option><option value=",">Decimal comma</option></select></label><label>Skip preamble lines<input id="rd-skip" type="number" min="0" max="10000" step="1" value="0"></label><label class="rd-check"><input id="rd-header" type="checkbox" checked> First record is a header</label></div>
  <details><summary>Optional experimental metadata</summary><div class="rd-fields"><label>Sample or replicate ID<input id="rd-sample" maxlength="160"></label><label>Potential reference / calibration<input id="rd-reference" maxlength="200" placeholder="Not specified"></label><label>Electrolyte and conditions<input id="rd-conditions" maxlength="500"></label></div></details>
- <button id="rd-preview" type="button">Inspect columns</button><p id="rd-import-status" role="status" aria-live="polite">Choose a file or load the clearly labeled synthetic example.</p>
- <div id="rd-mapping" hidden><h3>Map columns and units</h3><p class="model-scope">Inspect the first three records of each column. Unmapped columns remain in the original source. No numeric units or reference scales are inferred.</p><div id="rd-columns"></div><button id="rd-confirm" type="button">Confirm mapped dataset</button></div></section>
+ <button id="rd-preview" type="button">Inspect columns</button>
+ <div id="rd-mapping" hidden><h3>Map columns and units</h3><p class="model-scope">Inspect the first three records of each column. Unmapped columns remain in the original source. No numeric units or reference scales are inferred.</p><div id="rd-columns"></div><button id="rd-confirm" type="button">Confirm mapped dataset</button></div></div><p id="rd-import-status" role="status" aria-live="polite">Choose a file or load the clearly labeled synthetic example.</p></section>
  <section class="panel rd-panel" id="rd-processing" hidden><h2>Process and inspect</h2><p id="rd-active" role="status"></p><details><summary>Source provenance and warnings</summary><div id="rd-provenance"></div></details>
  <div class="ws-layout"><div><h3>Operation</h3><label>Choose transformation<select id="rd-operation"><option value="offset">Constant offset</option><option value="linearBaseline">Linear baseline</option><option value="normalizeArea">Area normalization</option><option value="irCorrection">Signed iR correction</option><option value="integrateCurrent">Integrate current</option><option value="movingAverage">Centered moving average</option><option value="selectRows">Select acquisition interval</option></select></label><div id="rd-params"></div>
  <div class="ws-buttons"><button type="button" id="rd-op-preview">Preview</button><button type="button" id="rd-apply" disabled>Apply</button><button type="button" id="rd-discard" disabled>Discard</button></div><p id="rd-process-status" role="status" aria-live="polite"></p>
- <h3>Processing recipe</h3><ol id="rd-recipe"></ol><div class="ws-buttons"><button id="rd-undo" disabled>Undo</button><button id="rd-redo" disabled>Redo</button></div></div>
+ <details><summary id="rd-recipe-title">Processing recipe</summary><ol id="rd-recipe"></ol></details><div class="ws-buttons"><button id="rd-undo" disabled>Undo</button><button id="rd-redo" disabled>Redo</button></div></div>
  <div class="ws-results"><h3>Trace inspection</h3><div class="rd-fields"><label>X channel<select id="rd-x"></select></label><label>Y channel<select id="rd-y"></select></label></div><div id="rd-plot" aria-live="polite"></div><div class="ws-buttons"><button id="rd-svg" disabled>Export displayed SVG</button><button id="rd-raw-export">Export original</button><button id="rd-csv-export">Export processed CSV</button><button id="rd-recipe-export">Export provenance / recipe JSON</button></div></div></div>
  </section></div>
  <div id="rd-legacy" hidden><p class="model-scope">Existing technique-specific workflows, including synthetic virtual-lab transfer. Imported research datasets are not transferred automatically to these legacy forms in this increment.</p>${legacy}</div></section>`;
@@ -27,7 +27,7 @@ function rdMount(){
  const names={time:'Time',potential:'Potential',current:'Current',currentDensity:'Current density',frequency:'Frequency',impedanceReal:'Re Z',impedanceImag:'Im Z',wavelength:'Wavelength',wavenumber:'Wavenumber',bindingEnergy:'Binding energy',diffractionAngle:'Diffraction angle',intensity:'Intensity',mass:'Mass',coordinate:'Coordinate',gasSignal:'Gas signal',auxiliary:'Auxiliary',charge:'Charge'};
  const opNames={offset:'Constant offset',linearBaseline:'Linear baseline',normalizeArea:'Area normalization',irCorrection:'Signed iR correction',integrateCurrent:'Integrate current',movingAverage:'Centered moving average',selectRows:'Select acquisition interval'};
  const roleName=c=>names[c.role]||c.role;
- let bytes=null,fileName='',fileText='',fileReady=false,fileRequest=0,stage=null,generation=0,dataset=null,view=null,pending=null,redo=[],activeBytes=null,compactDrawn=null;
+ let bytes=null,fileName='',fileText='',fileReady=false,fileRequest=0,demoSource=false,stage=null,generation=0,dataset=null,view=null,pending=null,redo=[],activeBytes=null,compactDrawn=null;
  const switchTab=legacy=>{ $('data').hidden=legacy;$('legacy').hidden=!legacy;$('data-tab').setAttribute('aria-pressed',String(!legacy));$('legacy-tab').setAttribute('aria-pressed',String(legacy)); };
  $('data-tab').onclick=()=>switchTab(false);$('legacy-tab').onclick=()=>switchTab(true);
  // wsMountAnalysis runs first so virtual-lab transfer remains discoverable.
@@ -36,14 +36,16 @@ function rdMount(){
  const getSettings=()=>({delimiter:$('delimiter').value==='tab'?'\t':$('delimiter').value,decimal:$('decimal').value,header:$('header').checked,skipLines:number('skip')});
  function number(id){const s=$(id).value.trim(),v=Number(s);if(!s||!Number.isFinite(v))throw Error('Enter a finite value for '+id+'.');return v;}
  function invalidateStage(msg='Source or import settings changed. Inspect the columns again.'){generation++;stage=null;$('mapping').hidden=true;$('confirm').disabled=false;status('import-status',msg+(dataset?' Active dataset is unchanged.':''));}
- function resetSource(){fileRequest++;bytes=null;fileName='';fileText='';fileReady=false;$('file').value='';}
+ function resetSource(){fileRequest++;demoSource=false;bytes=null;fileName='';fileText='';fileReady=false;$('file').value='';}
+ function clearMetadata(){for(const id of ['sample','reference','conditions'])$(id).value='';}
+ $('new-import').onclick=()=>{$('import-form').hidden=false;$('new-import').hidden=true;status('import-status','Choose a new source. The active dataset remains until you confirm a replacement. Export it first if needed.');};
  $('file').onchange=async()=>{
-  invalidateStage();const token=++fileRequest,file=$('file').files[0];bytes=null;fileName='';fileText='';fileReady=false;$('text').value='';$('origin').value='';
+  clearMetadata();demoSource=false;$('paste-panel').open=false;invalidateStage();const token=++fileRequest,file=$('file').files[0];bytes=null;fileName='';fileText='';fileReady=false;$('text').value='';$('origin').value='';
   if(!file){status('import-status','No file selected.');return;}
   status('import-status','Reading local file…');
   try{if(file.size>atlasData.LIMIT.bytes)throw Error('File exceeds 2 MB.');const incoming=new Uint8Array(await file.arrayBuffer());if(token!==fileRequest||!root.isConnected)return;let decoded;try{decoded=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(incoming);}catch{throw Error('File is not valid UTF-8. Use a verified text export.');}if(decoded.includes('\0'))throw Error('Binary input is not supported.');bytes=incoming;fileName=file.name;fileText=decoded;fileReady=true;invalidateStage();status('import-status',file.name+' · '+file.size+' bytes. Choose origin and inspect columns.');}catch(e){if(token===fileRequest)status('import-status',e.message);}
  };
- $('text').oninput=()=>{resetSource();$('origin').value='';invalidateStage();};
+ $('text').oninput=()=>{resetSource();clearMetadata();$('origin').value='';invalidateStage();};
  for(const id of ['delimiter','decimal','skip','header','origin','sample','reference','conditions'])$(id).onchange=()=>invalidateStage();
  function inspect(demo=false){
   try{const parsed=atlasData.parse(currentText(),getSettings());stage={parsed,token:generation};const cols=parsed.columns;const records=parsed.records.slice(0,3);
@@ -57,33 +59,33 @@ function rdMount(){
   }catch(e){stage=null;$('mapping').hidden=true;status('import-status',e.message);}
  }
  $('preview').onclick=()=>{generation++;inspect();};
- $('demo').onclick=()=>{resetSource();invalidateStage();$('origin').value='synthetic';$('text').value='Time (ms),Potential (mV),Current (mA)\n0,100,-2\n1000,200,-4\n2000,300,-6\n3000,200,-4\n4000,100,-2\n';$('paste-panel').open=true;$('delimiter').value=',';$('decimal').value='.';$('skip').value='0';$('header').checked=true;$('sample').value='Synthetic teaching CV';$('reference').value='Not calibrated';$('conditions').value='Illustrative values, not a physical simulation';inspect(true);};
+ $('demo').onclick=()=>{resetSource();demoSource=true;invalidateStage();$('origin').value='synthetic';$('text').value='Time (ms),Potential (mV),Current (mA)\n0,100,-2\n1000,200,-4\n2000,300,-6\n3000,200,-1\n4000,100,1\n';$('paste-panel').open=true;$('delimiter').value=',';$('decimal').value='.';$('skip').value='0';$('header').checked=true;$('sample').value='Synthetic teaching CV';$('reference').value='Not calibrated';$('conditions').value='Illustrative values, not a physical simulation';inspect(true);};
  $('confirm').onclick=async()=>{
   if(!stage)return;const token=generation;let imported;
   try{const mapping=[...$('columns').querySelectorAll('[data-column]')].flatMap(row=>{const role=row.querySelector('[data-role]').value;if(!role)return [];const unit=row.querySelector('[data-unit]').value;return [{column:Number(row.dataset.column),role,unit,...(role==='currentDensity'?{normalizationBasis:row.querySelector('[data-basis] select').value}:{})}];});
   if(mapping.length<2)throw Error('Map at least two numeric channels for this plotting workflow.');
   const metadata={};for(const [id,k] of [['sample','sampleId'],['reference','potentialReference'],['conditions','conditions']])if($(id).value.trim())metadata[k]=$(id).value.trim();
-  const options={filename:fileReady?fileName:'pasted-data.txt',origin:$('origin').value,settings:stage.parsed.settings,mapping,metadata};const selectedBytes=fileReady?bytes:null;
+  const options={filename:fileReady?fileName:demoSource?'synthetic-cv-example.txt':'pasted-data.txt',origin:$('origin').value,settings:stage.parsed.settings,mapping,metadata};const selectedBytes=fileReady?bytes:null;
   $('confirm').disabled=true;for(const e of $('columns').querySelectorAll('select')){e.dataset.wasDisabled=String(e.disabled);e.disabled=true;}status('import-status','Validating values and computing source hash…');
   imported=selectedBytes?await atlasData.importBytes({...options,bytes:selectedBytes}):await atlasData.importText({...options,text:currentText()});
   if(token!==generation||!root.isConnected)return;
   dataset=imported;activeBytes=selectedBytes;view=atlasData.rawView(dataset);pending=null;redo=[];$('processing').hidden=false;stage=null;$('mapping').hidden=true;
-  status('import-status','Dataset confirmed. The original source is retained unchanged.');renderContext(true);
+  $('import-form').hidden=true;$('new-import').hidden=false;status('import-status','Dataset confirmed. The original source is retained unchanged.');renderContext(true);
   }catch(e){if(token===generation)status('import-status',e.message);}finally{if(token===generation){$('confirm').disabled=false;for(const e of $('columns').querySelectorAll('select'))e.disabled=e.dataset.wasDisabled==='true';}}
  };
- function clear(){invalidateStage('Workspace cleared.');resetSource();$('text').value='';$('origin').value='';$('sample').value='';$('reference').value='';$('conditions').value='';dataset=view=pending=activeBytes=null;redo=[];status('import-status','Workspace cleared.');$('processing').hidden=true;$('plot').replaceChildren();$('provenance').replaceChildren();$('columns').replaceChildren();}
+ function clear(){invalidateStage('Workspace cleared.');resetSource();$('text').value='';$('origin').value='';$('sample').value='';$('reference').value='';$('conditions').value='';dataset=view=pending=activeBytes=null;redo=[];status('import-status','Workspace cleared.');$('processing').hidden=true;$('import-form').hidden=false;$('new-import').hidden=true;$('plot').replaceChildren();$('provenance').replaceChildren();$('columns').replaceChildren();}
  $('clear').onclick=clear;
- function channelOptions(list,chosen){return list.map(c=>`<option value="${esc(c.id)}"${c.id===chosen?' selected':''}>${esc(c.originalName.slice(0,100))} — ${esc(roleName(c))} (${esc(c.unit)})</option>`).join('');}
+ function channelOptions(list,chosen){return list.map(c=>`<option value="${esc(c.id)}"${c.id===chosen?' selected':''} title="${esc(c.originalName.slice(0,160))}">${esc(roleName(c))} (${esc(c.unit)}) — ${esc(c.originalName.slice(0,80))} [${esc(c.id)}]</option>`).join('')||'<option value="">No compatible channel</option>';}
  function selectField(id,label,list,chosen){return `<label>${label}<select id="rd-${id}">${channelOptions(list,chosen)}</select></label>`;}
  function numericField(id,label,value=''){return `<label>${label}<input id="rd-${id}" type="number" step="any" value="${value}"></label>`;}
  function buildOperation(){
   const type=$('operation').value,channels=view.channels;
-  let markup='',note='',targets=channels;
+  let markup='',note='',targets=channels,available=true;
   if(type==='selectRows'){markup=numericField('start','First acquisition index (1-based)',1)+numericField('end','Last acquisition index (inclusive)',view.sourceLines.length);note='Selection uses current acquisition order, not a sorted potential or time axis.';}
   else {
     if(type==='normalizeArea'||type==='integrateCurrent')targets=channels.filter(c=>c.role==='current');
     if(type==='irCorrection')targets=channels.filter(c=>c.role==='potential');
-    markup=selectField('target','Target channel',targets,$('y').value);
+    available=targets.length>0;markup=selectField('target','Target channel',targets,$('y').value);
     const target=targets.find(c=>c.id===$('y').value)||targets[0],u=target?.unit||'selected unit';
     if(type==='offset'){markup+=`<label><span id="rd-offset-label">Offset to subtract (${esc(u)})</span><input id="rd-offset" type="number" step="any" value="0"></label>`;note='A constant is subtracted; missing samples remain missing.';}
     if(type==='linearBaseline'){markup+=selectField('reference-x','Baseline X channel',channels,$('x').value)+numericField('slope','Slope (target unit / X unit)',0)+numericField('intercept','Intercept (target unit)',0);note='Explicit baseline coefficients in canonical channel units; no automatic fit or interpolation.';}
@@ -92,7 +94,8 @@ function rdMount(){
     if(type==='integrateCurrent'||type==='movingAverage'){markup+=selectField('time','Time channel',channels.filter(c=>c.role==='time'));note=type==='integrateCurrent'?'Signed trapezoidal charge (C), starting at zero. Complete strictly increasing time trace required.':'Centered odd-window average; uniformly spaced complete time data required. Edges are explicitly missing; filtering can distort transients and charge.';}
     if(type==='movingAverage')markup+=numericField('window','Odd window (samples)',3)+numericField('tolerance','Relative spacing tolerance',0.000001);
   }
-  $('params').innerHTML=markup+`<p class="model-scope">${note}</p>`;
+  if(type==='irCorrection'&&!channels.some(c=>c.role==='current'))available=false;if(['integrateCurrent','movingAverage'].includes(type)&&!channels.some(c=>c.role==='time'))available=false;
+  $('op-preview').disabled=!available;$('params').innerHTML=markup+`<p class="model-scope">${note}${available?'':' No compatible channels remain; choose another operation or undo a transformation.'}</p>`;
   $('params').querySelectorAll('input,select').forEach(e=>e.oninput=()=>{dropPending('Parameters changed. Preview again.');if(e.id==='rd-target'&&$('offset-label'))$('offset-label').textContent='Offset to subtract ('+(view.channels.find(c=>c.id===e.value)?.unit||'selected unit')+')';});
  }
  function operation(){
@@ -115,7 +118,9 @@ function rdMount(){
   status('active',`${dataset.source.origin==='synthetic'?'Synthetic teaching data':'Experimental data'} · ${dataset.source.filename} · ${view.sourceLines.length} of ${dataset.source.records.length} acquisition records · ${view.recipe.length} applied operations`);
   const details=[`Source SHA-256 (${dataset.source.hashBasis}): ${dataset.source.sha256}`,`Original columns: ${dataset.source.columns.map(c=>c.slice(0,100)+(c.length>100?'…':'')).join(' | ')}`,`Reference / calibration: ${dataset.metadata.potentialReference||'Not specified'}`,`Physical blank lines: ${dataset.source.skippedBlankLines.length}`,...dataset.warnings.map(w=>`${w.channel||'Dataset'}: ${w.kind}${w.count===undefined?'':' ('+w.count+')'}`)];
   $('provenance').innerHTML=details.map(t=>`<p class="model-scope">${esc(t)}</p>`).join('');
-  $('recipe').innerHTML=view.recipe.map(op=>`<li><strong>${esc(opNames[op.type])}</strong> <small>${esc(JSON.stringify(op))}</small></li>`).join('')||'<li>No applied transformations.</li>';
+  const cname=id=>{const c=dataset.channels.find(c=>c.id===id);return c?c.originalName.slice(0,80)+' ['+id+']':id;};
+  const describe=op=>{const t=op.channel?cname(op.channel)+': ':'';switch(op.type){case 'offset':return t+'subtract '+op.offset+' in the channel unit at this step';case 'linearBaseline':return t+'intercept '+op.intercept+', slope '+op.slope+' versus '+cname(op.xChannel);case 'normalizeArea':return t+op.areaCm2+' cm² ('+op.basis+')';case 'irCorrection':return t+op.resistanceOhm+' Ω; prior fraction '+op.priorFraction+'; current '+cname(op.currentChannel);case 'integrateCurrent':return t+'signed trapezoidal charge versus '+cname(op.timeChannel);case 'movingAverage':return t+op.window+' samples; missing edges; spacing tolerance '+op.relativeSpacingTolerance;case 'selectRows':return 'Acquisition indices '+(op.start+1)+'–'+op.endExclusive;default:return '';}};
+  $('recipe-title').textContent='Processing recipe ('+view.recipe.length+')';$('recipe').innerHTML=view.recipe.map(op=>`<li><strong>${esc(opNames[op.type])}</strong> <span>${esc(describe(op))}</span></li>`).join('')||'<li>No applied transformations.</li>';
   $('undo').disabled=!view.recipe.length;$('redo').disabled=!redo.length;$('apply').disabled=$('discard').disabled=!pending;buildOperation();draw();
  }
  function draw(){
