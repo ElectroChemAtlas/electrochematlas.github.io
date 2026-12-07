@@ -60,6 +60,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.goto(base+'mechanism-library/');p.locator('#mp-reaction').select_option('her');p.locator('#mp-path').select_option('volmer-tafel')
         p.locator('#mp-next').click();p.locator('#mp-next').click()
         assert 'Cycle complete' in p.locator('#mp-output').inner_text()
+        p.locator('#mp-reaction').select_option('co2rr');p.locator('#mp-path').select_option('formic-acid')
+        p.locator('#mp-next').click();assert 'Cycle complete' in p.locator('#mp-output').inner_text()
+        p.locator('#mp-comparison summary').click();assert 'Different net species balances' in p.locator('#mp-compare-output').inner_text()
+        p.locator('#mp-reaction').select_option('oer');p.locator('#mp-energetics summary').click()
+        assert p.locator('#mp-energy-result svg').is_visible()
         p.goto(base+'advanced-lab/');p.locator('#adv-experiment').select_option('xps');assert p.locator('#adv-output .plot').is_visible()
         p.goto(base+'materials/pd/');assert 'octahedral' in p.locator('main').inner_text()
         p.goto(base+'characterization/xps/');assert p.locator('math').count()==1

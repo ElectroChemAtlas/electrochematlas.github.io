@@ -1012,3 +1012,6 @@ footer a{overflow-wrap:anywhere}
 
 /* B3 phone view: stack the two states to keep atom/species labels readable. */
 .mp-diagram.mp-diagram-stacked{display:none;max-width:320px}.mp-diagram-stacked text{font-weight:500}@media(max-width:620px){.mechanism-player .mp-diagram:not(.mp-diagram-stacked){display:none}.mechanism-player .mp-diagram-stacked{display:block}}
+
+/* B3 expanded comparison and matched CHE controls. */
+.mp-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mp-compare-card{border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0;overflow-wrap:anywhere}.mp-compare-card ol{padding-left:20px}.mp-compare-card .chemical-equation{font-size:.92em}.mp-energy-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mp-energy-fields input{width:100%;min-width:0}.mp-energy-svg{display:block;width:100%;max-width:560px;height:auto;margin:12px auto}.mp-energy-table{width:100%;table-layout:fixed;font-size:.88em;overflow-wrap:anywhere}.mechanism-player details{margin-top:12px}.mechanism-player details>summary{cursor:pointer;font-weight:650}@media(max-width:620px){.mp-compare-grid,.mp-energy-fields{grid-template-columns:1fr}.mp-energy-table{font-size:.78em}}

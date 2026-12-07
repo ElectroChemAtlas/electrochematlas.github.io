@@ -76,7 +76,7 @@ test("Numeric-only CSV and valid RRDE rows",()=>{
  const p=defaults("rrde"),v=s.wsAnalyze("rrde",[[.6,-1,.1],[.7,0,.1],[.8,-1,1]],p);
  assert.equal(v.out[0][7],1);assert.equal(v.out[1][7],0);assert.equal(v.out[2][7],0);
 });
-test("New mechanism player uses four existing balanced schemes",()=>{for(const id of Object.keys(s.wsMechanisms)){const h=s.page("learn/"+id,r=>"/"+r+"/");assert.ok(h.includes('class="science-figure mechanism-player"'),id);}assert.equal(Object.keys(s.wsMechanisms).length,4);});
+test("Expanded mechanism player uses ten source-linked reaction families",()=>{for(const id of Object.keys(s.wsMechanisms)){const h=s.page("learn/"+id,r=>"/"+r+"/");assert.ok(h.includes('class="science-figure mechanism-player"'),id);}assert.equal(Object.keys(s.wsMechanisms).length,10);for(const id of ['orr-chemistry','oer','her','hor','hpor','co2rr','co-oxidation','alcohol-oxidation','no3rr','nrr'])assert.ok(s.wsMechanisms[id],id);});
 test("Targeted bibliography indices are valid",()=>{for(const [id,refs] of Object.entries(s.topicRefs)){assert.ok(s.topics.some(t=>t.id===id),id);assert.ok(refs.every(i=>Number.isInteger(i)&&s.sources[i]?.[1].startsWith("https://")),id);}});
 
 // Priority A regression: preserve the numerical values that actually entered the calculation.
