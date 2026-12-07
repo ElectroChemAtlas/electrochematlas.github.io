@@ -6,9 +6,9 @@
 
 An independent scientific education project maintained by [Dr. Pouya Hosseini](https://drpouyahosseini.github.io/). A general interactive teaching encyclopedia for electrochemistry, from fundamental equations and physical intuition to experimental methods and research interpretation.
 
-## Version 0.7.1 — scientific stabilization candidate
+## Version 0.8.0 — B1/B3 release candidate
 
-79 teaching articles across 14 chapter headings, 80 quantitative tools, 20 general reaction modules (aqueous electrocatalysis, selected nonaqueous and mediator systems, and metal deposition), 15 learning paths, 50 teaching protocols and expanded diagnostics/glossary. Earlier route IDs are preserved. The fictional Pd exercise remains optional. Mechanisms and models are educational drafts, not independently reviewed. The catalog also includes 13 material profiles, 15 characterization profiles, 15 virtual experiments across the two laboratory workspaces, and eight advanced analysis modes. See [the audit](AUDIT.md) and [release notes](RELEASE_NOTES.md) for the candidate scope and pending release gates.
+79 teaching articles across 14 chapter headings, 80 quantitative tools, 20 general reaction modules (aqueous electrocatalysis, selected nonaqueous and mediator systems, and metal deposition), 15 learning paths, 50 teaching protocols and expanded diagnostics/glossary. Earlier route IDs are preserved. The fictional Pd exercise remains optional. Mechanisms and models are educational drafts, not independently reviewed. The catalog also includes 13 material profiles, 15 characterization profiles, 15 virtual experiments across the two laboratory workspaces, and eight advanced analysis modes. See [the audit](AUDIT.md) and [release notes](RELEASE_NOTES.md) for release scope and validation status.
 
 ## Run locally
 
@@ -73,5 +73,5 @@ Audit corrections, ideal FCC surface explorer, interactive oxygen adsorption geo
 
 Advanced experiment exports contain both x and y values for comparison traces; impedance CSV also includes frequency. The reaction comparison reuses the established balanced equations and scientific context.
 
-### B3 development candidate (not a release)
-The mechanism library and four existing reaction lessons share a branch-aware molecular player with nine formal pathways, explicit species/site accounting, cumulative electron/proton/hydroxide bookkeeping and SVG snapshot export. See the scientific review register for scope and sources. This branch originated from v0.7.1 and now incorporates the merged B1 crystallography changes from main; the integrated candidate is not yet a release. Candidate version metadata is intentionally unchanged pending release integration.
+### Molecular mechanisms and ideal surface geometry
+The mechanism library and four existing reaction lessons share a branch-aware molecular player with nine formal pathways, explicit species/site accounting, cumulative electron/proton/hydroxide bookkeeping and SVG snapshot export. See the scientific review register for scope and sources. The ideal surface explorer includes low-index FCC and BCC surfaces plus ideal HCP basal (0001). B1 and initial B3 were merged through PRs #11 and #12. Version 0.8.0 metadata is staged here; deployment of this release candidate requires the exact-head release checks and maintainer approval.
