@@ -216,7 +216,7 @@ function cSim(id,p,exp){
   primary=3;reference=1;summary="First FCC reflection: "+b[0].angle.toFixed(3)+"° 2θ; FWHM "+b[0].width.toFixed(3)+"°. Positions follow Bragg law; heights are illustrative.";
  }else if(id==="xas-edge"){
   const edge=(x,s)=>1/(1+Math.exp(-(x-s)/p.edgeWidth))+p.whiteLine*cGaussian(x,s+6,5);
-  rows=wsLin(-25,65,451).map((x,i)=>{const a=edge(x,0),b=edge(x,p.edgeShift),v=a*(1-p.xasMix/100)+b*p.xasMix/100;return [x,a,b,v,noisy(v,1+p.whiteLine,i)];});
+  rows=wsLin(-25,65,451).map((x,i)=>{const a=edge(x,0),b=edge(x,p.edgeShift),fraction=p.xasMix/100,v=a*(1-fraction)+b*fraction;return [x,a,b,v,noisy(v,1+p.whiteLine,i)];});
   primary=4;reference=1;summary="Prescribed mixture: "+p.xasMix+"% reference B; edge shift is a fictional input, not an oxidation-state estimate.";
  }else if(id==="exafs-shell"){
   const chi=(k,N,d,s,l)=>.5*N/(k*d*d)*Math.exp(-2*s*k*k-2*d/l)*Math.sin(2*k*d);
