@@ -1,6 +1,6 @@
 import test from "node:test";import assert from "node:assert/strict";import {readFileSync} from "node:fs";import vm from "node:vm";
 const env=vm.createContext({});
-for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","advanced","render"])vm.runInContext(readFileSync("src/"+file+".js","utf8"),env);
+for(const file of ["science","models","content","field","curriculum","illustrations","data","research","research-data","research-workspace","home","library","advanced","render"])vm.runInContext(readFileSync("src/"+file+".js","utf8"),env);
 const s=vm.runInContext("({topics,models,protocols,paths,reactionCatalog,reactionDetails,topicToolsV03,targetModelSpecs,topicRefs,reactionModulesV03,sources,page})",env);
 test("All four catalog targets and unique titles",()=>{
  assert.equal(s.models.length,80);assert.equal(s.reactionCatalog.length,20);assert.equal(s.protocols.length,50);assert.equal(s.paths.length,15);

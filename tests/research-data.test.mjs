@@ -90,3 +90,8 @@ test('plot reduction keeps isolated spikes, x extrema, endpoints and gap boundar
  const n=20000,x=Array.from({length:n},(_,i)=>i),y=x.map(()=>0);x[1234]=-100;y[1235]=1e6;y[1236]=-1e6;y[10000]=null;
  const p=plot(x,y),pts=p.segments.flat();assert.equal(p.segments.length,2);assert.ok(pts.length<8000);assert.ok(pts.some(v=>v[0]===-100));assert.ok(pts.some(v=>v[1]===1e6));assert.ok(pts.some(v=>v[1]===-1e6));assert.equal(pts[0][0],0);assert.equal(pts.at(-1)[0],n-1);assert.equal(p.segments[0].at(-1)[0],9999);assert.equal(p.segments[1][0][0],10001);
 });
+
+test('iR rejects background-corrected current as total measured current',async()=>{
+ const p=await sample();const v=d.process(d.rawView(p),{type:'offset',channel:'c2',offset:-.001});
+ assert.throws(()=>d.process(v,{type:'irCorrection',channel:'c1',currentChannel:'c2',resistanceOhm:10,priorFraction:0}),/untransformed measured total current/);
+});

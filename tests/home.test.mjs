@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";import vm from "node:vm";import {readFileSync as read} from "node:fs";
-const env=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
+const env=vm.createContext({});for(const file of ["science","models","content","field","curriculum","illustrations","data","research","research-data","research-workspace","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),env);
 test("Scientific landing includes all key workflows, existing links and accurate catalog counts",()=>{
  const h=vm.runInContext('page("",r=>"/"+(r?r+"/":""))',env);
  assert.match(h,/id="home-title">ElectroChem Atlas<\/h1>/);assert.equal((h.match(/class="hero-topic-link"/g)||[]).length,4);assert.ok(!h.includes("SCIENCE IN VIEW")&&!h.includes("hero-kicker-line"));assert.equal((h.match(/class="home-metric"/g)||[]).length,5);
