@@ -4,7 +4,7 @@ import vm from "node:vm";
 import {readFileSync as read} from "node:fs";
 const e=vm.createContext({URLSearchParams});
 for(const file of ["science","models","content","field","curriculum","illustrations","data","research","research-data","research-analysis","research-methods","research-workspace","research-tasks","ir-tafel","ir-tafel-ui","home","library","advanced","render"])vm.runInContext(read("src/"+file+".js","utf8"),e);
-const s=vm.runInContext("({kgRegistry,kgTypes,kgRelations,kgURL,kgMatch,kgConnections,kgOptions,kgFocusURL,kgSearchExtras,page,topics,models,protocols,paths,glossary,sources,libMaterials,libMethods,wsExperiments,advExperiments,wsModes,reactionCatalog,trouble,libDiagnostics,studyExerciseMeta})",e);
+const s=vm.runInContext("({kgRegistry,kgTypes,kgRelations,kgURL,kgMatch,kgConnections,kgOptions,kgFocusURL,kgSearchExtras,page,topics,models,protocols,paths,glossary,sources,libMaterials,libMethods,wsExperiments,advExperiments,wsModes,reactionCatalog,trouble,libDiagnostics,studyExerciseMeta,experimentalCases})",e);
 const g=s.kgRegistry(),count=type=>[...g.nodes.values()].filter(n=>n.type===type).length;
 test("Knowledge registry covers all existing core catalog entries without duplicate entity IDs",()=>{
  const expected={lesson:s.topics.length,equation:s.models.length,model:s.models.length+1,reaction:s.reactionCatalog.length,material:s.libMaterials.length,method:s.libMethods.length,experiment:s.wsExperiments.length,advanced:Object.keys(s.advExperiments).length,analysis:Object.keys(s.wsModes).length,protocol:s.protocols.length,diagnostic:s.trouble.length+s.libDiagnostics.length,course:s.paths.length,definition:Object.keys(s.glossary).length,exercise:Object.keys(s.studyExerciseMeta).length};
@@ -37,4 +37,11 @@ test("All knowledge entity routes and fragment targets exist, hosted and standal
  assert.ok(s.kgMatch(g.nodes.get("reaction:co2rr"),"CO2RR"));
  assert.ok(s.kgFocusURL("equation:nernst",url).includes("focus=equation%3Anernst"));
  assert.ok(s.kgSearchExtras().some(r=>r[5]==="equation-nernst"));
+});
+
+ test("Every explicitly assigned experimental-case citation is navigable from the case and preserves its URL",()=>{
+ for(const c of Object.values(s.experimentalCases))for(const [,href] of c.literature||[]){
+  const refs=g.sourceEntries.filter(r=>r.href===href);assert.ok(refs.length,c.id+" "+href);
+  assert.ok(refs.some(r=>g.edges.some(e=>e.from==="case:"+c.id&&e.to===r.id&&e.kind==="citation")),c.id);
+ }
 });
