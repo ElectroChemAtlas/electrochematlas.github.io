@@ -397,54 +397,7 @@ function mountModel(m,query=null) {
   draw();
 }
 function searchResults(q) {
-  const records = [
-    ["explore/ir-tafel","Influence of iR Compensation on Tafel Analysis","Interactive intrinsic, local and fitted slope comparison; residual resistance, geometry and current-density fitting window","Specialist simulator","ir iR compensation Tafel analysis slope ohmic uncompensated resistance electrolyte kinetics fitting measurement artifacts current density Butler Volmer"],
-    ...Object.entries(wsMechanisms).map(([id,d])=>["learn/"+id,d.title+" molecular pathways",d.note,"Mechanism",d.paths.map(p=>p.label).join(" "),"mechanism"]),
-    ...libMaterials.map(m=>["materials/"+m[0],m[2],m[5],"Material",m.join(" ")]),
-    ...libMethods.map(m=>["characterization/"+m[0],m[1],m[4],"Characterization",m.join(" ")]),
-    ...wsExperiments.map(e=>["virtual-lab",e.title,e.scope,"Virtual experiment",e.id,"",{experiment:e.id}]),
-    ...Object.entries(wsModes).map(([id,e])=>["research",e.title,e.desc,"Research analysis",id,"",{analysis:id}]),
-    ...topics.map((t) => [
-      artPath(t.id),
-      t.title,
-      t.summary,
-      "Article",
-      [t.id,t.body,t.example,t.control,t.limit,chapters[t.ch-1],...(reactionDetails[t.id]?.sections.flat()||[]),...(reactionDetails[t.id]?.equations.flat()||[]),reactionCatalog.find(x=>x[0]===t.id)?.join(" ")||""].join(" "),
-    ]),
-    ...models.map((m) => [
-      toolPath(m.id),
-      m.title,
-      m.question,
-      "Tool",
-      m.id + " " + m.scope + " " + m.eq,
-    ]),
-    ...protocols.map(([s, id, g, ...rest], i) => [
-      "lab",
-      s,
-      g,
-      "Method",
-      rest.join(" "),
-      protocolSlug(id,s),
-    ]),
-    ...studyCourses().map(c=>["paths",c.title,c.objective,"Learning path",c.lessons.join(" "),"course-"+c.id]),
-    ...kgSearchExtras(),
-    ...trouble.map(([s, id, d], i) => [
-      "analyze",
-      s,
-      d,
-      "Diagnostic",
-      id,
-      troubleAnchor(i),
-    ]),
-    ...Object.entries(glossary).map(([k, v]) => [
-      "reference",
-      k,
-      v,
-      "Definition",
-      "",
-      glossaryAnchor(k),
-    ]),
-  ];
+  const records = kgSearchRecords();
   const norm=s=>String(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ");
   const canonical=s=>norm(s).replace(/\brotating ring (?:disk|disc)(?: electrode)?\b|\bring (?:disk|disc)(?: selectivity)?\b/g,"rrde").replace(/\boxygen reduction(?: reaction)?\b/g,"orr");
   const phrase=norm(q),query=canonical(q),words=query.split(" ").filter(Boolean);
@@ -453,7 +406,7 @@ function searchResults(q) {
   const filter=document.getElementById("search-type");
   if(filter&&filter.options.length===1){for(const type of [...new Set(records.map(r=>r[3]))].sort()){const o=document.createElement("option");o.value=o.textContent=type;filter.append(o);}}
   if(filter&&filter.value!=="all")found=found.filter(r=>r[3]===filter.value);
-  const seen=new Set();found=found.filter(([r,,,type,,anchor,params])=>{const key=type+"|"+kgURL({route:r,anchor,params},url);if(seen.has(key))return false;seen.add(key);return true;});
+  const seen=new Set();found=found.filter(([r,,,type,,anchor,params])=>{const key=kgURL({route:r,anchor,params},url);if(seen.has(key))return false;seen.add(key);return true;});
   document.querySelector("#results").innerHTML = words.length
     ? "<p>" +
       found.length +
@@ -464,11 +417,11 @@ function searchResults(q) {
             '<a class="row" href="' +
             esc(kgURL({route:r,anchor,params},url)) +
             '"><div><strong>' +
-            s +
+            esc(s) +
             "</strong><p>" +
-            d +
+            esc(d) +
             "</p></div><small>" +
-            c +
+            esc(c) +
             "</small></a>",
         )
         .join("")
@@ -643,8 +596,8 @@ function openAtlasAnchor(anchor){
  let dst=document.getElementById(anchor);
  if(!dst){try{dst=document.getElementById(decodeURIComponent(anchor));}catch{}}
  if(!dst)return;
- if(dst.id.startsWith("protocol-")&&dst.closest(".protocol-card")){
-  const q=document.getElementById("protocol-search");if(q&&q.value){q.value="";q.dispatchEvent(new Event("input",{bubbles:true}));}
+ if(dst.closest(".protocol-card")){
+  const q=document.getElementById("protocol-search"),c=document.getElementById("protocol-category");if(q&&c&&(q.value||c.value!=="all")){q.value="";c.value="all";q.dispatchEvent(new Event("input",{bubbles:true}));}
  }
  if(dst.matches("[data-curriculum-chapter]")&&document.getElementById("curriculum-reset"))document.getElementById("curriculum-reset").click();
  const index=dst.id.startsWith("definition-")?"glossary-index":dst.id.startsWith("equation-")?"equation-index":dst.id.startsWith("source-")?"source-index":null;

@@ -74,13 +74,13 @@ function libArticleNavigation(id,url){
 // Unified discovery registry. Relationship labels describe the existing content and
 // editorial scope, not a causal model, validation of a mechanism, or catalyst ranking.
 const kgTypes={
- lesson:"Lessons",equation:"Equations",model:"Models",reaction:"Reactions",material:"Materials",method:"Characterization",
+ lesson:"Lessons",equation:"Equations",model:"Models",reaction:"Reactions",mechanism:"Formal pathways",material:"Materials",method:"Characterization",
  experiment:"Virtual experiments",advanced:"Advanced experiments",analysis:"Analysis modules",protocol:"Protocols",
  diagnostic:"Diagnostic entries",exercise:"Exercises",case:"Experimental cases",course:"Learning paths",definition:"Definitions",source:"Sources",workspace:"Workspaces"
 };
 const kgRelations={
  reading:["Suggested reading","Suggested by"],prerequisite:["Suggested prerequisite","Prepares for"],model:["Related quantitative model","Illustrates or supports"],
- equation:["Equation represented by model","Model for this equation"],reaction:["Reaction context","Associated lesson"],
+ equation:["Equation represented by model","Model for this equation"],reaction:["Reaction context","Associated lesson"],mechanism:["Formal illustrative pathway","Associated reaction or lesson"],
  material:["Material context","Associated lesson"],method:["Characterization context","Associated lesson or model"],
  experiment:["Synthetic experiment","Associated lesson, method or model"],analysis:["Related analysis","Associated scientific context"],
  protocol:["Teaching protocol","Associated lesson"],diagnostic:["Diagnostic reading","Associated lesson"],exercise:["Practice exercise","Associated lesson"],case:["Experimental reasoning case","Associated scientific context"],
@@ -122,7 +122,8 @@ function kgRegistry(){
  // Preserve every historical source ID. Reuse an existing URL or append the new
  // case-only source under a stable case-specific anchor; no duplicate is removed.
  const caseRefs=new Map();
- const expRefs=new Map();
+ const expRefs=new Map(),mechanismRefs=new Map();
+ for(const [id,d] of Object.entries(wsMechanisms))if(Object.hasOwn(reactionDetails,id)&&article(id))mechanismRefs.set(id,d.sources.map(([title,href],i)=>sourceRecord("source-mechanism-"+id+"-"+i,title,href,"Assigned supporting literature for a formal illustrative pathway.")));
  for(const e of wsExperiments)expRefs.set(e.id,(e.refs||[]).map(([title,href],i)=>sourceRecord("source-experiment-"+e.id+"-"+i,title,href,"Reference assigned in the integrated virtual laboratory.")));
  for(const c of Object.values(experimentalCases))caseRefs.set(c.id,(c.literature||[]).map(([title,href],i)=>sourceRecord("source-case-"+c.id+"-"+i,title,href,"Reference assigned in the staged experimental reasoning case.")));
  for(const t of topics)add(t.id,"lesson",t.title,t.summary,artPath(t.id),{aliases:[t.id,chapters[t.ch-1],reactionCatalog.find(x=>x[0]===t.id)?.join(" ")||""].join(" ")});
@@ -132,6 +133,7 @@ function kgRegistry(){
  }
  add("model:ir-tafel","model","Influence of iR Compensation on Tafel Analysis","Intrinsic, local and fitted Tafel slope comparison.","explore/ir-tafel",{aliases:"residual resistance uncompensated resistance Tafel slope"});
  for(const [id,abbr,title,desc] of reactionCatalog)add("reaction:"+id,"reaction",title,desc,artPath(id),{anchor:"stoichiometry",aliases:abbr});
+ for(const [id,d] of Object.entries(wsMechanisms))if(mechanismRefs.has(id)){add("mechanism:"+id,"mechanism",d.title+" molecular pathways",d.note,artPath(id),{anchor:"mechanism",aliases:d.paths.map(p=>p.label).join(" ")});edge(id,"mechanism:"+id,"mechanism","Formal illustrative sequence, not a validated microscopic mechanism");for(const source of mechanismRefs.get(id))edge("mechanism:"+id,source,"citation","Assigned pathway supporting literature");}
  for(const m of libMaterials)add("material:"+m[0],"material",m[2],m[5],"materials/"+m[0],{aliases:m[1]+" "+m[3]+" "+m[4]});
  for(const m of libMethods)add("method:"+m[0],"method",m[1],m[4],"characterization/"+m[0],{aliases:m[2]+" "+m[5]});
  for(const e of wsExperiments)add("experiment:"+e.id,"experiment",e.title,e.scope,"virtual-lab",{params:{experiment:e.id}});
@@ -301,4 +303,18 @@ function materialEvidenceLinks(url,id){
  const m=libMaterials.find(x=>x[0]===id),methods=libMethods.filter(x=>x[9].some(t=>m[9].includes(t)));
  const choices=methods.length?methods:libMethods.filter(x=>["xps","xas","xrd"].includes(x[0]));
  return '<h2>Methods to investigate the working state</h2><p>Candidate methods, not proof of a specific active state. Select geometry and calibration for the actual hypothesis; combine complementary evidence.</p><ul>'+choices.map(x=>'<li>'+libLink(url,"characterization/"+x[0],x[1])+' — '+esc(x[4])+'</li>').join("")+'</ul><p>'+libLink(url,"comparison","Compare material profiles")+'</p>';
+}
+
+function kgSearchRecords(){
+ const types={lesson:"Article",model:"Tool",reaction:"Net reaction",mechanism:"Mechanism",material:"Material",method:"Characterization",experiment:"Virtual experiment",analysis:"Research analysis",protocol:"Method",diagnostic:"Diagnostic",course:"Learning path",definition:"Definition",equation:"Equations",source:"Sources",advanced:"Advanced experiments",exercise:"Exercises",case:"Experimental cases",workspace:"Workspace"};
+ return [...kgRegistry().nodes.values()].map(n=>{
+  const id=n.id.split(":").at(-1);let extra="";
+  if(n.type==="lesson"){const t=article(n.id),d=reactionDetails[n.id];extra=[t.body,t.example,t.control,t.limit,...(d?.sections.flat()||[]),...(d?.equations.flat()||[])].join(" ");}
+  else if(n.type==="material")extra=libMaterials.find(m=>m[0]===id)?.join(" ")||"";
+  else if(n.type==="method")extra=libMethods.find(m=>m[0]===id)?.join(" ")||"";
+  else if(n.type==="protocol")extra=protocols[Number(id)]?.slice(3).join(" ")||"";
+  else if(n.type==="course")extra=studyCourses().find(c=>c.id===id)?.lessons.join(" ")||"";
+  else if(n.id==="model:ir-tafel")extra="ir iR compensation Tafel analysis slope ohmic uncompensated resistance electrolyte kinetics fitting measurement artifacts current density Butler Volmer";
+  return [n.route,n.title,n.description,n.id==="model:ir-tafel"?"Specialist simulator":types[n.type]||kgTypes[n.type],[id,n.aliases,extra].join(" "),n.anchor,n.params];
+ });
 }
