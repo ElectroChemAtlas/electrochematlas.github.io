@@ -192,7 +192,7 @@ function mountFoundationVisual(target,m){
  };
 }
 
-function mountModel(m) {
+function mountModel(m,query=null) {
   const target = document.querySelector("#model");
   target.innerHTML =
     '<div class="sectionhead"><h2>Parameters</h2><button id="reset">Reset</button></div>' +
@@ -223,7 +223,7 @@ function mountModel(m) {
           "</label>",
       )
       .join("") +
-    '</div><div id="output" aria-live="polite"></div>';
+    '</div><div class="ws-buttons"><a id="model-share" href="'+url(toolPath(m.id))+'">Link to this configuration</a><button type="button" id="model-config">Export configuration JSON</button></div><p class="model-scope">The share link and JSON record the model ID, all parameter values and selected representation. CSV retains the numerical series and parameter columns.</p><div id="output" aria-live="polite"></div>';
   const el = (k) => target.querySelector('[name="' + k + '"]');
   const sliderKeys = {
     kinetics: "eta",
@@ -306,6 +306,9 @@ function mountModel(m) {
       if (slider) {slider.value = slider.dataset.log==="1"?Math.log10(p[field[0]]):p[field[0]];slider.setAttribute("aria-valuetext",String(p[field[0]])+" "+field[1]);}
       if(m.id==="eis"){const details=document.querySelector("#active-model-description")||document.querySelector("#selected-model-equation");if(details)details.innerHTML=eisCircuitMarkup(p.kind)+(document.querySelector("#active-model-description")?"<p>"+esc(m.question)+"</p>":"");}
       last = m.calc(p);
+      const values=Object.fromEntries(m.fields.map(([k])=>[k,el(k).value])),params=Object.fromEntries(Object.entries(values).map(([k,v])=>["p_"+k,v]));
+      target.querySelector("#model-share").href=kgURL({route:toolPath(m.id),params},url);
+      target.querySelector("#model-config").onclick=()=>wsDownload(m.id+"-configuration.json",JSON.stringify({version:ATLAS_VERSION,model:m.id,parameters:p,inputValues:values,axes:last.axes,domain:m.scope},null,2),"application/json");
       if(baseline&&baseline.axes.join("|")!==last.axes.join("|"))baseline=null;
       if (
         !Number.isFinite(last.value) ||
@@ -389,6 +392,7 @@ function mountModel(m) {
             " Hydrogen evolution and ring hydrogen oxidation alone can produce this same ratio.",
           );
     };
+  if(query)for(const [k,,v,lo,hi] of m.fields){const raw=query.get("p_"+k);if(raw===null)continue;if(Array.isArray(v)?v.includes(raw):raw.trim()!==""&&Number.isFinite(Number(raw))&&Number(raw)>=lo&&Number(raw)<=hi)el(k).value=raw;}
   draw();
 }
 function searchResults(q) {
@@ -445,6 +449,10 @@ function searchResults(q) {
   const phrase=norm(q),query=canonical(q),words=query.split(" ").filter(Boolean);
   const titleScore=r=>{const title=norm(r[1]),alias=canonical(r[1]),id=canonical(r[4]?.split(" ")[0]||"");return (query==="orr"&&r[0]==="learn/orr-chemistry"&&r[3]==="Article"?2000:0)+(title===phrase?1000:0)+(title.startsWith(phrase)?600:0)+(r[3]==="Article"&&title.startsWith(phrase)?50:0)+(alias===query?250:0)+(id===query?150:0)+(alias.startsWith(query)?80:0)+(title.includes(phrase)?40:0)+(words.every(w=>alias.includes(w))?20:0);};
   let found=words.length?records.filter(r=>words.every(w=>canonical(r.join(" ")).includes(w))).sort((a,b)=>titleScore(b)-titleScore(a)):[];
+  const filter=document.getElementById("search-type");
+  if(filter&&filter.options.length===1){for(const type of [...new Set(records.map(r=>r[3]))].sort()){const o=document.createElement("option");o.value=o.textContent=type;filter.append(o);}}
+  if(filter&&filter.value!=="all")found=found.filter(r=>r[3]===filter.value);
+  const seen=new Set();found=found.filter(([r,,,type,,anchor,params])=>{const key=type+"|"+kgURL({route:r,anchor,params},url);if(seen.has(key))return false;seen.add(key);return true;});
   document.querySelector("#results").innerHTML = words.length
     ? "<p>" +
       found.length +
@@ -473,9 +481,11 @@ function mountAtlasDiscovery(){
   buttons.forEach(b=>b.onclick=()=>{category=b.dataset.category;buttons.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));update();});input.oninput=update;
  });
  document.querySelectorAll("[data-simple-filter]").forEach(input=>{const list=document.getElementById(input.dataset.simpleFilter);if(!list)return;input.oninput=()=>{const q=input.value.trim().toLowerCase();for(const child of list.children)child.hidden=!child.textContent.toLowerCase().includes(q);};});
+ const modelQuery=document.getElementById("model-query"),modelCategory=document.getElementById("model-category");
+ if(modelQuery&&modelCategory){const update=()=>{const q=modelQuery.value.toLowerCase().trim().split(/\s+/).filter(Boolean);let n=0;for(const row of document.querySelectorAll("#model-discovery > a")){row.hidden=!(modelCategory.value==="all"||row.dataset.group===modelCategory.value)||!q.every(w=>row.textContent.toLowerCase().includes(w));if(!row.hidden)n++;}document.getElementById("model-status").textContent=n+" matching models";};modelQuery.oninput=modelCategory.onchange=update;}
  const search=document.getElementById("protocol-search");
  if(search){const groups=[...document.querySelectorAll("[data-protocol-group]")],status=document.getElementById("protocol-status");let saved=null;
-  search.oninput=()=>{const q=search.value.trim().toLowerCase();if(q&&!saved)saved=groups.map(g=>g.open);let total=0;groups.forEach((g,i)=>{const cards=[...g.querySelectorAll(".protocol-card")];let count=0;cards.forEach(card=>{const show=!q||card.textContent.toLowerCase().includes(q)||g.querySelector("summary").textContent.toLowerCase().includes(q);card.hidden=!show;if(show)count++;});total+=count;g.hidden=count===0;g.querySelector(".group-count").textContent=count;if(q)g.open=count>0;else if(saved)g.open=saved[i];});if(!q)saved=null;status.textContent=total+" protocols"+(total?q?" matching your search.":" · Select a category to browse.":" · No matching protocols.");};
+  const category=document.getElementById("protocol-category");const update=()=>{const q=search.value.trim().toLowerCase(),active=q||category.value!=="all";if(active&&!saved)saved=groups.map(g=>g.open);let total=0;groups.forEach((g,i)=>{const cards=[...g.querySelectorAll(".protocol-card")];let count=0;cards.forEach(card=>{const show=(category.value==="all"||category.value===g.dataset.protocolGroup)&&(!q||card.textContent.toLowerCase().includes(q)||g.querySelector("summary").textContent.toLowerCase().includes(q));card.hidden=!show;if(show)count++;});total+=count;g.hidden=count===0;g.querySelector(".group-count").textContent=count;if(active)g.open=count>0;else if(saved)g.open=saved[i];});if(!active)saved=null;status.textContent=total+" protocols"+(total?q?" matching your search.":" · Select a category to browse.":" · No matching protocols.");};search.oninput=category.onchange=update;
  }
 }
 function mountCurriculumIndex(){
@@ -533,14 +543,14 @@ function mountStudyProgress(query){
  function sync(){
   const done=new Set(state?.completed||[]);
   panel.hidden=false;enable.hidden=!!state;enable.disabled=!available;reset.hidden=!state;disable.hidden=!state&&!problem;
-  if(mark){mark.hidden=!state;mark.textContent=done.has(lesson.dataset.studyLesson)?"Unmark lesson":"Mark lesson complete";}
-  status.textContent=problem||(state?done.size+" lessons marked complete in this browser. Marks are shared across courses; they indicate reading, not proficiency.":"Learning progress is off. Enable it only if you want to save reading marks locally.");
+  if(mark){mark.hidden=!state;mark.textContent=done.has(lesson.dataset.studyLesson)?"Unmark lesson":"Mark lesson as read";}
+  status.textContent=problem||(state?done.size+" lessons marked as read in this browser. Marks are shared across courses; they indicate reading, not proficiency.":"Learning progress is off. Enable it only if you want to save reading marks locally.");
   document.querySelectorAll("[data-course]").forEach(box=>{
    const c=courses.find(x=>x.id===box.dataset.course),remaining=c.lessons.find(id=>!done.has(id)),count=c.lessons.filter(id=>done.has(id)).length;
    box.querySelector("[data-course-count]").textContent=state?" · "+count+"/"+c.lessons.length+" marked":"";
    const resume=box.querySelector("[data-course-resume]");resume.href=url(artPath(remaining||c.lessons[0]))+"?course="+c.id;
    resume.textContent=state?(remaining?(count?"Resume course →":"Start course →"):"Revisit course →"):"Start course →";
-   for(const item of box.querySelectorAll("[data-course-lesson]"))item.querySelector("[data-course-mark]").textContent=state&&done.has(item.dataset.courseLesson)?" · Completed":"";
+   for(const item of box.querySelectorAll("[data-course-lesson]"))item.querySelector("[data-course-mark]").textContent=state&&done.has(item.dataset.courseLesson)?" · Marked as read":"";
   });
   if(context&&course){
    const i=course.lessons.indexOf(lesson.dataset.studyLesson),next=course.lessons[i+1],previous=course.lessons[i-1];
@@ -685,6 +695,8 @@ function init() {
   if (route === "knowledge-map") libMapMount(url,query);
   if (["surface-explorer","mechanism-library","advanced-lab","comparison"].includes(route)) advMount(route,url,query);
   mountAtlasDiscovery();
+  document.querySelectorAll("[data-copy-equation]").forEach(b=>b.onclick=async()=>{const m=tool(b.dataset.copyEquation),value=m.eq+"\n"+(symbolNotes[m.id]||"").split("; ").join("\n");try{await navigator.clipboard.writeText(value);b.textContent="Copied equation and symbols";}catch{let t=b.parentElement.querySelector("textarea");if(!t){t=document.createElement("textarea");t.setAttribute("aria-label","Equation and symbol definitions; select and copy");b.after(t);}t.value=value;t.focus();t.select();}});
+
   mountCurriculumIndex();
   mountStudyExercise();
   mountStudyProgress(query);
@@ -697,9 +709,10 @@ function init() {
     input.value = query.get("q") || "";
     searchResults(input.value);
     input.oninput = () => searchResults(input.value);
+    const filter=document.getElementById("search-type");if(filter)filter.onchange=()=>searchResults(input.value);
   }
   if (route === "explore/ir-tafel") itMount(query);
-  else if (route.startsWith("explore/") && tool(route.slice(8))) mountModel(tool(route.slice(8)));
+  else if (route.startsWith("explore/") && tool(route.slice(8))) mountModel(tool(route.slice(8)),query);
   if(route.startsWith("learn/")){
     const embedded=document.querySelector("[data-article-model]");
     if(embedded){

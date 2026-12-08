@@ -462,11 +462,11 @@ function page(route, url) {
   else if (route==="characterization"||route.startsWith("characterization/"))
     body=heading("CHARACTERIZATION",route==="characterization"?"Spectroscopy and characterization atlas":esc(libMethods.find(m=>m[0]===route.slice(17))[1]),"Physical principles, measurement geometry, quantitative relations and interpretation.")+libMethodPage(route==="characterization"?null:route.slice(17),url)+(route==="characterization"?"":kgOverview("method:"+route.slice(17),url));
   else if(["surface-explorer","mechanism-library","advanced-lab","comparison"].includes(route))
-    body=heading("SCIENTIFIC ATLAS",titleFor(route),"Interactive teaching workspaces with explicit scientific assumptions.")+advPage(route,url);
+    body=heading("SCIENTIFIC ATLAS",titleFor(route),"Interactive teaching workspaces with explicit scientific assumptions.")+(route==="advanced-lab"?experimentDiscoveryMarkup(url):"")+advPage(route,url);
   else if(route==="knowledge-map")
     body=heading("KNOWLEDGE MAP","Explore scientific connections","Follow typed relationships between scientific concepts, equations, models, experiments and evidence.")+libMapMarkup(url);
   else if (route === "reactions")
-    body=heading("REACTIONS","Electrocatalytic reactions","Compare balanced chemistry, mechanisms, catalyst families, interfacial effects, experimental methods and interpretation.") + atlasCatalogFilters(atlasReactionGroups,reactionCatalog,"reaction-catalog")+'<div id="reaction-catalog" class="reaction-grid all-reactions illustrated-reactions">' + reactionCatalog.map(([id,abbr,label,desc])=>'<a class="reaction-card" data-atlas-category="'+atlasCategory(atlasReactionGroups,id)+'" href="'+url(artPath(id))+'">'+'<div class="reaction-top"><small>'+esc(abbr)+'</small>'+(libMoleculeIds.has(id)?atlasMiniMolecule(id):mpCardIcon(id))+'</div><strong>'+esc(label)+'</strong><span>'+esc(desc)+'</span></a>').join("")+'</div><h2>Common principles</h2>'+rows([["learn/electrocatalyst-metrics","Activity, selectivity and durability","Normalization, product balance and stability","Article"],["learn/pcet","Proton-coupled electron transfer","Formal and microscopic mechanisms","Article"],["learn/adsorption","Surface coverage","Binding and occupancy","Article"]]);
+    body=heading("REACTIONS","Electrocatalytic reactions","Compare balanced chemistry, mechanisms, catalyst families, interfacial effects, experimental methods and interpretation.") + reactionEvidenceGuide(url)+atlasCatalogFilters(atlasReactionGroups,reactionCatalog,"reaction-catalog")+'<div id="reaction-catalog" class="reaction-grid all-reactions illustrated-reactions">' + reactionCatalog.map(([id,abbr,label,desc])=>'<a class="reaction-card" data-atlas-category="'+atlasCategory(atlasReactionGroups,id)+'" href="'+url(artPath(id))+'">'+'<div class="reaction-top"><small>'+esc(abbr)+'</small>'+(libMoleculeIds.has(id)?atlasMiniMolecule(id):mpCardIcon(id))+'</div><strong>'+esc(label)+'</strong><span>'+esc(desc)+'</span></a>').join("")+'</div><h2>Common principles</h2>'+rows([["learn/electrocatalyst-metrics","Activity, selectivity and durability","Normalization, product balance and stability","Article"],["learn/pcet","Proton-coupled electron transfer","Formal and microscopic mechanisms","Article"],["learn/adsorption","Surface coverage","Binding and occupancy","Article"]]);
   else if (route === "paths")
     body =
       heading(
@@ -482,7 +482,7 @@ function page(route, url) {
         "Change a parameter, inspect the predicted response, and export the numerical series.",
       ) +
       libSectionLinks(url,[["explore/nernst","Thermodynamics","Activities and equilibrium potentials","Reference"],["explore/cv","Voltammetry","Reversible solution CV","Explore"],["explore/eis","Impedance","Complex frequency response","Research"]])+'<p class="meta">'+models.length+' standard scientific models · Use search or open a subject group.</p>'+libSectionLinks(url,[["explore/ir-tafel","Influence of iR Compensation on Tafel Analysis","Intrinsic, local and fitted slopes · residual resistance · measurement artifacts","Specialist simulator"]])+
-      '<h2>Foundational and established models</h2>'+atlasModelGroups.map(([label,ids])=>{const list=models.filter(m=>!m.sweep&&ids.split(" ").includes(m.id));return list.length?atlasIndex(label,rows(list.map(m=>[toolPath(m.id),m.title,m.question,"Model"])),list.length):"";}).join("")+(()=>{const list=models.filter(m=>!m.sweep&&!atlasModelGroups.some(g=>g[1].split(" ").includes(m.id)));return list.length?atlasIndex("Other established models",rows(list.map(m=>[toolPath(m.id),m.title,m.question,"Model"])),list.length):"";})()+
+      modelDiscoveryMarkup(url)+'<h2>Foundational and established models</h2>'+atlasModelGroups.map(([label,ids])=>{const list=models.filter(m=>!m.sweep&&ids.split(" ").includes(m.id));return list.length?atlasIndex(label,rows(list.map(m=>[toolPath(m.id),m.title,m.question,"Model"])),list.length):"";}).join("")+(()=>{const list=models.filter(m=>!m.sweep&&!atlasModelGroups.some(g=>g[1].split(" ").includes(m.id)));return list.length?atlasIndex("Other established models",rows(list.map(m=>[toolPath(m.id),m.title,m.question,"Model"])),list.length):"";})()+
       '<h2>Extended model library</h2>'+atlasIndex("Browse advanced models by scientific topic",atlasIndexSearch("extended-model-index","Search model titles or scientific topics…")+'<div id="extended-model-index">'+Object.entries(topicToolsV03).map(([id,list])=>atlasIndex(article(id).title,rows(list.map(key=>{const m=tool(key);return [toolPath(key),m.title,m.question,"Model"];})),list.length)).join("")+'</div>',Object.keys(topicToolsV03).length);
   else if (route === "explore/ir-tafel")
     body=heading("EXPLORE / ELECTROCHEMICAL KINETICS · MEASUREMENT ARTIFACTS","Influence of iR Compensation on Tafel Analysis","Explore how residual resistance, total current and fitting range change apparent Tafel slopes while intrinsic kinetics stay constant.")+irTafelMarkup(url)+kgOverview("model:ir-tafel",url);
@@ -505,7 +505,7 @@ function page(route, url) {
     const additional=[...new Set([...(d?.tools||[]),...(topicToolsV03[t.id]||[])])];
     const picker=additional.length&&m?'<label class="model-picker">Choose a scientific model<select id="article-model-picker">'+[...new Set([m.id,...additional])].map(id=>'<option value="'+esc(id)+'">'+esc(tool(id).title)+'</option>').join("")+'</select></label>':"";
     body=heading("CHAPTER "+String(t.ch).padStart(2,"0")+" / "+chapters[t.ch-1].toUpperCase(),t.title,t.summary)+
-    '<div class="meta">Teaching article · '+esc(education.levelLabel)+' · Independent scientific review pending · '+(deep?'7 Dec 2026':'6 Dec 2026')+'</div><article'+(deep?' data-foundation-lesson="'+esc(t.id)+'"':'')+'>'+(education.prerequisites.length&&!orrSequence.includes(t.id)?'<p class="pre">Suggested prerequisites · '+education.prerequisites.map(al).join(" · ")+'</p>':"")+'<details class="article-toc" open><summary>On this page</summary><nav aria-label="Article contents">'+toc.map(([id,label])=>'<a href="'+routeAnchor(id)+'">'+esc(label)+'</a>').join("")+'</nav></details>'+(deep?foundationFront(deep):"")+'<h2 id="principle">Physical principles</h2><p>'+t.body+'</p>'+
+    '<div class="meta">Teaching article · '+esc(education.levelLabel)+' · Independent scientific review pending · '+(deep?'7 Dec 2026':'6 Dec 2026')+'</div><article'+(deep?' data-foundation-lesson="'+esc(t.id)+'"':'')+'>'+lessonOpening(t,education,deep,al)+'<details class="article-toc" open><summary>On this page</summary><nav aria-label="Article contents">'+toc.map(([id,label])=>'<a href="'+routeAnchor(id)+'">'+esc(label)+'</a>').join("")+'</nav></details>'+(deep?foundationFront(deep):"")+'<h2 id="principle">Physical principles</h2><p>'+t.body+'</p>'+
     (d?reactionSection(t.id,url):generalFigure(t.id))+
     (m?'<h2 id="equations">Equations and definitions</h2>'+typeset(m)+symbolTable(m.id)+'<p class="model-scope"><strong>Model assumptions.</strong> '+esc(m.scope)+'</p>':"")+
     (deep?foundationTheory(deep):"")+'<section class="example">'+kicker("WORKED EXAMPLE")+'<p>'+t.example+'</p></section>'+(deep?foundationModuleMarkup(deep.module):"")+
@@ -514,9 +514,9 @@ function page(route, url) {
     (refs.length?refs.map(i=>'<p><a href="'+sources[i][1]+'">'+sources[i][0]+'</a><br><span class="source-note">'+esc(sources[i][2])+'</span></p>').join(""):'<p>Topic-specific reference verification is pending. See the shared reference library; this lesson is not independently reviewed.</p>')+
     a("reference","Glossary and equation index →")+studyLessonMarkup(t.id,url)+"</article>";
   } else if (route === "virtual-lab")
-    body=heading("VIRTUAL LAB","Virtual electrochemical laboratory","Run controlled synthetic experiments, introduce measurement artifacts and transfer the resulting traces to analysis.")+wsLabMarkup(url)+libSectionLinks(url,[["advanced-lab","Advanced virtual experiments","Surface redox, nucleation, mass and spectroscopy","Virtual"]]);
+    body=heading("VIRTUAL LAB","Virtual electrochemical laboratory","Run controlled synthetic experiments, introduce measurement artifacts and transfer the resulting traces to analysis.")+experimentDiscoveryMarkup(url)+wsLabMarkup(url)+libSectionLinks(url,[["advanced-lab","Advanced virtual experiments","Surface redox, nucleation, mass and spectroscopy","Virtual"]]);
   else if (route === "research")
-    body=heading("RESEARCH WORKSPACE","Advanced experimental data analysis","Analyze local numeric traces without uploading experimental data. Document all transformations.")+rdWorkspaceMarkup(wsAnalysisMarkup());
+    body=heading("RESEARCH WORKSPACE","Advanced experimental data analysis","Analyze local numeric traces without uploading experimental data. Document all transformations.")+analysisChoiceMarkup(url)+rdWorkspaceMarkup(wsAnalysisMarkup());
   else if (route === "audit")
     body=heading("SCIENTIFIC REVIEW","Scientific review register","Inspect assigned sources, model assumptions and independent review status for every current article and numerical tool.")+wsAuditMarkup(url);
   else if (route === "lab")
@@ -536,7 +536,7 @@ function page(route, url) {
         "Data analysis and troubleshooting",
         "Start with the observed symptom. Each diagnostic suggests a control and a direction of bias.",
       ) +
-      a("research","Open advanced research analysis →","solid") + libDiagnosticMarkup() + dataWorkbenchMarkup() + "<h2>Experimental diagnostics</h2>" + trouble
+      analysisChoiceMarkup(url) + a("research","Open advanced research analysis →","solid") + libDiagnosticMarkup() + dataWorkbenchMarkup() + "<h2>Experimental diagnostics</h2>" + trouble
         .map(
           ([s, id, d], i) =>
             '<details class="panel" id="' +
@@ -573,7 +573,7 @@ function page(route, url) {
         "Find an article, model, method, definition or diagnostic.",
       ) +
       search +
-      '<div id="results"></div>';
+      '<label>Resource type<select id="search-type"><option value="all">All types</option></select></label><div id="results"></div>';
   else
     body =
       heading(
@@ -662,4 +662,24 @@ function eisCircuitMarkup(kind){
  const start=series?100:20;
  const wire=parallel?'<path d="M'+start+' 55 h15 v-25 h25 M'+(start+15)+' 55 v25 h25 M'+(start+100)+' 30 h15 v50 h-15 M'+(start+115)+' 55 h25"/>'+resistor(start+40,30,"R")+cap(start+40,80):'<path d="M20 55 h25 M105 55 h25"/>'+(kind==="R"?resistor(45,55,"R"):cap(45,55));
  return '<div class="math-scroll"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML" aria-label="'+esc(eq)+'"><mtext>'+esc(eq)+'</mtext></math></div><div class="tablewrap symbol-table"><table><thead><tr><th>Symbol</th><th>Meaning</th><th>Unit / convention</th></tr></thead><tbody>'+symbols.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div><svg viewBox="0 0 270 120" width="270" role="img" aria-label="Circuit: '+esc(kind)+'"><g fill="none" stroke="currentColor" stroke-width="2">'+(series?'<path d="M10 55 h15 M85 55 h15"/>'+resistor(25,55,"Rs"):"")+wire+'</g></svg>';
+}
+
+function lessonOpening(t,education,deep,al){
+ return '<section class="panel lesson-opening" aria-label="Lesson overview"><h2>Learning goal</h2><p>'+esc(t.summary)+'</p><h3>Suggested prerequisites</h3><p>'+(education.prerequisites.length?education.prerequisites.map(al).join(' · '):'No specific lesson prerequisite; basic scientific notation and units are useful.')+'</p><h3>After reading, check your understanding</h3>'+(deep?foundationList(deep.objectives):'<p>Explain the principle in your own words, interpret the worked example, and answer: '+esc(t.question)+'</p>')+'</section>';
+}
+function reactionEvidenceGuide(url){
+ return '<section class="panel"><h2>Read reaction information at the right level</h2><dl><dt>Net reaction</dt><dd>Balanced overall reactants and products; does not establish a sequence of steps.</dd><dt>Formal illustrative pathway</dt><dd>Balanced teaching sequence with bookkeeping of atoms, electrons and sites; not a verified microscopic mechanism.</dd><dt>Proposed elementary mechanism</dt><dd>Material- and condition-specific hypothesis requiring kinetic, spectroscopic or other independent evidence.</dd><dt>Thermodynamic energy profile</dt><dd>State free energies at specified conventions; not activation barriers or rate predictions.</dd></dl><p><a href="'+url("mechanism-library")+'">Inspect formal pathways and their scope</a></p></section>';
+}
+function analysisChoiceMarkup(url){
+ return '<section class="panel"><h2>Choose an analysis workflow</h2><p><a href="'+esc(kgURL({route:"analyze",anchor:"data-workbench"},url))+'">Quick analysis — two-column integration, signed iR correction and regression</a></p><p><a href="'+esc(kgURL({route:"analyze",anchor:"lib-diagnostics"},url))+'">Guided troubleshooting — control checks for unexpected results</a></p><p><a href="'+url("research")+'">Mapped-data workspace — multichannel import, provenance, transformations, fitting and export</a></p><p class="model-scope">Use quick analysis for a small, well-defined trace; troubleshooting to design controls; mapped data for reusable processing and explicit channel units. None uploads user data.</p></section>';
+}
+function modelDiscoveryMarkup(url){
+ const group=m=>atlasModelGroups.find(g=>g[1].split(" ").includes(m.id))?.[0]||Object.entries(topicToolsV03).find(([,ids])=>ids.includes(m.id))?.[0]||"Other models";
+ const entries=models.map(m=>{const g=group(m),title=topics.find(t=>t.id===g)?.title||g;let axes=[],label="";try{const v=m.calc(Object.fromEntries(m.fields.map(([k,,v])=>[k,Array.isArray(v)?v[0]:v])));axes=v.axes||[];label=v.label;}catch{}return {id:m.id,title:m.title,group:title,quantity:[label,...axes].join(" · "),question:m.question};});
+ entries.push({id:"ir-tafel",title:"Influence of iR Compensation on Tafel Analysis",group:"Interfaces & electrode kinetics",quantity:"Tafel slope · current density · overpotential",question:"Residual resistance and fitting range"});
+ return '<section class="panel"><h2>Find a model by technique or quantity</h2><label>Technique or topic<select id="model-category"><option value="all">All techniques</option>'+[...new Set(entries.map(e=>e.group))].sort().map(g=>'<option>'+esc(g)+'</option>').join("")+'</select></label><label>Search models and measured quantities<input type="search" id="model-query" placeholder="e.g. current, capacitance, phase"></label><p id="model-status" role="status">'+entries.length+' models</p><div id="model-discovery">'+entries.map(e=>'<a class="row" data-group="'+esc(e.group)+'" href="'+url(toolPath(e.id))+'"><div><strong>'+esc(e.title)+'</strong><p>'+esc(e.quantity)+'</p><p>'+esc(e.question)+'</p></div><small>'+esc(e.group)+'</small></a>').join("")+'</div></section>';
+}
+function experimentDiscoveryMarkup(url){
+ const rows=[...wsExperiments.map(e=>({id:e.id,title:e.title,scope:e.scope,route:"virtual-lab",kind:"Integrated"})),...Object.entries(advExperiments).map(([id,e])=>({id,title:e.title,scope:e.scope,route:"advanced-lab",kind:"Advanced"}))];
+ return '<details class="panel" id="experiment-discovery"><summary>Find any virtual or advanced experiment ('+rows.length+')</summary><p>Choose an experiment or load its default scenario, run it, inspect assumptions, then analyze or export the synthetic trace.</p><label>Experiment search<input type="search" data-simple-filter="experiment-list" placeholder="CV, EIS, spectroscopy…"></label><div id="experiment-list">'+rows.map(e=>'<a class="row" href="'+esc(kgURL({route:e.route,params:{experiment:e.id}},url))+'"><div><strong>'+esc(e.title)+'</strong><p>'+esc(e.scope)+'</p></div><small>'+e.kind+'</small></a>').join("")+'</div></details>';
 }

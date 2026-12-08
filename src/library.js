@@ -19,9 +19,9 @@ function libLattice(kind){
  return s+'</g><text x="155" y="214" text-anchor="middle" fill="currentColor" font-size="12">'+(kind==="fcc"?"fcc (111)":kind==="hcp"?"hcp (0001)":"bcc (100)")+' · top layer only</text></svg><p class="model-scope">Ideal reference surface layer; subsurface stacking, relaxation, adsorbates and reconstruction omitted. Top-layer geometry alone does not determine the bulk lattice.</p>';
 }
 function libMaterialPage(id,url){
- if(!id)return '<p class="notice">Qualitative profiles, not a universal catalyst ranking. Performance depends on surface, electrolyte, potential, normalization and product analysis.</p><div class="lib-grid material-grid">'+libMaterials.map(([id,s,n,group,kind])=>'<a class="lib-card" href="'+url("materials/"+id)+'"><span class="material-symbol">'+esc(s)+'</span><strong>'+esc(n)+'</strong><span>'+esc(group)+' · '+esc(kind==="variable"?"structure depends on material":kind.toUpperCase())+'</span></a>').join("")+'</div>';
+ if(!id)return '<p class="notice">Qualitative profiles, not a universal catalyst ranking. Performance depends on surface, electrolyte, potential, normalization and product analysis.</p>'+atlasCatalogFilters(materialCatalogGroups(),libMaterials,"material-catalog")+'<div id="material-catalog" class="lib-grid material-grid">'+libMaterials.map(([id,s,n,group,kind])=>'<a class="lib-card" data-atlas-category="'+esc(group)+'" href="'+url("materials/"+id)+'"><span class="material-symbol">'+esc(s)+'</span><strong>'+esc(n)+'</strong><span>'+esc(group)+' · '+esc(kind==="variable"?"structure depends on material":kind.toUpperCase())+'</span></a>').join("")+'</div>';
  const [key,s,n,group,kind,surface,stability,uses,control,links,refs]=libMaterials.find(m=>m[0]===id);
- return '<div class="lib-feature"><div><span class="material-symbol">'+esc(s)+'</span><h2>Structure and surface chemistry</h2><p>'+esc(surface)+'</p><p class="meta">Reference bulk structure: '+esc(kind==="variable"?"composition dependent":kind.toUpperCase())+'</p></div><div>'+libLattice(kind)+'</div></div><h2>Working-state stability</h2><p>'+esc(stability)+'</p><h2>Reaction relevance</h2><p>'+esc(uses)+'</p><h2>Experimental evidence and controls</h2><p>'+esc(control)+'</p>'+libRelated(url,links)+libSources(refs);
+ return '<div class="lib-feature"><div><span class="material-symbol">'+esc(s)+'</span><h2>Structure and surface chemistry</h2><p>'+esc(surface)+'</p><p class="meta">Reference bulk structure: '+esc(kind==="variable"?"composition dependent":kind.toUpperCase())+'</p></div><div>'+libLattice(kind)+'</div></div><h2>Working-state stability</h2><p>'+esc(stability)+'</p><h2>Reaction relevance</h2><p>'+esc(uses)+'</p><h2>Experimental evidence and controls</h2><p>'+esc(control)+'</p>'+libRelated(url,links)+materialEvidenceLinks(url,id)+libSources(refs);
 }
 function libMethodFigure(kind,id){
  // Original schematic geometry, never a quantitative ray trace or instrument blueprint.
@@ -221,7 +221,7 @@ function kgOverview(id,url){
  const counts=new Map();for(const e of kgConnections(id)){const t=g.nodes.get(e.id).type;counts.set(t,(counts.get(t)||new Set()).add(e.id));}
  return '<section class="kg-overview" aria-label="Connected scientific resources"><strong>Connected knowledge</strong><p>'+[...counts].map(([t,set])=>set.size+" "+kgTypes[t].toLowerCase()).join(" · ")+'</p><p>'+kgGraphLink(id,url)+'</p></section>';
 }
-function kgEquationIndex(url){return models.map(m=>'<details class="panel equation-entry" id="equation-'+esc(m.id)+'"><summary>'+libLink(url,toolPath(m.id),esc(m.title))+'</summary>'+typeset(m)+symbolTable(m.id)+'<p>'+kgGraphLink("equation:"+m.id,url)+'</p></details>').join("");}
+function kgEquationIndex(url){return models.map(m=>'<details class="panel equation-entry" id="equation-'+esc(m.id)+'"><summary>'+libLink(url,toolPath(m.id),esc(m.title))+'</summary>'+typeset(m)+symbolTable(m.id)+'<p><button type="button" data-copy-equation="'+esc(m.id)+'">Copy equation and symbols</button></p><p>'+kgGraphLink("equation:"+m.id,url)+'</p></details>').join("");}
 function kgSourceIndex(url){return kgRegistry().sourceEntries.map(s=>s.aliases.map(a=>'<span id="'+esc(a)+'"></span>').join("")+'<p id="'+esc(s.anchor)+'"><a href="'+esc(s.href)+'">'+esc(s.title)+'</a><br>'+esc(s.description)+'<br>'+kgGraphLink(s.id,url,"Find citing Atlas resources →")+'</p>').join("");}
 function kgSearchExtras(){
  return [...kgRegistry().nodes.values()].filter(n=>["equation","source","advanced","exercise","case"].includes(n.type)).map(n=>[n.route,esc(n.title),esc(n.description),kgTypes[n.type],n.aliases+" "+n.id,n.anchor,n.params]);
@@ -295,3 +295,10 @@ function libPageHeader(label,name,desc){
 }
 
 function kgSourceKey(href){const s=String(href).trim(),doi=s.match(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)(10\.\S+)$/i);if(doi)return "doi:"+doi[1].replace(/\/$/,"").toLowerCase();const url=s.match(/^https?:\/\/([^/?#]+)([^?#]*)(.*)$/i);if(!url)return s;return url[1].toLowerCase().replace(/^www\./,"")+url[2].replace(/\/$/,"")+url[3];}
+
+function materialCatalogGroups(){return [...new Set(libMaterials.map(m=>m[3]))].map(g=>[g,g,libMaterials.filter(m=>m[3]===g).map(m=>m[0]).join(" ")]);}
+function materialEvidenceLinks(url,id){
+ const m=libMaterials.find(x=>x[0]===id),methods=libMethods.filter(x=>x[9].some(t=>m[9].includes(t)));
+ const choices=methods.length?methods:libMethods.filter(x=>["xps","xas","xrd"].includes(x[0]));
+ return '<h2>Methods to investigate the working state</h2><p>Candidate methods, not proof of a specific active state. Select geometry and calibration for the actual hypothesis; combine complementary evidence.</p><ul>'+choices.map(x=>'<li>'+libLink(url,"characterization/"+x[0],x[1])+' — '+esc(x[4])+'</li>').join("")+'</ul><p>'+libLink(url,"comparison","Compare material profiles")+'</p>';
+}
