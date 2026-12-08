@@ -28,6 +28,8 @@ jobs:
         run: |
           python -m pip install playwright
           python -m playwright install --with-deps chromium
+      - name: Sitewide MathML rendering audit
+        run: python tests/mathml.py
       - name: Browser regression (root, project path, responsive, offline)
         run: python tests/browser.py
       - name: Retain browser screenshots for review
