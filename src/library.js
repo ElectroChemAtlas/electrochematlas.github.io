@@ -57,7 +57,7 @@ function libMethodFigure(kind,id){
 function libMethodPage(id,url){
  if(!id)return '<p class="notice">Optical and X-ray spectroscopy, diffraction, microscopy, gravimetry and downstream product analysis are related but distinct measurement classes.</p>'+atlasCatalogFilters(atlasMethodGroups,libMethods,"method-catalog")+'<div id="method-catalog" class="lib-grid method-catalog">'+libMethods.map(([id,title,group,,principle])=>'<a class="lib-card method-card" data-atlas-category="'+atlasCategory(atlasMethodGroups,id)+'" href="'+url("characterization/"+id)+'"><strong class="catalog-title">'+esc(title)+'</strong><small class="catalog-kind">'+esc(group)+'</small><span>'+esc(principle)+'</span></a>').join("")+'</div>';
  const [key,title,group,kind,principle,eq,scope,control,limits,links,refs]=libMethods.find(m=>m[0]===id);
- return '<div class="lib-feature"><div><h2>Physical principle</h2><p>'+esc(principle)+'</p><h2>Quantitative relation</h2><math display="block">'+libMath()[key]+'</math><p>'+esc(scope)+'</p></div><div>'+libMethodFigure(kind,key)+'</div></div><h2>Experimental controls</h2><p>'+esc(control)+'</p><h2>Interpretation and artifacts</h2><p>'+esc(limits)+'</p>'+libToolLinks(url,key)+libRelated(url,links)+libSources(refs);
+ return '<div class="lib-feature"><div><h2>Signal and physical principle</h2><p>'+esc(principle)+'</p><p class="model-scope">Technique profile: signal, geometry, scope and calibration. The linked lessons develop the scientific concepts and worked examples; use them alongside the technique profile.</p><h2>Quantitative relation</h2><math display="block">'+libMath()[key]+'</math><p>'+esc(scope)+'</p></div><div>'+libMethodFigure(kind,key)+'</div></div><h2>Experimental controls</h2><p>'+esc(control)+'</p><h2>Interpretation and artifacts</h2><p>'+esc(limits)+'</p>'+libToolLinks(url,key)+libRelated(url,links)+libSources(refs);
 }
 const libMapRoots=["potential","interface","exchange","diffusion","orr-chemistry","cv-method","spectroscopy","impedance"];
 function libMapData(id){
@@ -137,7 +137,7 @@ function kgRegistry(){
  for(const e of wsExperiments)add("experiment:"+e.id,"experiment",e.title,e.scope,"virtual-lab",{params:{experiment:e.id}});
  for(const [id,e] of Object.entries(advExperiments))add("advanced:"+id,"advanced",e.title,e.scope,"advanced-lab",{params:{experiment:id}});
  for(const [id,e] of Object.entries(wsModes))add("analysis:"+id,"analysis",e.title,e.desc,"research",{params:{analysis:id}});
- protocols.forEach(([title,id,goal],i)=>add("protocol:"+i,"protocol",title,goal,"lab",{anchor:"protocol-"+i,aliases:id}));
+ protocols.forEach(([title,id,goal],i)=>add("protocol:"+i,"protocol",title,goal,"lab",{anchor:protocolSlug(id,title),aliases:id}));
  trouble.forEach(([title,id,desc],i)=>add("diagnostic:"+i,"diagnostic",title,desc,"analyze",{anchor:troubleAnchor(i),aliases:id}));
  for(const [id,title,lesson] of libDiagnostics)add("diagnostic:guided-"+id,"diagnostic",title,"Rule-based checks; select the observed symptom. Not a diagnosis.","analyze",{params:{diagnostic:id},anchor:"lib-diagnostics",aliases:lesson});
  for(const [id,ex] of Object.entries(studyExerciseMeta))add("exercise:"+ex.id,"exercise",article(id).title+" — practice",ex.objective,artPath(id),{anchor:"practice"});

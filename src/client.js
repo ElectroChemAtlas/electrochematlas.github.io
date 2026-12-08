@@ -423,7 +423,7 @@ function searchResults(q) {
       g,
       "Method",
       rest.join(" "),
-      "protocol-" + i,
+      protocolSlug(id,s),
     ]),
     ...studyCourses().map(c=>["paths",c.title,c.objective,"Learning path",c.lessons.join(" "),"course-"+c.id]),
     ...kgSearchExtras(),
@@ -703,7 +703,7 @@ function init() {
   mountFigureControls();
   if (route === "virtual-lab") wsMountLab(url,query);
   if (route === "research") { wsMountAnalysis(query); rdMount(query); }
-  wsMountMechanism(url);
+  wsMountMechanism(url,query);
   if (route === "search") {
     let input = document.querySelector("input[name=q]");
     input.value = query.get("q") || "";
