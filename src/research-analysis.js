@@ -125,6 +125,31 @@ function eis(f,re,im,model,defs,weight='absolute'){
  const rows=f.map((v,i)=>[v,re[i],im[i],fit.prediction[i*2],fit.prediction[i*2+1],fit.residual[i*2],fit.residual[i*2+1]]);
  return {...fit,rows,weight};
 }
+// Separate finite-window linear RC consistency diagnostic, not equivalent-circuit identification.
+// Log-spaced relaxation times are fixed; real coefficients are solved jointly for Re and Im.
+function kkConsistency(f,re,im,count=8){
+ check(f);check(re);check(im);
+ if(f.length!==re.length||f.length!==im.length||f.length<6||f.length>3000||new Set(f).size!==f.length||f.some(v=>v<=0))fail('Use 6–3000 distinct positive frequencies with complete complex values.');
+ if(!Number.isInteger(count)||count<3||count>20||count+1>=2*f.length)fail('Choose 3–20 relaxation terms, fewer coefficients than real observations.');
+ const lo=1/(2*Math.PI*Math.max(...f)),hi=1/(2*Math.PI*Math.min(...f)),tau=Array.from({length:count},(_,i)=>lo*(hi/lo)**(i/(count-1)));
+ const scale=f.map((_,i)=>Math.hypot(re[i],im[i]));if(scale.some(v=>!Number.isFinite(v)||v<=0))fail('Nonzero finite impedance magnitude required for relative residuals.');
+ const columns=Array.from({length:count+1},(_,k)=>f.flatMap((v,i)=>{if(!k)return [1/scale[i],0];const x=2*Math.PI*v*tau[k-1],d=1+x*x;return [1/d/scale[i],-x/d/scale[i]];}));
+ const obs=f.flatMap((_,i)=>[re[i]/scale[i],im[i]/scale[i]]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),q=[],upper=Array.from({length:columns.length},()=>Array(columns.length).fill(0));
+ // Twice-reorthogonalized modified Gram–Schmidt avoids squaring the condition number.
+ for(let k=0;k<columns.length;k++){let v=columns[k].slice(),original=Math.sqrt(dot(v,v));for(let pass=0;pass<2;pass++)for(let j=0;j<k;j++){const c=dot(q[j],v);upper[j][k]+=c;v=v.map((x,i)=>x-c*q[j][i]);}const norm=Math.sqrt(dot(v,v));if(!(norm>original*1e-10))fail('Relaxation basis is numerically rank deficient. Reduce the number of terms or expand frequency coverage.');upper[k][k]=norm;q.push(v.map(x=>x/norm));}
+ const coefficients=Array(columns.length).fill(0),rhs=q.map(v=>dot(v,obs));for(let i=coefficients.length-1;i>=0;i--){let v=rhs[i];for(let j=i+1;j<coefficients.length;j++)v-=upper[i][j]*coefficients[j];coefficients[i]=finite(v/upper[i][i]);}
+ const rows=f.map((v,i)=>{let a=coefficients[0],b=0;for(let j=0;j<tau.length;j++){const x=2*Math.PI*v*tau[j],d=1+x*x;a+=coefficients[j+1]/d;b-=coefficients[j+1]*x/d;}return [v,re[i],im[i],a,b,(re[i]-a)/scale[i],(im[i]-b)/scale[i]];});
+ const rmse=Math.sqrt(rows.reduce((s,r)=>s+r[5]**2+r[6]**2,0)/(2*rows.length));return {rows,rmse,tau,coefficients};
+}
+function commonPotential(x,y,lines,target,maxGap){
+ if(x.length!==y.length||x.length!==lines.length||x.length<2)fail('Select matched potential/current rows and original source lines.');
+ check(x);finite(target,'Target potential');positive(maxGap,'Maximum interpolation gap');
+ const direction=monotonic(x);if(target<Math.min(x[0],x.at(-1))||target>Math.max(x[0],x.at(-1)))fail('Target is outside selected scan; no extrapolation.');
+ for(let i=0;i<x.length;i++){if(x[i]===target){finite(y[i],'Current at target');return {value:y[i],method:'exact',lines:[lines[i],lines[i]],bracket:[x[i],x[i]],fraction:0,direction};}
+ if(i&&((direction>0&&x[i-1]<target&&target<x[i])||(direction<0&&x[i-1]>target&&target>x[i]))){if(Math.abs(x[i]-x[i-1])>maxGap)fail('Potential bracket exceeds specified interpolation gap.');if(lines[i]!==lines[i-1]+1)fail('Source lines are not adjacent; no interpolation across an excluded or missing acquisition interval.');const a=finite(y[i-1],'Lower-bracket current'),b=finite(y[i],'Upper-bracket current'),fraction=(target-x[i-1])/(x[i]-x[i-1]);return {value:finite(a+fraction*(b-a)),method:'linear',lines:[lines[i-1],lines[i]],bracket:[x[i-1],x[i]],fraction,direction};}}
+ fail('No target bracket found.');
+}
+function xpsFraction(a,b,sa,sb){finite(a,'Area A');finite(b,'Area B');positive(sa,'Factor A');positive(sb,'Factor B');if(a<0||b<0||a+b===0)fail('Require nonnegative areas and nonzero adjusted total.');const aa=a/sa,bb=b/sb,den=aa+bb;positive(den,'Adjusted total');return finite(aa/den);}
 function peak(x,h,c,w,kind,mix=.5){
  const u=(x-c)/positive(w,'FWHM'),g=Math.exp(-4*Math.LN2*u*u),l=1/(1+4*u*u);
  if(kind==='gaussian')return h*g;if(kind==='lorentzian')return h*l;if(kind==='pseudoVoigt'&&mix>=0&&mix<=1)return h*((1-mix)*g+mix*l);fail('Invalid peak profile or mixing fraction.');
@@ -146,8 +171,8 @@ function projectEntry(dataset,view){
  const s=dataset.source;return {id:dataset.id,source:{filename:s.filename,origin:s.origin,sha256:s.sha256,hashBasis:s.hashBasis,rawText:s.rawText,settings:s.settings,mapping:s.mapping},metadata:dataset.metadata,recipe:view.recipe};
 }
 const PROJECT_LIMIT=10_000_000,MAX_DATASETS=8;
-function projectText(entries,title,notes,analyses={},plotSettings={}){
- if(!entries.length||entries.length>MAX_DATASETS)fail('Project must contain 1–8 datasets.');const doc={format:'electrochem-atlas-project',schemaVersion:1,softwareVersion:ATLAS_VERSION,createdAt:new Date().toISOString(),title:String(title).slice(0,200),notes:String(notes).slice(0,10000),datasets:entries.map(e=>projectEntry(e.dataset,e.view)),analyses,plotSettings};const out=JSON.stringify(doc);if(new TextEncoder().encode(out).length>PROJECT_LIMIT)fail('Project exceeds 10 MB limit.');return out;
+function projectText(entries,title,notes,analyses={},plotSettings={},workspace={}){
+ if(!entries.length||entries.length>MAX_DATASETS)fail('Project must contain 1–8 datasets.');const doc={format:'electrochem-atlas-project',schemaVersion:1,softwareVersion:ATLAS_VERSION,createdAt:new Date().toISOString(),title:String(title).slice(0,200),notes:String(notes).slice(0,10000),datasets:entries.map(e=>projectEntry(e.dataset,e.view)),analyses,plotSettings,workspace};const out=JSON.stringify(doc);if(new TextEncoder().encode(out).length>PROJECT_LIMIT)fail('Project exceeds 10 MB limit.');return out;
 }
 async function openProject(text){
  if(typeof text!=='string'||new TextEncoder().encode(text).length>PROJECT_LIMIT)fail('Project exceeds 10 MB limit.');let doc;try{doc=JSON.parse(text);}catch{fail('Invalid project JSON.');}
@@ -158,8 +183,10 @@ async function openProject(text){
  }
  // Saved analysis/plot results are untrusted metadata, not executed or accepted as fresh fits.
  const safeConfig=(x,depth=0)=>{if(depth>8)fail('Project configuration too deeply nested.');if(x===null||typeof x==='boolean'||typeof x==='string'&&x.length<=1000||typeof x==='number'&&Number.isFinite(x))return x;if(Array.isArray(x)&&x.length<=100)return x.map(v=>safeConfig(v,depth+1));if(x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length<=100)return Object.fromEntries(Object.entries(x).map(([k,v])=>[k,safeConfig(v,depth+1)]));fail('Invalid saved configuration.');};
- const analyses=doc.analyses===undefined?{}:safeConfig(doc.analyses),plotSettings=doc.plotSettings===undefined?{}:safeConfig(doc.plotSettings);
- return {title:doc.title,notes:doc.notes,entries,analyses,plotSettings,softwareVersion:typeof doc.softwareVersion==='string'?doc.softwareVersion.slice(0,80):'unknown'};
+ const analyses=doc.analyses===undefined?{}:safeConfig(doc.analyses),plotSettings=doc.plotSettings===undefined?{}:safeConfig(doc.plotSettings),workspace=doc.workspace===undefined?{}:safeConfig(doc.workspace);
+ if(!workspace||typeof workspace!=='object'||Array.isArray(workspace))fail('Invalid workspace configuration.');
+ if(workspace.activeDatasetId!==undefined&&(typeof workspace.activeDatasetId!=='string'||!seen.has(workspace.activeDatasetId)))fail('Saved active dataset does not exist in project.');
+ return {title:doc.title,notes:doc.notes,entries,analyses,plotSettings,workspace,softwareVersion:typeof doc.softwareVersion==='string'?doc.softwareVersion.slice(0,80):'unknown'};
 }
-return Object.freeze({F,stats,t95,linear,weightedLinear,linearIntervals,ratio,monotonic,integral,aligned,polynomial,filter,derivative,scanSegments,extraProcess,boundedFit,impedance,eis,peak,peakArea,peaks,mixture,absorbance,xrd,rrde,projectText,openProject,PROJECT_LIMIT,MAX_DATASETS,workerSource:()=>researchEngine.toString()});
+return Object.freeze({F,stats,t95,linear,weightedLinear,linearIntervals,ratio,monotonic,integral,aligned,polynomial,filter,derivative,scanSegments,extraProcess,boundedFit,impedance,eis,kkConsistency,commonPotential,xpsFraction,peak,peakArea,peaks,mixture,absorbance,xrd,rrde,projectText,openProject,PROJECT_LIMIT,MAX_DATASETS,workerSource:()=>researchEngine.toString()});
 })();

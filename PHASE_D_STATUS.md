@@ -46,3 +46,10 @@ Head 5068f4095532389a4757e8fcfdd36318066fdc1c passed 337/337 numerical tests and
 
 ## Production and audit status
 PR #24 merged at f6a24de8443a265fb7906bba5e296e8ce7d82352; pre-merge workflow 47821233958 and main workflow 47821863955 succeeded (337/337 tests, browser/PWA and Pages deployment). Production screenshot artifact 16060787518 inspected; Pages artifact 16061675068 used for independent numerical checks. The D implementation is deployed, not independently scientifically accepted. See PHASE_D_AUDIT.md for measured evidence, plot-axis and viewport persistence corrections and remaining gates. No Phase E release authorized.
+
+## Follow-up validation candidate (2026-12-08)
+- Shared educational model plots no longer expose the saved-simulation comparison button. Actual experimental reference/baseline processing and project-data overlays remain.
+- Optional backward-compatible workspace fields record the active dataset and secondary statistics/map settings at explicit save/export. The last applied plot and last completed fit settings are saved; pending imports and unapplied fit/plot edits must be re-entered. Reopen never certifies previous numerical results.
+- Rotation series helper exports signed current-density values aligned to a common corrected potential, with exact or adjacent-source-line linear interpolation, maximum bracket width, source hashes, recipes, intervals, units and reference/normalization labels. No extrapolation or silent sorting.
+- EIS now offers a separate finite-window joint linear RC consistency diagnostic; no automatic pass/fail, model-order selection, or claim of complete Lin-KK validation. Real spectra and physical-device benchmarks remain necessary.
+- Scientific references and analytical checks are documented in SCIENTIFIC_BENCHMARKS.md. No independent human reviewer or real-instrument acceptance is implied.
