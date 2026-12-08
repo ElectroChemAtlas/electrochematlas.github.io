@@ -40,7 +40,17 @@ const routes = [
   ...models.map((m) => "explore/" + m.id),
   "explore/ir-tafel",
 ];
-function template(attrs, title, styles, html, js, pwa = "") {
+const siteOrigin="https://electrochematlas.github.io";
+const canonicalURL=route=>siteOrigin+"/"+(route?route+"/":"");
+const attr=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const homeTitle="Interactive Electrochemistry Encyclopedia";
+function pageMetadata(route,title){
+ const topic=topics.find(t=>"learn/"+t.id===route),model=models.find(m=>"explore/"+m.id===route);
+ const description=topic?.summary||model?.question||(route===""?"Explore electrochemistry through scientific lessons, interactive models, virtual experiments and local research analysis.":title+" — explore scientific resources and interactive electrochemistry education on ElectroChem Atlas.");
+ const canonical=canonicalURL(route);
+ return '<meta name="description" content="'+attr(description)+'"><link rel="canonical" href="'+canonical+'"><meta property="og:type" content="website"><meta property="og:title" content="'+attr(title+" · ElectroChem Atlas")+'"><meta property="og:description" content="'+attr(description)+'"><meta property="og:url" content="'+canonical+'"><meta property="og:image" content="'+siteOrigin+'/assets/icon-512.png"><meta name="twitter:card" content="summary">'+(route==="search"?'<meta name="robots" content="noindex,follow">':"");
+}
+function template(attrs, title, styles, html, js, pwa = "", metadata="") {
   return (
     '<!doctype html><html lang="en" ' +
     attrs +
@@ -48,7 +58,7 @@ function template(attrs, title, styles, html, js, pwa = "") {
     title +
     " · ElectroChem Atlas</title>" +
     '<link rel="icon" type="image/svg+xml" href="' + favicon + '">' +
-    styles + pwa +
+    styles + pwa + metadata +
     '</head><body><div id="app">' +
     html +
     "</div>" +
@@ -75,14 +85,17 @@ for (const route of routes) {
     join(dir, "index.html"),
     template(
       'data-route="' + route + '" data-base="' + base + '"',
-      titleFor(route),
+      route===""?homeTitle:titleFor(route),
       '<link rel="stylesheet" href="' + base + 'assets/atlas.css">',
       page(route, url),
       '<script src="' + base + 'assets/atlas.js"></script><script src="' + base + 'assets/pwa.js" defer></script>',
       '<link rel="manifest" href="'+base+'site.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="'+base+'assets/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ElectroChem Atlas"><meta name="application-name" content="ElectroChem Atlas">',
+      pageMetadata(route,route===""?homeTitle:titleFor(route)),
     ),
   );
 }
+write("dist/sitemap.xml",'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[...new Set(routes)].filter(r=>r!=="search").map(r=>"<url><loc>"+canonicalURL(r)+"</loc></url>").join("")+"</urlset>\n");
+write("dist/robots.txt","User-agent: *\nAllow: /\nSitemap: "+siteOrigin+"/sitemap.xml\n");
 write(
   "dist/404.html",
   template(

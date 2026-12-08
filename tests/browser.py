@@ -439,7 +439,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         with dp.expect_download() as save:dp.locator('#rd-raw-export').click()
         assert save.value.path().read_bytes()==source
         dp.locator('#rd-clear').click()
-        expect(dp.locator('#rd-processing')).to_be_hidden()
+        expect(dp.locator('#rd-processing')).to_be_visible()
+        expect(dp.locator('#rd-import-status')).to_contain_text('Active dataset and processing recipe retained')
         dp.context.close()
         for width in [360,390,768,1440]:
             p.set_viewport_size({'width':width,'height':900})

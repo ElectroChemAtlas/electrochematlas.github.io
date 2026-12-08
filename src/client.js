@@ -656,7 +656,7 @@ function init() {
   }
   document.querySelector(".brand")?.setAttribute("aria-label","ElectroChem Atlas home");
   document.title =
-    (titleFor(route) || "Page unavailable") + " · ElectroChem Atlas";
+    (route===""?"Interactive Electrochemistry Encyclopedia":titleFor(route) || "Page unavailable") + " · ElectroChem Atlas";
   document.querySelector("#menu").onclick = (e) => {
     let open = document.body.classList.toggle("open");
     e.currentTarget.setAttribute("aria-expanded", open);
