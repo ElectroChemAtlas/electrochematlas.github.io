@@ -276,11 +276,13 @@ const models = [
       num("ar", "Ring normalization area (cm²)", 0.11, 0.00001, 100),
       num("N", "Collection efficiency", 0.25, 0.00001, 100),
       opt("nuN", "Collection units", "Fraction", "Percent"),
+      num("diskThreshold", "Minimum disk magnitude from blank noise (mA; 0 = not set)", 0, 0, 1e6),
     ],
     (p) => {
       let [d, r, N] = rrInputs(p),
         v = rrde(d, r, N);
-      return result(
+      const uninterpretable = -d <= RRDE_NUMERICAL_FLOOR_MA || (p.diskThreshold>0 && -d<p.diskThreshold) || v.n<2 || v.n>4;
+      const prediction = result(
         "Apparent electron number",
         v.n,
         "e⁻/O₂",
@@ -299,8 +301,9 @@ const models = [
           " mA." +
           (v.n < 2
             ? " Outside two-product bounds. Check areas, backgrounds, N and interfering ring reactions."
-            : ""),
+            : "") + (uninterpretable ? " Diagnostic arithmetic only; the two-product selectivity inference is not interpretable." : "") + " Numerical denominator guard: 10⁻¹² mA (not a detection limit). " + (p.diskThreshold>0?"User-specified disk threshold: "+p.diskThreshold+" mA.":"No blank-noise threshold specified."),
       );
+      return {...prediction, uninterpretable, ...(uninterpretable?{label:"Selectivity — not interpretable",note:"Raw diagnostic ratios: n = "+v.n.toFixed(4)+"; 200(R/N)/(D+R/N) = "+v.yield.toFixed(2)+"%. "+prediction.note}:{})};
     },
   ),
   model(

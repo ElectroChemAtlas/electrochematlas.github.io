@@ -490,7 +490,7 @@ function page(route, url) {
     let m = tool(route.slice(8));
     body =
       heading("EXPLORE / INTERACTIVE MODEL", m.title, m.question) +
-      typeset(m) + symbolTable(m.id) + "<p>" +
+      (m.id==="eis"?'<div id="selected-model-equation">'+eisCircuitMarkup("Rs + (R ∥ C)")+"</div>":typeset(m)+symbolTable(m.id)) + "<p>" +
       m.scope +
       '</p><section id="model"></section>'+modelSourceMarkup(m)+kgOverview("model:"+m.id,url)+'<h2>Read alongside</h2>' +
       topics
@@ -500,7 +500,7 @@ function page(route, url) {
   } else if (route.startsWith("learn/")) {
     const t=article(route.slice(6)),d=reactionDetails[t.id],m=t.tool?tool(t.tool):topicToolsV03[t.id]?.length?tool(topicToolsV03[t.id][0]):null;
     const refs=assignedTopicRefs(t),education=curriculumRecords().find(r=>r.id===t.id),deep=foundationLessons[t.id],caseStudy=experimentalCases[t.id];
-    const toc=[...(deep?[["objectives","Learning objectives"],["intuition","Physical intuition"]]:[]),["principle","Physical principles"],...(d?[["stoichiometry","Balanced reactions"],["mechanism","Mechanism & pathways"],...d.sections.map(([h],i)=>["reaction-"+i,h])]:[]),...(m?[["equations","Equations & symbols"]]:[]),...(deep?[["derivation","Mathematical derivation"],["domain","Assumptions and domain"],["guided-investigation","Guided model investigation"]]:[]),...(m?[["interactive","Interactive exploration"]]:[]),["experiment","Experimental design"],["limits","Interpretation & artifacts"],...(deep?[["interpretation","Data interpretation"],["misconceptions","Common misconceptions"]]:[]),...(caseStudy?[["experimental-case","Experimental case study"]]:[]),["knowledge","Knowledge check"],...(Object.hasOwn(studyExerciseMeta,t.id)?[["practice","Interactive practice"]]:[]),...(deep?[["assessment","Extended knowledge assessment"]]:[]),["references","References"]];
+    const toc=[...(deep?[["objectives","Learning objectives"],["intuition","Physical intuition"]]:[]),["principle","Physical principles"],...(d?[["stoichiometry","Balanced reactions"],["mechanism","Mechanism & pathways"],...d.sections.map(([h],i)=>["reaction-"+i,h])]:[]),...(m?[["equations","Equations & symbols"]]:[]),...(deep?[["derivation","Mathematical derivation"],["domain","Assumptions and domain"],["guided-investigation","Guided model investigation"]]:[]),...(m?[["interactive","Interactive exploration"]]:[]),["experiment","Measurement setup and controls"],["limits","Interpretation & artifacts"],...(deep?[["interpretation","Data interpretation"],["misconceptions","Common misconceptions"]]:[]),...(caseStudy?[["experimental-case","Experimental case study"]]:[]),["knowledge","Knowledge check"],...(Object.hasOwn(studyExerciseMeta,t.id)?[["practice","Interactive practice"]]:[]),...(deep?[["assessment","Extended knowledge assessment"]]:[]),["references","References"]];
     const routeAnchor=key=>url(route)+(url(route).startsWith("#/")?"?open=":"#")+key;
     const additional=[...new Set([...(d?.tools||[]),...(topicToolsV03[t.id]||[])])];
     const picker=additional.length&&m?'<label class="model-picker">Choose a scientific model<select id="article-model-picker">'+[...new Set([m.id,...additional])].map(id=>'<option value="'+esc(id)+'">'+esc(tool(id).title)+'</option>').join("")+'</select></label>':"";
@@ -510,7 +510,7 @@ function page(route, url) {
     (m?'<h2 id="equations">Equations and definitions</h2>'+typeset(m)+symbolTable(m.id)+'<p class="model-scope"><strong>Model assumptions.</strong> '+esc(m.scope)+'</p>':"")+
     (deep?foundationTheory(deep):"")+'<section class="example">'+kicker("WORKED EXAMPLE")+'<p>'+t.example+'</p></section>'+(deep?foundationModuleMarkup(deep.module):"")+
     (m?'<h2 id="interactive">Interactive exploration</h2><div class="embedded-model">'+picker+'<div id="active-model-description"><p>'+esc(m.question)+'</p></div>'+(Object.hasOwn(foundationVisuals,t.id)?'<p class="model-scope">The physical illustration follows the primary model parameters below. Change a parameter or load a guided scenario to compare states. Selecting another model retains its original controls and numerical output.</p>':"")+'<section id="model" data-article-model="'+m.id+'"></section><p id="active-model-link">'+a(toolPath(m.id),"Open full tool →")+'</p></div>':"")+
-    '<h2 id="experiment">Experimental design</h2><p>'+t.control+'</p>'+(deep?foundationParagraphs(deep.experiment):"")+studyLinks(t.id,url)+'<h2 id="limits">Limits of interpretation</h2><p>'+t.limit+'</p>'+(deep?foundationInterpretation(deep):"")+(caseStudy?foundationModuleMarkup(caseStudy,url):"")+'<h2 id="knowledge">Knowledge check</h2><details class="check"><summary>Knowledge check · '+t.question+'</summary><p>'+t.answer+'</p></details>'+studyExerciseMarkup(t.id,url)+(deep?foundationAssessment(deep,url):"")+'<h2>Continue reading</h2><ul>'+t.related.map(id=>"<li>"+al(id)+"</li>").join("")+'</ul>'+libArticleNavigation(t.id,url)+kgOverview(t.id,url)+(additional.length?'<h2>Related interactive models</h2><ul>'+additional.map(id=>'<li>'+tl(id)+'</li>').join('')+'</ul>':'')+'<h2 id="references">Sources and further reading</h2>'+
+    '<h2 id="experiment">Measurement setup and controls</h2><p>'+t.control+'</p>'+(deep?foundationParagraphs(deep.experiment):"")+studyLinks(t.id,url)+'<h2 id="limits">Limits of interpretation</h2><p>'+t.limit+'</p>'+(deep?foundationInterpretation(deep):"")+(caseStudy?foundationModuleMarkup(caseStudy,url):"")+'<h2 id="knowledge">Knowledge check</h2><details class="check"><summary>Knowledge check · '+t.question+'</summary><p>'+t.answer+'</p></details>'+studyExerciseMarkup(t.id,url)+(deep?foundationAssessment(deep,url):"")+'<h2>Continue reading</h2><ul>'+t.related.map(id=>"<li>"+al(id)+"</li>").join("")+'</ul>'+libArticleNavigation(t.id,url)+kgOverview(t.id,url)+(additional.length?'<h2>Related interactive models</h2><ul>'+additional.map(id=>'<li>'+tl(id)+'</li>').join('')+'</ul>':'')+'<h2 id="references">Sources and further reading</h2>'+
     (refs.length?refs.map(i=>'<p><a href="'+sources[i][1]+'">'+sources[i][0]+'</a><br><span class="source-note">'+esc(sources[i][2])+'</span></p>').join(""):'<p>Topic-specific reference verification is pending. See the shared reference library; this lesson is not independently reviewed.</p>')+
     a("reference","Glossary and equation index →")+studyLessonMarkup(t.id,url)+"</article>";
   } else if (route === "virtual-lab")
@@ -651,4 +651,15 @@ function page(route, url) {
     body +
     ('<footer><div>© 2026 respective rights holders · Created and maintained by <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a> · '+a("rights","Rights & attribution")+' · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io">Repository</a></div><span>v'+ATLAS_VERSION+' · Scientific review pending</span></footer></main>')
   );
+}
+
+function eisCircuitMarkup(kind){
+ const parallel=kind==="R ∥ C"||kind==="Rs + (R ∥ C)",series=kind==="Rs + (R ∥ C)";
+ const eq=kind==="R"?"Z = R":kind==="C"?"Z = 1/(iωC)":(series?"Z = Rs + ":"Z = ")+"R/(1 + iωRC)";
+ const symbols=[["Z","Complex impedance","Ω"],...(series?[["Rs","Series resistance","Ω"]]:[]),...(kind!=="C"?[["R","Resistance","Ω"]]:[]),...(kind!=="R"?[["C","Capacitance (convert µF to F)","F"],["ω = 2πf","Angular frequency","rad/s"],["i","Imaginary unit","dimensionless"]]:[])];
+ const resistor=(x,y,label)=>'<path d="M'+x+' '+y+' h10 l5 -8 l10 16 l10 -16 l10 16 l5 -8 h10"/><text x="'+(x+30)+'" y="'+(y-14)+'">'+label+'</text>';
+ const cap=(x,y)=>'<path d="M'+x+' '+y+' h25 m0 -13 v26 m10 -26 v26 m0 -13 h25"/><text x="'+(x+30)+'" y="'+(y+28)+'">C</text>';
+ const start=series?100:20;
+ const wire=parallel?'<path d="M'+start+' 55 h15 v-25 h25 M'+(start+15)+' 55 v25 h25 M'+(start+100)+' 30 h15 v50 h-15 M'+(start+115)+' 55 h25"/>'+resistor(start+40,30,"R")+cap(start+40,80):'<path d="M20 55 h25 M105 55 h25"/>'+(kind==="R"?resistor(45,55,"R"):cap(45,55));
+ return '<div class="math-scroll"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML" aria-label="'+esc(eq)+'"><mtext>'+esc(eq)+'</mtext></math></div><div class="tablewrap symbol-table"><table><thead><tr><th>Symbol</th><th>Meaning</th><th>Unit / convention</th></tr></thead><tbody>'+symbols.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div><svg viewBox="0 0 270 120" width="270" role="img" aria-label="Circuit: '+esc(kind)+'"><g fill="none" stroke="currentColor" stroke-width="2">'+(series?'<path d="M10 55 h15 M85 55 h15"/>'+resistor(25,55,"Rs"):"")+wire+'</g></svg>';
 }
