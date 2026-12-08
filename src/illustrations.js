@@ -11,7 +11,7 @@ const mathSpecs={
  tafel:mr(ms("η","meas"),mo("="),mf(mi("RT"),mi("αF")),mi("ln"),mo("("),mf(ms("j","kin"),ms("j","0")),mo(")"),mo("+"),mi("j"),ms("R","Ω")),
  screening:mr(ms("λ","D"),mo("="),mq(mf(mi("εRT"),mr(mn("2"),mp(mi("F"),mn("2")),mi("I"))))),
  cottrell:mr(absMath(mi("I")),mo("="),mi("n"),mi("F"),mi("A"),mi("C"),mq(mf(mi("D"),mr(mi("π"),mi("t"))))),
- cv:mr(absMath(ms("i","p")),mo("="),mn("0.4463"),mi("nFAC"),mq(mf(mi("nFDv"),mi("RT")))),
+ cv:mr(absMath(ms("i","p")),mo("="),mn("0.4463"),mi("n"),mi("F"),mi("A"),mi("C"),mq(mf(mr(mi("n"),mi("F"),mi("D"),mi("v")),mr(mi("R"),mi("T"))))),
  levich:mr(absMath(ms("j","L")),mo("="),mn("0.62"),mi("nF"),mp(mi("D"),mf(mn("2"),mn("3"))),mp(mi("ν"),mr(mo("−"),mf(mn("1"),mn("6")))),mi("C"),mq(mi("ω"))),
  rrde:mr(mi("n"),mo("="),mf(mr(mn("4"),mi("D")),mr(mi("D"),mo("+"),mf(mi("R"),mi("N")))),mo(";"),mt(" peroxide % "),mo("="),mf(mr(mn("200"),mf(mi("R"),mi("N"))),mr(mi("D"),mo("+"),mf(mi("R"),mi("N"))))),
  eis:mr(mi("Z"),mo("="),ms("R","s"),mo("+"),mf(ms("R","ct"),mr(mn("1"),mo("+"),mi("iω"),ms("R","ct"),ms("C","dl")))),
@@ -209,7 +209,7 @@ function generalFigure(id){
 
 Object.assign(mathSpecs,{
 gcs:mr(mf(mn("1"),mi("C")),mo("="),mf(mn("1"),ms("C","H")),mo("+"),mf(mn("1"),ms("C","D")),mo(";"),ms("C","D"),mo("="),mf(mi("ε"),ms("λ","D")),mi("cosh"),mo("("),mf(mi("Fψ"),mi("2RT")),mo(")")),
-kl:mr(mf(mn("1"),mi("|j|")),mo("="),mf(mn("1"),ms("j","k")),mo("+"),mf(mn("1"),ms("j","L"))),
+kl:mr(mf(mn("1"),absMath(mi("j"))),mo("="),mf(mn("1"),ms("j","k")),mo("+"),mf(mn("1"),ms("j","L"))),
 cpe:mr(mi("Z"),mo("="),ms("R","s"),mo("+"),mf(mn("1"),mr(mf(mn("1"),ms("R","ct")),mo("+"),mi("Q"),mp(mr(mo("("),mi("iω"),mo(")")),mi("α"))))),
 warburg:mr(mi("Z"),mo("="),ms("R","s"),mo("+"),mf(mr(mi("σ"),mo("("),mn("1"),mo("−"),mi("i"),mo(")")),mq(mi("ω")))),
 bragg:mr(mi("nλ"),mo("="),mn("2"),mi("d"),mi("sin"),mi("θ")),
