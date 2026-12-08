@@ -1,8 +1,12 @@
+Warning: truncated output (original token count: 24948)
+Total output lines: 1316
+
 """Run from the project root after npm run build (Python Playwright + Chromium)."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from urllib.parse import unquote, urlsplit
 import tempfile, os, json
 from playwright.sync_api import sync_playwright,expect
 class Handler(SimpleHTTPRequestHandler):
@@ -23,7 +27,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         page=browser.new_page(service_workers='block',accept_downloads=True)
         page.on('pageerror',lambda err:errors.append(str(err)))
         page.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
-        page.on('request',lambda req:externals.append(req.url) if req.url.startswith('http') and '127.0.0.1' not in req.url else None)
+        page.on('request',lambda req:externals.append(req.url) if urlsplit(req.url).scheme in ('http', 'https') and urlsplit(req.url).hostname != '127.0.0.1' else None)
         return page
     p=None
     for i,server in enumerate(servers):
@@ -48,7 +52,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert p.locator('h1').inner_text()
             assert p.locator('.brand').get_attribute('aria-label')=='ElectroChem Atlas home'
             assert p.locator('link[rel=manifest]').count()==1
-            assert 'drpouyahosseini.github.io' in p.locator('footer').inner_html()
+            expect(p.locator('footer').get_by_role('link', name='Dr. Pouya Hosseini', exact=True)).to_have_attribute('href', 'https://drpouyahosseini.github.io/')
             assert 'v'+release+' · Scientific review pending' in p.locator('footer').inner_text()
             assert p.locator('.brand .mark').text_content() == 'Ec'
             assert p.locator('link[rel=icon]').get_attribute('href').startswith('data:image/svg+xml,')
@@ -56,7 +60,6 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             if route=='explore/ir-tafel/':expect(p.locator('#it-main svg')).to_be_visible()
             for u in p.locator('a[href]').evaluate_all('(as)=>as.map(a=>a.href)'):
                 if u.startswith(base):
-                    from urllib.parse import urlsplit,unquote
                     local=unquote(urlsplit(u[len(base):]).path).strip('/')
                     assert (here/'dist'/local/'index.html').is_file() or (here/'dist'/local).is_file(),u
         # Curriculum filters share the existing lesson registry, including old chapter anchors.
@@ -664,60 +667,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert case.locator('[data-ec-question="assessment"] [data-ec-feedback]').inner_text()
             case.get_by_text('Export and reproduce in Research',exact=True).click()
             with p.expect_download() as save:
-                case.locator('[data-ec-export="derived"]').click()
-            assert save.value.suggested_filename.startswith('atlas-synthetic-') and save.value.suggested_filename.endswith('.csv')
-            exported=Path(save.value.path()).read_text()
-            assert len(exported.splitlines())>3
-            # Reproduce the displayed result in the canonical Research analyzer.
-            # Exact inclusive bounds must retain every selected endpoint.
-            result=case.locator('.ec-case-result').last
-            expected=result.locator('[data-ec-summary]').inner_text()
-            result.get_by_text('Analysis settings and CSV columns',exact=True).click()
-            settings={el.get_attribute('data-ec-setting'):el.inner_text() for el in result.locator('[data-ec-setting]').all()}
-            assert settings and 'lo' in settings and 'hi' in settings
-            mode={'cv-method':'cv','tafel-method':'tafel','diffusion':'chrono'}[lesson]
-            # Use the suite helper: browser.new_page owns a single-page context.
-            replay=new_test_page()
-            try:
-                replay.goto(base+'research/?analysis='+mode)
-                expect(replay.locator('#ws-mode')).to_have_value(mode)
-                expect(replay.locator('#rd-legacy-tab')).to_have_attribute('aria-pressed','true')
-                expect(replay.locator('#ws-raw')).to_be_visible()
-                replay.locator('#ws-raw').fill(exported)
-                replay.locator('#ws-header').check()
-                for key,value in settings.items():
-                    replay.locator('#ws-analysis-fields [name="'+key+'"]').fill(value)
-                replay.locator('#ws-analyze').click()
-                expect(replay.locator('#ws-analysis-output > p > strong').first).to_have_text(expected)
-                expect(replay.locator('#ws-export')).to_be_enabled()
-            finally:
-                replay.context.close()
-            for width in [360,390,768,1440]:
-                p.set_viewport_size({'width':width,'height':900})
-                assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),('experimental case',lesson,width)
-                if i==0 and width in [360,1440]:
-                    p.locator('html').evaluate("el=>el.dataset.theme='light'")
-                    case.locator('[data-ec-results]').screenshot(path=f'screenshots/experimental-{lesson}-{width}.png',style='header {visibility:hidden!important}',animations='disabled')
-            case.locator('[data-ec-reset]').click()
-            expect(case.locator('[data-ec-control]')).to_be_hidden()
-            expect(case.locator('[data-ec-results] .ec-case-result')).to_have_count(1)
-            expect(case.locator('[data-ec-question="decision"] input:checked')).to_have_count(0)
-            p.set_viewport_size({'width':1440,'height':900})
-        p.goto(base+'knowledge-map/?focus=case%3Atransient-blank-controls')
-        p.locator('#kg-open-resource').click()
-        expect(p.locator('#experimental-case')).to_be_visible()
-        # Four additional cases: independent comparisons and case-only reductions.
-        for lesson in ['impedance','double-layer-charging','reference-scale','faradaic']:
-            p.goto(base+'learn/'+lesson+'/#experimental-case')
-            case=p.locator('[data-ec-case]')
-            expect(case.locator('[data-ec-control]')).to_be_hidden()
-            expect(case.locator('.ec-case-result')).to_have_count(1)
-            case.locator('[data-ec-question="decision"] input').nth(1).check()
-            case.locator('[data-ec-check="decision"]').click()
-            assert case.locator('[data-ec-question="decision"] [data-ec-feedback]').inner_text()
-            case.locator('[data-ec-reveal]').click()
-            expect(case.locator('.ec-case-result')).to_have_count(2)
-            expect(case.locator('[data-ec-control]')).to_be_visible()
+                case.locator('[data-ec-export=…948 tokens truncated…data-ec-control]')).to_be_visible()
             assert case.locator('[role=alert]').count()==0
             result=case.locator('.ec-case-result').last
             expected=result.locator('[data-ec-summary]').inner_text()
