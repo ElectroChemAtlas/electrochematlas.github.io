@@ -157,7 +157,7 @@ function plotControls(svg){
  sync();
 }
 function mountFigureControls(){
- document.querySelectorAll("figure.science-figure, .lib-feature").forEach((fig,index)=>{if(!fig.querySelector("svg")||fig.querySelector(".figure-expand"))return;const b=document.createElement("button");b.type="button";b.className="figure-expand";b.textContent="Expand figure";const caption=fig.querySelector("figcaption")?.textContent.trim()||fig.querySelector("svg title")?.textContent.trim()||"Figure "+(index+1);b.setAttribute("aria-label","Expand figure: "+caption);b.onclick=()=>{const expanded=fig.classList.toggle("figure-expanded");b.textContent=expanded?"Close expanded figure":"Expand figure";b.setAttribute("aria-expanded",String(expanded));b.setAttribute("aria-label",(expanded?"Close expanded figure: ":"Expand figure: ")+caption);};b.setAttribute("aria-expanded","false");fig.append(b);fig.addEventListener("keydown",e=>{if(e.key==="Escape"&&fig.classList.contains("figure-expanded"))b.click();});});
+ document.querySelectorAll("figure.science-figure, .lib-feature").forEach((fig,index)=>{if(!fig.querySelector("svg")||fig.querySelector(".figure-expand"))return;const b=document.createElement("button");b.type="button";b.className="figure-expand";b.textContent="Expand figure";const caption=fig.querySelector("figcaption")?.textContent.trim()||fig.querySelector("svg title")?.textContent.trim()||"Figure "+(index+1);b.setAttribute("aria-label","Expand figure: "+caption);b.onclick=()=>{const expanded=fig.classList.toggle("figure-expanded");b.textContent=expanded?"Close expanded figure":"Expand figure";b.setAttribute("aria-expanded",String(expanded));b.setAttribute("aria-label",(expanded?"Close expanded figure: ":"Expand figure: ")+caption);b.focus({preventScroll:true});};b.setAttribute("aria-expanded","false");fig.append(b);fig.addEventListener("keydown",e=>{if(e.key==="Escape"&&fig.classList.contains("figure-expanded"))b.click();});});
 }
 function mountPlotControls(){
  document.querySelectorAll("svg.plot[data-plot]").forEach(plotControls);
@@ -307,7 +307,7 @@ function mountModel(m,query=null) {
       if(m.id==="eis"){const details=document.querySelector("#active-model-description")||document.querySelector("#selected-model-equation");if(details)details.innerHTML=eisCircuitMarkup(p.kind)+(document.querySelector("#active-model-description")?"<p>"+esc(m.question)+"</p>":"");}
       last = m.calc(p);
       const values=Object.fromEntries(m.fields.map(([k])=>[k,el(k).value])),params=Object.fromEntries(Object.entries(values).map(([k,v])=>["p_"+k,v]));
-      target.querySelector("#model-share").href=kgURL({route:toolPath(m.id),params},url);
+      target.querySelector("#model-share").href=kgURL({route:toolPath(m.id),params},url);target.querySelector("#model-share").removeAttribute("aria-disabled");target.querySelector("#model-config").disabled=false;
       target.querySelector("#model-config").onclick=()=>wsDownload(m.id+"-configuration.json",JSON.stringify({version:ATLAS_VERSION,model:m.id,parameters:p,inputValues:values,axes:last.axes,domain:m.scope},null,2),"application/json");
       if(baseline&&baseline.axes.join("|")!==last.axes.join("|"))baseline=null;
       if (
@@ -356,6 +356,7 @@ function mountModel(m,query=null) {
       };
     } catch (e) {
       last = null;
+      target.querySelector("#model-share").removeAttribute("href");target.querySelector("#model-share").setAttribute("aria-disabled","true");target.querySelector("#model-config").disabled=true;
       physicalVisual?.clear();
       out.innerHTML =
         '<p class="notice" role="alert">' + esc(e.message) + "</p>";
@@ -664,37 +665,13 @@ function init() {
     root.innerHTML = page(titleFor(route) || route === "" ? route : "404", url);
     window.scrollTo(0, 0);
   }
-  document.querySelector(".brand")?.setAttribute("aria-label","ElectroChem Atlas home");
-  document.title =
-    (route===""?"Interactive Electrochemistry Encyclopedia":titleFor(route) || "Page unavailable") + " · ElectroChem Atlas";
-  document.querySelector("#menu").onclick = (e) => {
-    let open = document.body.classList.toggle("open");
-    e.currentTarget.setAttribute("aria-expanded", open);
-  };
-  document.body.classList.remove("open");
-  document.querySelector("#side")?.addEventListener("click",e=>{if(e.target.closest("a")){document.body.classList.remove("open");document.querySelector("#menu").setAttribute("aria-expanded","false");}});
-  document.onkeydown=e=>{if(e.key==="Escape"&&document.body.classList.contains("open")){document.body.classList.remove("open");const m=document.querySelector("#menu");m.setAttribute("aria-expanded","false");m.focus();}};
-  document.querySelector("#theme").onclick = () => {
-    let dark =
-      getComputedStyle(document.documentElement)
-        .getPropertyValue("--mode")
-        .trim() === "dark";
-    document.documentElement.dataset.theme = dark ? "light" : "dark";
-    try {
-      localStorage.setItem("ec-theme", dark ? "light" : "dark");
-    } catch {}
-  };
-  document.querySelectorAll("form.search").forEach((form) => {
-    form.onsubmit = (e) => {
-      e.preventDefault();
-      let q = form.elements.q.value;
-      location.href = url("search") + "?q=" + encodeURIComponent(q);
-    };
-  });
+  atlasMountShell(route,titleFor(route),url);
   if (route === "analyze"){mountDataWorkbench();libDiagnosticMount(url,query);}
   if (route === "knowledge-map") libMapMount(url,query);
   if (["surface-explorer","mechanism-library","advanced-lab","comparison"].includes(route)) advMount(route,url,query);
   mountAtlasDiscovery();
+  const reviewFilter=document.getElementById("review-filter"),reviewQuery=document.getElementById("review-query");
+  if(reviewFilter&&reviewQuery){const update=()=>{const q=reviewQuery.value.trim().toLowerCase();let count=0;for(const row of document.querySelectorAll("#review-rows tr")){row.hidden=!(reviewFilter.value==="all"||row.dataset.status.split("|").includes(reviewFilter.value))||!row.textContent.toLowerCase().includes(q);if(!row.hidden)count++;}document.getElementById("review-count").textContent=count+" matching records";};reviewFilter.onchange=reviewQuery.oninput=update;}
   document.querySelectorAll("[data-copy-equation]").forEach(b=>b.onclick=async()=>{const m=tool(b.dataset.copyEquation),value=m.eq+"\n"+(symbolNotes[m.id]||"").split("; ").join("\n");try{await navigator.clipboard.writeText(value);b.textContent="Copied equation and symbols";}catch{let t=b.parentElement.querySelector("textarea");if(!t){t=document.createElement("textarea");t.setAttribute("aria-label","Equation and symbol definitions; select and copy");b.after(t);}t.value=value;t.focus();t.select();}});
 
   mountCurriculumIndex();
@@ -740,10 +717,7 @@ function init() {
       document.querySelector("main").focus();
     };
 }
-try {
-  let t = localStorage.getItem("ec-theme");
-  if (t) document.documentElement.dataset.theme = t;
-} catch {}
+atlasRestoreTheme();
 init();
 mountPlotControls();
 new MutationObserver(mountPlotControls).observe(root,{childList:true,subtree:true});
