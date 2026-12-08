@@ -51,12 +51,21 @@ with sync_playwright() as pw:
           }
           return {pairs,errors};
         }""")
-        assert result["pairs"] >= 9, f"Missing magnitude expressions: {result}"
+        # Eight model equations are published as static MathML; the ninth
+        # (Advanced Lab deposition) is generated only when its scenario loads.
+        assert result["pairs"] >= 8, f"Missing static magnitude expressions: {result}"
         errors=[(list(equations.values())[i][:5],*rest) for i,*rest in result["errors"]]
         assert not errors, (width, errors)
         print(f"MathML: {len(docs)} hosted routes; {len(equations)} distinct expressions; {result['pairs']} absolute-value pairs; {width}px; no fence violations.")
         page.close()
-    # Also exercise dynamically rendered standalone lessons.
+    # Verify each expected model has a paired magnitude expression in its own
+    # published page; the deduplicated count alone cannot guarantee coverage.
+    for model in ("cottrell","cv","levich","faraday","faradaic-efficiency","gas-yield","ratio-uncertainty","kl"):
+        path=f"explore/{model}/index.html"
+        assert any(path in routes and 'form="prefix"' in eq and 'form="postfix"' in eq for eq,routes in equations.items()), path
+
+    # Also exercise dynamically rendered standalone lessons and all Advanced Lab
+    # scenario equations, including the ninth absolute-value expression.
     standalone=(root/"offline.html").resolve().as_uri()
     page=browser.new_page(viewport={"width":390,"height":844})
     for lesson in ("cv-method","diffusion"):
@@ -65,4 +74,22 @@ with sync_playwright() as pw:
         assert math.count()==1,lesson
         bars=math.locator('mo[fence="true"]').evaluate_all("els=>els.map(e=>e.getBoundingClientRect().height)")
         assert len(bars)==2 and bars[0]>0 and abs(bars[0]-bars[1])<=1.5,(lesson,bars)
+    for width in (390,1280):
+        page.set_viewport_size({"width":width,"height":900})
+        page.goto(standalone+"#/advanced-lab")
+        picker=page.locator("#adv-experiment")
+        picker.wait_for()
+        scenarios=picker.locator("option").evaluate_all("els=>els.map(e=>e.value)")
+        assert "deposition" in scenarios
+        for scenario in scenarios:
+            picker.select_option(scenario)
+            equation=page.locator("#adv-refs math")
+            equation.wait_for(state="visible")
+            bars=equation.locator('mo').evaluate_all("""els=>els.filter(e=>e.textContent.trim()==='|').map(e=>{const r=e.getBoundingClientRect();return {height:r.height,top:r.top,form:e.getAttribute('form'),fence:e.getAttribute('fence'),stretch:e.getAttribute('stretchy')}})""")
+            if scenario=="deposition":
+                assert len(bars)==2 and bars[0]["form"]=="prefix" and bars[1]["form"]=="postfix",(scenario,bars)
+            if bars:
+                assert len(bars)==2 and all(b["fence"]=="true" and b["height"]>0 for b in bars),(scenario,bars)
+                assert bars[0]["stretch"]==bars[1]["stretch"] and abs(bars[0]["height"]-bars[1]["height"])<=1.5 and abs(bars[0]["top"]-bars[1]["top"])<=1.5,(scenario,bars)
+        print(f"Advanced Lab: {len(scenarios)} dynamically rendered scenario equations checked at {width}px, including deposition magnitude.")
     browser.close()
