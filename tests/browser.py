@@ -278,7 +278,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert rp.locator('#ra-fit-output svg.ra-chart').count()==4, rp.locator('#ra-fit-output').inner_text()
         rp.locator('#ra-fit-method').select_option('kk')
         rp.locator('#ra-fit-set-imagSign').select_option('im')
-        rp.locator('#ra-fit-run').click()
+        rp.locator('#rd-fit-run').click()
         expect(rp.locator('#ra-fit-status')).to_contain_text('output rows')
         expect(rp.locator('#ra-fit-output')).to_contain_text('not the complete Schönleber Lin-KK algorithm')
         assert rp.locator('#ra-fit-output svg.ra-chart').count()==2

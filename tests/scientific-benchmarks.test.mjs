@@ -41,6 +41,6 @@ test('Optical reference and calibration: percent transmission, independent linea
 test('Published teaching example based on XPS survey measurements, Harvey Figure 4: Si/Al rounded to 1.4',()=>{
  // Published peak-height/RSF pair, not integrated areas or a raw vendor export.
  const fraction=R.xpsFraction(30,20,.817,.737);
- close(fraction,0.5750468136288692,1e-3);
+ close(fraction,0.5750325097529259);
  close(fraction/(1-fraction),1.4,.06);
 });
