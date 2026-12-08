@@ -657,8 +657,8 @@ function eisCircuitMarkup(kind){
  const parallel=kind==="R ∥ C"||kind==="Rs + (R ∥ C)",series=kind==="Rs + (R ∥ C)";
  const eq=kind==="R"?"Z = R":kind==="C"?"Z = 1/(iωC)":(series?"Z = Rs + ":"Z = ")+"R/(1 + iωRC)";
  const symbols=[["Z","Complex impedance","Ω"],...(series?[["Rs","Series resistance","Ω"]]:[]),...(kind!=="C"?[["R","Resistance","Ω"]]:[]),...(kind!=="R"?[["C","Capacitance (convert µF to F)","F"],["ω = 2πf","Angular frequency","rad/s"],["i","Imaginary unit","dimensionless"]]:[])];
- const resistor=(x,y,label)=>'<path d="M'+x+' '+y+' h10 l5 -8 l10 16 l10 -16 l10 16 l5 -8 h10"/><text x="'+(x+30)+'" y="'+(y-14)+'">'+label+'</text>';
- const cap=(x,y)=>'<path d="M'+x+' '+y+' h25 m0 -13 v26 m10 -26 v26 m0 -13 h25"/><text x="'+(x+30)+'" y="'+(y+28)+'">C</text>';
+ const resistor=(x,y,label)=>'<path d="M'+x+' '+y+' h10 l5 -8 l10 16 l10 -16 l10 16 l5 -8 h10"/><text fill="currentColor" stroke="none" text-anchor="middle" x="'+(x+30)+'" y="'+(y-14)+'">'+label+'</text>';
+ const cap=(x,y)=>'<path d="M'+x+' '+y+' h25 m0 -13 v26 m10 -26 v26 m0 -13 h25"/><text fill="currentColor" stroke="none" text-anchor="middle" x="'+(x+30)+'" y="'+(y+28)+'">C</text>';
  const start=series?100:20;
  const wire=parallel?'<path d="M'+start+' 55 h15 v-25 h25 M'+(start+15)+' 55 v25 h25 M'+(start+100)+' 30 h15 v50 h-15 M'+(start+115)+' 55 h25"/>'+resistor(start+40,30,"R")+cap(start+40,80):'<path d="M20 55 h25 M105 55 h25"/>'+(kind==="R"?resistor(45,55,"R"):cap(45,55));
  return '<div class="math-scroll"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML" aria-label="'+esc(eq)+'"><mtext>'+esc(eq)+'</mtext></math></div><div class="tablewrap symbol-table"><table><thead><tr><th>Symbol</th><th>Meaning</th><th>Unit / convention</th></tr></thead><tbody>'+symbols.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div><svg viewBox="0 0 270 120" width="270" role="img" aria-label="Circuit: '+esc(kind)+'"><g fill="none" stroke="currentColor" stroke-width="2">'+(series?'<path d="M10 55 h15 M85 55 h15"/>'+resistor(25,55,"Rs"):"")+wire+'</g></svg>';

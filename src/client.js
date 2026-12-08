@@ -443,7 +443,7 @@ function searchResults(q) {
   const norm=s=>String(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ");
   const canonical=s=>norm(s).replace(/\brotating ring (?:disk|disc)(?: electrode)?\b|\bring (?:disk|disc)(?: selectivity)?\b/g,"rrde").replace(/\boxygen reduction(?: reaction)?\b/g,"orr");
   const phrase=norm(q),query=canonical(q),words=query.split(" ").filter(Boolean);
-  const titleScore=r=>{const title=norm(r[1]),alias=canonical(r[1]),id=canonical(r[4]?.split(" ")[0]||"");return (title===phrase?1000:0)+(alias===query?500:0)+(id===query?150:0)+(title.startsWith(phrase)?100:0)+(alias.startsWith(query)?80:0)+(title.includes(phrase)?40:0)+(words.every(w=>alias.includes(w))?20:0);};
+  const titleScore=r=>{const title=norm(r[1]),alias=canonical(r[1]),id=canonical(r[4]?.split(" ")[0]||"");return (title===phrase?1000:0)+(alias===query?500:0)+(id===query?150:0)+(title.startsWith(phrase)?100:0)+(r[3]==="Article"&&title.startsWith(phrase)?50:0)+(alias.startsWith(query)?80:0)+(title.includes(phrase)?40:0)+(words.every(w=>alias.includes(w))?20:0);};
   let found=words.length?records.filter(r=>words.every(w=>canonical(r.join(" ")).includes(w))).sort((a,b)=>titleScore(b)-titleScore(a)):[];
   document.querySelector("#results").innerHTML = words.length
     ? "<p>" +

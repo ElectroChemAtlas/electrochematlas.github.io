@@ -303,7 +303,7 @@ const models = [
             ? " Outside two-product bounds. Check areas, backgrounds, N and interfering ring reactions."
             : "") + (uninterpretable ? " Diagnostic arithmetic only; the two-product selectivity inference is not interpretable." : "") + " Numerical denominator guard: 10⁻¹² mA (not a detection limit). " + (p.diskThreshold>0?"User-specified disk threshold: "+p.diskThreshold+" mA.":"No blank-noise threshold specified."),
       );
-      return {...prediction, uninterpretable, ...(uninterpretable?{label:"Selectivity — not interpretable",note:"Raw diagnostic ratios: n = "+v.n.toFixed(4)+"; 200(R/N)/(D+R/N) = "+v.yield.toFixed(2)+"%. "+prediction.note}:{})};
+      return {...prediction, uninterpretable, ...(uninterpretable?{label:"Selectivity — not interpretable",note:"Raw diagnostic ratios: n = "+v.n.toFixed(4)+"; 200(R/N)/(D+R/N) = "+v.yield.toFixed(2)+"%. "+prediction.note.replace(/^Apparent peroxide [0-9.]+%\. /,"")}:{})};
     },
   ),
   model(
