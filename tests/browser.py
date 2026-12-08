@@ -1172,7 +1172,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.goto(base+'explore/')
         p.locator('#model-query').fill('impedance')
         assert p.locator('#model-discovery a:visible').count()>0
-        assert p.locator('#model-discovery a:hidden').count()>0
+        assert p.locator('#model-discovery a[hidden]').count()>0
         p.goto(base+'explore/eis/')
         p.locator('[name=kind]').select_option('C')
         p.locator('[name=c]').fill('33')
@@ -1212,6 +1212,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         expect(p.locator('#mp-output')).to_contain_text('Step 2')
         p.goto(p.locator('#mp-share').get_attribute('href'))
         expect(p.locator('#mp-output')).to_contain_text('Step 2')
+        # Unrecognized selection values must never become markup or executable attributes.
+        from urllib.parse import urlencode
+        p.goto(base+'mechanism-library/?'+urlencode({'reaction':'<img src=x onerror=alert(1)>','path':'<img src=x>','medium':'"><svg onload=alert(1)>','step':'-1'}))
+        expect(p.locator('#mp-output')).to_contain_text('Step 1')
+        assert p.locator('#mp-output img, #mp-output [onload], #mp-output [onerror]').count()==0
         p.goto(base+'advanced-lab/?experiment=xps')
         p.locator('#adv-send').click()
         expect(p.locator('#rd-transfer')).to_be_visible()
