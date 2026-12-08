@@ -71,6 +71,8 @@ rm("dist", { recursive: true, force: true });
 mkdir("dist/assets", { recursive: true });
 buildIcons();
 write("dist/favicon.svg", logo);
+// Preserve the Search Console ownership verification file verbatim in every release.
+write("dist/googled2e5da6be79bd23d.html", read("googled2e5da6be79bd23d.html"));
 write("dist/assets/logo.svg", logo);
 for (const name of ["LICENSE", "LICENSE-CONTENT.md", "LICENSING.md", "RIGHTS.md", "CITATION.cff"]) write("dist/" + name, read(name));
 write("dist/assets/atlas.js", scripts.join("\n"));

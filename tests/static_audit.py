@@ -64,6 +64,9 @@ class Document(HTMLParser):
 
 def audit(root):
     root=root.resolve()
+    verification="googled2e5da6be79bd23d.html"
+    assert (root/verification).read_bytes() == b"google-site-verification: googled2e5da6be79bd23d.html", "Missing or altered Search Console verification file"
+    assert verification not in (root/"sitemap.xml").read_text(encoding="utf-8"), "Ownership verification must not appear in sitemap"
     docs={p:Document(p) for p in sorted(root.rglob("index.html"))}
     assert docs, "No generated static routes"
     errors=[]
