@@ -8,7 +8,7 @@ import { join, relative } from "node:path";
 import vm from "node:vm";
 import {createHash} from "node:crypto";
 import {buildIcons} from "./build-icons.mjs";
-const files = ["science", "models", "content", "field", "curriculum", "illustrations", "data", "research", "research-data", "research-analysis", "research-methods", "research-workspace", "research-tasks", "ir-tafel", "ir-tafel-ui", "home", "library", "advanced", "render", "client"];
+const files = ["science", "models", "content", "field", "curriculum", "illustrations", "data", "research", "research-data", "research-analysis", "research-methods", "research-workspace", "research-tasks", "ir-tafel", "ir-tafel-ui", "home", "library", "advanced", "render", "shell", "client"];
 const logo = read("assets/logo.svg", "utf8").trim();
 const favicon = "data:image/svg+xml," + encodeURIComponent(logo);
 const licenseBanner = "/*\n" + read("LICENSE", "utf8") + "\nEducational content: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Brand assets and separately designated PWA, research workspace and homepage design and new library and advanced workspace files excluded. See LICENSING.md and RIGHTS.md.\n*/\n";
@@ -74,6 +74,8 @@ write("dist/favicon.svg", logo);
 write("dist/assets/logo.svg", logo);
 for (const name of ["LICENSE", "LICENSE-CONTENT.md", "LICENSING.md", "RIGHTS.md", "CITATION.cff"]) write("dist/" + name, read(name));
 write("dist/assets/atlas.js", scripts.join("\n"));
+const shellEntry='\n(()=>{const root=document.documentElement,base=new URL(root.dataset.base||"./",location.href),url=r=>new URL(r?r+"/":"",base).href;atlasRestoreTheme();atlasMountShell(root.dataset.route,document.title.replace(/ · ElectroChem Atlas$/,""),url);})();';
+write("dist/assets/shell.js",read("src/shell.js","utf8")+shellEntry);
 write("dist/assets/atlas.css", css);
 write("dist/assets/pwa.js",read("src/pwa.js","utf8"));
 for (const route of routes) {
@@ -88,7 +90,7 @@ for (const route of routes) {
       route===""?homeTitle:titleFor(route),
       '<link rel="stylesheet" href="' + base + 'assets/atlas.css">',
       page(route, url),
-      '<script src="' + base + 'assets/atlas.js"></script><script src="' + base + 'assets/pwa.js" defer></script>',
+      '<script src="' + base + ((route===""||route==="rights")?'assets/shell.js':'assets/atlas.js')+'"></script><script src="' + base + 'assets/pwa.js" defer></script>',
       '<link rel="manifest" href="'+base+'site.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="'+base+'assets/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ElectroChem Atlas"><meta name="application-name" content="ElectroChem Atlas">',
       pageMetadata(route,route===""?homeTitle:titleFor(route)),
     ),
@@ -127,7 +129,7 @@ const manifest={
 };
 write("dist/site.webmanifest",JSON.stringify(manifest,null,2));
 write("dist/offline-unavailable.html",template("","Offline",'<style>'+css+'</style>','<main><h1>Page unavailable offline</h1><p>This address is not included in the downloaded release.</p><a href="'+(process.env.SITE_BASE||"/").replace(/\/?$/,"/")+'">Return to Atlas home</a></main>',""));
-const published=[...routes.map(r=>r?r+"/":"./"),"404.html","offline.html","offline-unavailable.html","site.webmanifest","favicon.svg","assets/logo.svg","assets/atlas.js","assets/atlas.css","assets/pwa.js","assets/icon-192.png","assets/icon-512.png","assets/maskable-512.png","assets/apple-touch-icon.png","LICENSE","LICENSE-CONTENT.md","LICENSING.md","RIGHTS.md","CITATION.cff"];
+const published=[...routes.map(r=>r?r+"/":"./"),"404.html","offline.html","offline-unavailable.html","site.webmanifest","favicon.svg","assets/logo.svg","assets/atlas.js","assets/shell.js","assets/atlas.css","assets/pwa.js","assets/icon-192.png","assets/icon-512.png","assets/maskable-512.png","assets/apple-touch-icon.png","LICENSE","LICENSE-CONTENT.md","LICENSING.md","RIGHTS.md","CITATION.cff"];
 const hash=createHash("sha256");
 for(const p of published)hash.update(p).update(read("dist/"+(p.endsWith("/")?p+"index.html":p)));
 const worker=read("src/pwa-worker.js","utf8");

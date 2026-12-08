@@ -11,7 +11,7 @@ function integrateTrace(rows,scale,blank){
 }
 function correctTrace(rows,scale,blank,area,ru,prior){
  if(!(area>0&&ru>=0&&prior>=0&&prior<=100))throw Error("Require positive area, nonnegative resistance and 0–100% prior compensation.");
- return rows.map(([e,i])=>[e,i,e-i*scale*ru*(1-prior/100),(i-blank)*scale*1000/area]);
+ return rows.map(([e,i])=>[e,i,ir(e,i*scale*1000,ru,prior),(i-blank)*scale*1000/area]);
 }
 function fitTrace(rows,lo,hi){
  let a=rows.filter(([x])=>x>=lo&&x<=hi);

@@ -20,7 +20,7 @@
  refresh();
  if(!("serviceWorker" in navigator)||!window.isSecureContext){if(offline)offline.textContent="Offline installation requires a supported browser and HTTPS.";return;}
  if(offline)offline.textContent="Preparing offline library…";
- navigator.serviceWorker.register(new URL("sw.js",base),{scope:base.href}).then(async registration=>{
+ const prepare=()=>navigator.serviceWorker.register(new URL("sw.js",base),{scope:base.href}).then(async registration=>{
   if(offline)offline.textContent=registration.active?"Offline library available on this device.":"Preparing the full library for offline use…";
   const update=()=>{
    if(offline)offline.textContent=registration.waiting?"New version downloaded. Close all Atlas tabs, then reopen to update.":"Offline library available on this device.";
@@ -35,4 +35,5 @@
   });
   navigator.serviceWorker.addEventListener("controllerchange",update);
  }).catch(()=>{if(offline)offline.textContent="Offline preparation unavailable; use the downloadable offline edition instead.";});
+ const schedule=()=>{if("requestIdleCallback" in window)requestIdleCallback(prepare,{timeout:1500});else setTimeout(prepare,0);};if(document.readyState==="complete")schedule();else window.addEventListener("load",schedule,{once:true});
 })();
