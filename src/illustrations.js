@@ -1,19 +1,22 @@
 // Scientific equation and original SVG library. Native MathML runs offline.
 // The numerical engine remains the sole implementation of calculations.
 const mx=(tag,body)=>"<"+tag+">"+body+"</"+tag+">", mi=x=>mx("mi",x), mn=x=>mx("mn",x), mo=x=>mx("mo",x), mt=x=>mx("mtext",x), mr=(...x)=>mx("mrow",x.join("")), mf=(a,b)=>mx("mfrac",mr(a)+mr(b)), ms=(a,b)=>mx("msub",mi(a)+mt(b)), mp=(a,b)=>mx("msup",mr(a)+mr(b)), mq=x=>mx("msqrt",mr(x));
+// Group absolute-value delimiters independently of adjacent roots or fractions.
+// Simple operands use fixed-height bars; fraction operands stretch as a matched pair.
+const absMath=(body,stretch=false)=>mr('<mo fence="true" form="prefix" stretchy="'+stretch+'" lspace="0em" rspace="0em">|</mo>',body,'<mo fence="true" form="postfix" stretchy="'+stretch+'" lspace="0em" rspace="0em">|</mo>');
 const mathSpecs={
  nernst:mr(mi("E"),mo("="),mp(mi("E"),mo("°")),mo("−"),mf(mi("RT"),mi("nF")),mi("ln"),mi("Q")),
  reference:mr(ms("E","RHE"),mo("="),ms("E","ref"),mo("+"),ms("E","ref/SHE"),mo("+"),mf(mi("RT"),mi("F")),mi("ln"),mn("10"),mo("·"),mi("pH")),
  kinetics:mr(mi("j"),mo("="),ms("j","0"),mo("["),mp(mi("e"),mf(mi("αFη"),mi("RT"))),mo("−"),mp(mi("e"),mf(mr(mo("−"),mo("("),mn("1"),mo("−"),mi("α"),mo(")"),mi("Fη")),mi("RT"))),mo("]")),
  tafel:mr(ms("η","meas"),mo("="),mf(mi("RT"),mi("αF")),mi("ln"),mo("("),mf(ms("j","kin"),ms("j","0")),mo(")"),mo("+"),mi("j"),ms("R","Ω")),
  screening:mr(ms("λ","D"),mo("="),mq(mf(mi("εRT"),mr(mn("2"),mp(mi("F"),mn("2")),mi("I"))))),
- cottrell:mr(mo("|"),mi("I"),mo("|"),mo("="),mi("nFAC"),mq(mf(mi("D"),mi("πt")))),
- cv:mr(mo("|"),ms("i","p"),mo("|"),mo("="),mn("0.4463"),mi("nFAC"),mq(mf(mi("nFDv"),mi("RT")))),
- levich:mr(mo("|"),ms("j","L"),mo("|"),mo("="),mn("0.62"),mi("nF"),mp(mi("D"),mf(mn("2"),mn("3"))),mp(mi("ν"),mr(mo("−"),mf(mn("1"),mn("6")))),mi("C"),mq(mi("ω"))),
+ cottrell:mr(absMath(mi("I")),mo("="),mi("n"),mi("F"),mi("A"),mi("C"),mq(mf(mi("D"),mr(mi("π"),mi("t"))))),
+ cv:mr(absMath(ms("i","p")),mo("="),mn("0.4463"),mi("nFAC"),mq(mf(mi("nFDv"),mi("RT")))),
+ levich:mr(absMath(ms("j","L")),mo("="),mn("0.62"),mi("nF"),mp(mi("D"),mf(mn("2"),mn("3"))),mp(mi("ν"),mr(mo("−"),mf(mn("1"),mn("6")))),mi("C"),mq(mi("ω"))),
  rrde:mr(mi("n"),mo("="),mf(mr(mn("4"),mi("D")),mr(mi("D"),mo("+"),mf(mi("R"),mi("N")))),mo(";"),mt(" peroxide % "),mo("="),mf(mr(mn("200"),mf(mi("R"),mi("N"))),mr(mi("D"),mo("+"),mf(mi("R"),mi("N"))))),
  eis:mr(mi("Z"),mo("="),ms("R","s"),mo("+"),mf(ms("R","ct"),mr(mn("1"),mo("+"),mi("iω"),ms("R","ct"),ms("C","dl")))),
  ir:mr(ms("E","int"),mo("="),ms("E","reported"),mo("−"),mi("I"),ms("R","u"),mo("("),mn("1"),mo("−"),mf(mt("prior"),mn("100")),mo(")")),
- faraday:mr(mi("m"),mo("="),mf(mr(mi("ε"),mo("|"),mi("I"),mo("|"),mi("tM")),mi("nF"))),
+ faraday:mr(mi("m"),mo("="),mf(mr(mi("ε"),absMath(mi("I")),mi("tM")),mi("nF"))),
  ecsa:mr(ms("A","ECSA"),mo("="),mf(ms("Q","surface"),ms("q","ref"))),
  che:mr(ms("G","4"),mo("="),mo("−"),mn("4"),mo("×"),mn("1.229"),mo("+"),mn("4"),mi("U"),mt(" eV")),
  "peroxide-flux":mr(mf(mi("D"),mi("FA")),mo("="),mn("4"),ms("r","1"),mo("+"),mn("2"),ms("r","2"),mo("+"),mn("2"),ms("r","3"),mo(";"),ms("J","escape"),mo("="),ms("r","2"),mo("−"),ms("r","3"),mo("−"),ms("r","4")),
@@ -22,14 +25,14 @@ const mathSpecs={
  microdisk:mr(ms("I","lim"),mo("="),mn("4"),mi("nFDCa")),
  "diffusion-profile":mr(mf(mr(mi("C"),mo("("),mi("x"),mo(","),mi("t"),mo(")")),ms("C","bulk")),mo("="),mi("erf"),mo("("),mf(mi("x"),mr(mn("2"),mq(mi("Dt")))),mo(")")),
  "capacitive-cv":mr(mi("j"),mo("="),ms("C","dl"),mi("v")),
- "faradaic-efficiency":mr(mt("FE (%)"),mo("="),mf(mr(mn("100"),mi("nF"),ms("N","product")),mr(mo("|"),mi("Q"),mo("|")))),
- "gas-yield":mr(mi("N"),mo("="),mf(mr(mo("|"),mi("Q"),mo("|"),mi("ε")),mi("nF"))),
+ "faradaic-efficiency":mr(mt("FE (%)"),mo("="),mf(mr(mn("100"),mi("nF"),ms("N","product")),mr(absMath(mi("Q"))))),
+ "gas-yield":mr(mi("N"),mo("="),mf(mr(absMath(mi("Q")),mi("ε")),mi("nF"))),
  "oer-che":mr(ms("G","4"),mo("="),mn("4"),mo("×"),mn("1.229"),mo("−"),mn("4"),mi("U"),mt(" eV")),
  "her-che":mr(ms("G","H*"),mo("="),mi("ΔG"),mo("+"),mi("U"),mo(";"),ms("G","H₂"),mo("="),mn("2"),mi("U")),
  "battery-rate":mr(mi("t"),mo("="),mf(mi("Q"),mi("I")),mo(";"),mt("C-rate"),mo("="),mf(mi("I"),mi("Q"))),
  "beer-lambert":mr(mi("A"),mo("="),mi("εcl")),
  "atr-depth":mr(ms("d","p"),mo("="),mf(mi("λ"),mr(mn("2"),mi("π"),ms("n","1"),mq(mr(mp(mi("sin"),mn("2")),mi("θ"),mo("−"),mp(mr(mo("("),mf(ms("n","2"),ms("n","1")),mo(")")),mn("2"))))))),
- "ratio-uncertainty":mr(ms("σ","r"),mo("≈"),mo("|"),mf(mi("a"),mi("b")),mo("|"),mq(mr(mp(mr(mo("("),mf(ms("σ","a"),mi("a")),mo(")")),mn("2")),mo("+"),mp(mr(mo("("),mf(ms("σ","b"),mi("b")),mo(")")),mn("2"))))),
+ "ratio-uncertainty":mr(ms("σ","r"),mo("≈"),absMath(mf(mi("a"),mi("b")),true),mq(mr(mp(mr(mo("("),mf(ms("σ","a"),mi("a")),mo(")")),mn("2")),mo("+"),mp(mr(mo("("),mf(ms("σ","b"),mi("b")),mo(")")),mn("2"))))),
  "rc-transient":mr(mf(mi("I(t)"),mi("I(0)")),mo("="),mp(mi("e"),mf(mr(mo("−"),mi("t")),mi("RC"))))
 };
 const symbolNotes={

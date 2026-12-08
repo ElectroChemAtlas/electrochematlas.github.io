@@ -1158,6 +1158,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             expect(p.locator('#selected-model-equation svg')).to_have_attribute('aria-label','Circuit: '+circuit)
         p.locator('[name=view]').select_option('Bode phase')
         assert 'Phase' in p.locator('.plot').text_content()
+        # MathML rendering: both magnitude bars must stay at the same height as I, not stretch to the radical.
+        p.goto(base+'learn/diffusion/#experimental-case')
+        equation=p.locator('math').filter(has=p.locator('mo[form="prefix"][stretchy="false"]')).first
+        expect(equation).to_be_visible()
+        bars=equation.locator('mo[fence="true"]').evaluate_all("els=>els.map(e=>({h:e.getBoundingClientRect().height,w:e.getBoundingClientRect().width}))")
+        assert len(bars)==2 and abs(bars[0]['h']-bars[1]['h'])<=1 and bars[0]['h']>0,bars
+        radical=equation.locator('msqrt').bounding_box()
+        assert radical and bars[0]['h']<radical['height'],(bars,radical)
         # Improvement regressions: shared discovery and reproducible states.
         p.goto(base)
         assert p.locator('script[src$="assets/shell.js"]').count()==1
