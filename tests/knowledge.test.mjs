@@ -9,7 +9,7 @@ const g=s.kgRegistry(),count=type=>[...g.nodes.values()].filter(n=>n.type===type
 test("Knowledge registry covers all existing core catalog entries without duplicate entity IDs",()=>{
  const expected={lesson:s.topics.length,equation:s.models.length,model:s.models.length+1,reaction:s.reactionCatalog.length,material:s.libMaterials.length,method:s.libMethods.length,experiment:s.wsExperiments.length,advanced:Object.keys(s.advExperiments).length,analysis:Object.keys(s.wsModes).length,protocol:s.protocols.length,diagnostic:s.trouble.length+s.libDiagnostics.length,course:s.paths.length,definition:Object.keys(s.glossary).length,exercise:Object.keys(s.studyExerciseMeta).length};
  for(const [t,n] of Object.entries(expected))assert.equal(count(t),n,t);
- assert.ok(g.sourceEntries.length>=s.sources.length);assert.equal(new Set(g.sourceEntries.map(s=>s.anchor)).size,g.sourceEntries.length);
+ assert.ok(g.sourceEntries.length>0);assert.equal(new Set(g.sourceEntries.map(x=>x.id)).size,g.sourceEntries.length);assert.equal(g.sourceEntries.filter(x=>x.href.includes('T06343')).length,1);assert.equal(new Set(g.sourceEntries.map(s=>s.anchor)).size,g.sourceEntries.length);
  assert.equal(g.nodes.size,[...g.nodes.values()].filter(n=>Object.hasOwn(s.kgTypes,n.type)).length);
  for(const t of s.topics)assert.ok(g.adjacency.get(t.id).length>0,t.id);
  console.log("Knowledge inventory: "+JSON.stringify({entities:g.nodes.size,relationships:g.edges.length,byType:Object.fromEntries(Object.keys(s.kgTypes).map(t=>[t,count(t)]))}));
@@ -41,7 +41,7 @@ test("All knowledge entity routes and fragment targets exist, hosted and standal
 
  test("Every explicitly assigned experimental-case citation is navigable from the case and preserves its URL",()=>{
  for(const c of Object.values(s.experimentalCases))for(const [,href] of c.literature||[]){
-  const refs=g.sourceEntries.filter(r=>r.href===href);assert.ok(refs.length,c.id+" "+href);
+  const refs=g.sourceEntries.filter(r=>r.urls.includes(href));assert.ok(refs.length,c.id+" "+href);
   assert.ok(refs.some(r=>g.edges.some(e=>e.from==="case:"+c.id&&e.to===r.id&&e.kind==="citation")),c.id);
  }
 });

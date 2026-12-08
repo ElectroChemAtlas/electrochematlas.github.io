@@ -100,7 +100,7 @@ const kgWorkspaces=[
 let kgCache=null;
 function kgRegistry(){
  if(kgCache)return kgCache;
- const nodes=new Map(),edges=[],edgeKeys=new Set(),bySourceUrl=new Map(),sourceIds={base:[],library:[],advanced:[]},sourceEntries=[];
+ const nodes=new Map(),edges=[],edgeKeys=new Set(),bySourceUrl=new Map(),sourceIds={base:[],library:[],advanced:[]},sourceEntries=[],sourceAliases=new Map();
  function add(id,type,title,description,route,options={}){
   if(nodes.has(id)||!Object.hasOwn(kgTypes,type)||!title||!route)throw Error("Invalid or duplicate knowledge entity: "+id);
   nodes.set(id,{id,type,title,description:description||"",route,anchor:options.anchor||"",params:options.params||null,aliases:options.aliases||""});
@@ -110,10 +110,11 @@ function kgRegistry(){
   if(!nodes.has(from)||!nodes.has(to)||from===to||!Object.hasOwn(kgRelations,kind))throw Error("Invalid knowledge relationship: "+from+" "+kind+" "+to);
   const key=from+"|"+kind+"|"+to;if(edgeKeys.has(key))return;edgeKeys.add(key);edges.push({from,to,kind,evidence});
  }
- function sourceRecord(id,title,href,desc,keep=false){
-  if(!keep&&bySourceUrl.has(href))return bySourceUrl.get(href);
+ function sourceRecord(id,title,href,desc){
+  const canonical=kgSourceKey(href);
+  if(bySourceUrl.has(canonical)){const key=bySourceUrl.get(canonical);sourceAliases.set("source:"+id,key);const entry=sourceEntries.find(s=>s.id===key);entry.aliases.push(id);if(!entry.urls.includes(href))entry.urls.push(href);return key;}
   const key=add("source:"+id,"source",title,desc,"reference",{anchor:id,aliases:href});
-  sourceEntries.push({id:key,anchor:id,title,href,description:desc});if(!bySourceUrl.has(href))bySourceUrl.set(href,key);return key;
+  sourceEntries.push({id:key,anchor:id,title,href,description:desc,aliases:[],urls:[href]});bySourceUrl.set(canonical,key);return key;
  }
  sources.forEach(([title,href,desc],i)=>sourceIds.base.push(sourceRecord("source-"+i,title,href,desc,true)));
  libRefs.forEach(([title,href],i)=>sourceIds.library.push(sourceRecord("source-library-"+i,title,href,"Reference assigned in the scientific library.")));
@@ -200,7 +201,7 @@ function kgRegistry(){
  for(const [id,,,lessons] of kgWorkspaces)for(const lesson of lessons)edge(lesson,"workspace:"+id,"workspace","Curated educational context");
  const adjacency=new Map([...nodes.keys()].map(k=>[k,[]]));
  for(const e of edges){adjacency.get(e.from).push({id:e.to,kind:e.kind,direction:"out",label:kgRelations[e.kind][0],evidence:e.evidence});adjacency.get(e.to).push({id:e.from,kind:e.kind,direction:"in",label:kgRelations[e.kind][1],evidence:e.evidence});}
- kgCache={nodes,edges,adjacency,sourceEntries,sourceIds};return kgCache;
+ kgCache={nodes,edges,adjacency,sourceEntries,sourceIds,sourceAliases};return kgCache;
 }
 function kgURL(node,url){
  const base=url(node.route),hash=base.startsWith("#/"),params={...(node.params||{})};
@@ -212,7 +213,7 @@ function kgFocusURL(id,url){return url("knowledge-map")+"?focus="+encodeURICompo
 function kgNormalize(s){return String(s).normalize("NFKC").toLowerCase().replace(/−/g,"-");}
 function kgMatch(node,q){const hay=kgNormalize([node.title,node.id,node.aliases,node.description].join(" "));return kgNormalize(q).trim().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));}
 function kgConnections(id,type="all"){
- const g=kgRegistry();return (g.adjacency.get(id)||[]).filter(e=>type==="all"||g.nodes.get(e.id).type===type);
+ const g=kgRegistry();return (g.adjacency.get(g.sourceAliases.get(id)||id)||[]).filter(e=>type==="all"||g.nodes.get(e.id).type===type);
 }
 function kgGraphLink(id,url,label="Explore connected knowledge →"){return '<a href="'+esc(kgFocusURL(id,url))+'">'+esc(label)+'</a>';}
 function kgOverview(id,url){
@@ -221,7 +222,7 @@ function kgOverview(id,url){
  return '<section class="kg-overview" aria-label="Connected scientific resources"><strong>Connected knowledge</strong><p>'+[...counts].map(([t,set])=>set.size+" "+kgTypes[t].toLowerCase()).join(" · ")+'</p><p>'+kgGraphLink(id,url)+'</p></section>';
 }
 function kgEquationIndex(url){return models.map(m=>'<details class="panel equation-entry" id="equation-'+esc(m.id)+'"><summary>'+libLink(url,toolPath(m.id),esc(m.title))+'</summary>'+typeset(m)+symbolTable(m.id)+'<p>'+kgGraphLink("equation:"+m.id,url)+'</p></details>').join("");}
-function kgSourceIndex(url){return kgRegistry().sourceEntries.map(s=>'<p id="'+esc(s.anchor)+'"><a href="'+esc(s.href)+'">'+esc(s.title)+'</a><br>'+esc(s.description)+'<br>'+kgGraphLink(s.id,url,"Find citing Atlas resources →")+'</p>').join("");}
+function kgSourceIndex(url){return kgRegistry().sourceEntries.map(s=>s.aliases.map(a=>'<span id="'+esc(a)+'"></span>').join("")+'<p id="'+esc(s.anchor)+'"><a href="'+esc(s.href)+'">'+esc(s.title)+'</a><br>'+esc(s.description)+'<br>'+kgGraphLink(s.id,url,"Find citing Atlas resources →")+'</p>').join("");}
 function kgSearchExtras(){
  return [...kgRegistry().nodes.values()].filter(n=>["equation","source","advanced","exercise","case"].includes(n.type)).map(n=>[n.route,esc(n.title),esc(n.description),kgTypes[n.type],n.aliases+" "+n.id,n.anchor,n.params]);
 }
@@ -237,7 +238,7 @@ function libMapMarkup(url){
 function libMapMount(url,query=null){
  const sel=document.getElementById("lib-map-select");if(!sel)return;
  const g=kgRegistry(),q=document.getElementById("kg-query"),type=document.getElementById("kg-type"),status=document.getElementById("kg-status"),output=document.getElementById("lib-map-output");
- const focus=query?.get("focus");if(focus&&g.nodes.has(focus))sel.value=focus;
+ const requested=query?.get("focus"),focus=g.sourceAliases.get(requested)||requested;if(focus&&g.nodes.has(focus))sel.value=focus;
  const draw=()=>{
   const n=g.nodes.get(sel.value),connections=kgConnections(n.id,type.value),groups=new Map();
   for(const e of connections){const other=g.nodes.get(e.id),key=e.direction+"|"+e.kind+"|"+other.type;if(!groups.has(key))groups.set(key,{label:e.label,type:other.type,entries:[]});groups.get(key).entries.push(e);}
@@ -292,3 +293,5 @@ function libPageHeader(label,name,desc){
  const icon=prefix==="chapter"?"Learn":({learn:"Learn",explore:"Explore",reactions:"Reactions",lab:"Lab","virtual lab":"Virtual","research workspace":"Research",analyze:"Analyze",reference:"Reference",materials:"Lab",characterization:"Research","knowledge map":"Paths","scientific review":"Audit"})[prefix]||"Reference";
  return '<div class="internal-heading"><div class="internal-kicker"><span class="internal-icon">'+atlasIcon(icon)+'</span><span class="kicker">'+esc(label)+'</span></div><h1>'+name+'</h1><p class="lead">'+desc+'</p></div>';
 }
+
+function kgSourceKey(href){const s=String(href).trim(),doi=s.match(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)(10\.\S+)$/i);if(doi)return "doi:"+doi[1].replace(/\/$/,"").toLowerCase();const url=s.match(/^https?:\/\/([^/?#]+)([^?#]*)(.*)$/i);if(!url)return s;return url[1].toLowerCase().replace(/^www\./,"")+url[2].replace(/\/$/,"")+url[3];}

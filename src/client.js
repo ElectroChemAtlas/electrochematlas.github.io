@@ -157,7 +157,7 @@ function plotControls(svg){
  sync();
 }
 function mountFigureControls(){
- document.querySelectorAll("figure.science-figure, .lib-feature").forEach(fig=>{if(!fig.querySelector("svg")||fig.querySelector(".figure-expand"))return;const b=document.createElement("button");b.type="button";b.className="figure-expand";b.textContent="Expand figure";b.onclick=()=>{const expanded=fig.classList.toggle("figure-expanded");b.textContent=expanded?"Close expanded figure":"Expand figure";b.setAttribute("aria-expanded",String(expanded));};b.setAttribute("aria-expanded","false");fig.append(b);fig.addEventListener("keydown",e=>{if(e.key==="Escape"&&fig.classList.contains("figure-expanded"))b.click();});});
+ document.querySelectorAll("figure.science-figure, .lib-feature").forEach((fig,index)=>{if(!fig.querySelector("svg")||fig.querySelector(".figure-expand"))return;const b=document.createElement("button");b.type="button";b.className="figure-expand";b.textContent="Expand figure";const caption=fig.querySelector("figcaption")?.textContent.trim()||fig.querySelector("svg title")?.textContent.trim()||"Figure "+(index+1);b.setAttribute("aria-label","Expand figure: "+caption);b.onclick=()=>{const expanded=fig.classList.toggle("figure-expanded");b.textContent=expanded?"Close expanded figure":"Expand figure";b.setAttribute("aria-expanded",String(expanded));b.setAttribute("aria-label",(expanded?"Close expanded figure: ":"Expand figure: ")+caption);};b.setAttribute("aria-expanded","false");fig.append(b);fig.addEventListener("keydown",e=>{if(e.key==="Escape"&&fig.classList.contains("figure-expanded"))b.click();});});
 }
 function mountPlotControls(){
  document.querySelectorAll("svg.plot[data-plot]").forEach(plotControls);
@@ -303,7 +303,8 @@ function mountModel(m) {
         )
           throw Error(l + " must be between " + lo + " and " + hi + ".");
       }
-      if (slider) slider.value = slider.dataset.log==="1"?Math.log10(p[field[0]]):p[field[0]];
+      if (slider) {slider.value = slider.dataset.log==="1"?Math.log10(p[field[0]]):p[field[0]];slider.setAttribute("aria-valuetext",String(p[field[0]])+" "+field[1]);}
+      if(m.id==="eis"){const details=document.querySelector("#active-model-description")||document.querySelector("#selected-model-equation");if(details)details.innerHTML=eisCircuitMarkup(p.kind)+(document.querySelector("#active-model-description")?"<p>"+esc(m.question)+"</p>":"");}
       last = m.calc(p);
       if(baseline&&baseline.axes.join("|")!==last.axes.join("|"))baseline=null;
       if (
@@ -316,10 +317,8 @@ function mountModel(m) {
         '<div class="readout"><small>' +
         last.label +
         "</small><strong>" +
-        fmt(last.value) +
-        " <em>" +
-        last.unit +
-        "</em></strong><p>" +
+        (last.uninterpretable?"Not interpretable":fmt(last.value)+" <em>"+last.unit+"</em>") +
+        "</strong><p>" +
         last.note +
         '</p></div><div class="sectionhead"><h3>Model prediction</h3><button id="csv">Export CSV ↓</button></div><div class="compare-controls"><button type="button" id="compare">'+(baseline?"Replace baseline":"Capture baseline")+'</button>'+(baseline?'<button type="button" id="clear-baseline">Clear baseline</button><span>'+ (last.scatter?"Open orange: saved baseline · green points: current":"Dashed orange: saved baseline · solid green: current") +'</span>':"")+'</div><p class="chart-note">Calculated values, not experimental data. Axes scale to displayed series.'+(isEnergy?" Energy levels are thermodynamic states; dashed connections are not barriers.":"")+'</p>' +
         graph(last,baseline,isEnergy) +
@@ -395,11 +394,11 @@ function mountModel(m) {
 function searchResults(q) {
   const records = [
     ["explore/ir-tafel","Influence of iR Compensation on Tafel Analysis","Interactive intrinsic, local and fitted slope comparison; residual resistance, geometry and current-density fitting window","Specialist simulator","ir iR compensation Tafel analysis slope ohmic uncompensated resistance electrolyte kinetics fitting measurement artifacts current density Butler Volmer"],
-    ...Object.entries(wsMechanisms).map(([id,d])=>["learn/"+id,d.title+" molecular pathways",d.note,"Mechanism",d.paths.map(p=>p.label).join(" ")]),
+    ...Object.entries(wsMechanisms).map(([id,d])=>["learn/"+id,d.title+" molecular pathways",d.note,"Mechanism",d.paths.map(p=>p.label).join(" "),"mechanism"]),
     ...libMaterials.map(m=>["materials/"+m[0],m[2],m[5],"Material",m.join(" ")]),
     ...libMethods.map(m=>["characterization/"+m[0],m[1],m[4],"Characterization",m.join(" ")]),
-    ...wsExperiments.map(e=>["virtual-lab",e.title,e.scope,"Virtual experiment",e.id]),
-    ...Object.entries(wsModes).map(([id,e])=>["research",e.title,e.desc,"Research analysis",id]),
+    ...wsExperiments.map(e=>["virtual-lab",e.title,e.scope,"Virtual experiment",e.id,"",{experiment:e.id}]),
+    ...Object.entries(wsModes).map(([id,e])=>["research",e.title,e.desc,"Research analysis",id,"",{analysis:id}]),
     ...topics.map((t) => [
       artPath(t.id),
       t.title,
@@ -441,18 +440,11 @@ function searchResults(q) {
       glossaryAnchor(k),
     ]),
   ];
-  const words = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  let found = words.length
-    ? records
-        .filter((r) =>
-          words.every((w) => r.join(" ").toLowerCase().includes(w)),
-        )
-        .sort(
-          (a, b) =>
-            Number(b[1].toLowerCase().includes(words[0])) -
-            Number(a[1].toLowerCase().includes(words[0])),
-        )
-    : [];
+  const norm=s=>String(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ");
+  const canonical=s=>norm(s).replace(/\brotating ring (?:disk|disc)(?: electrode)?\b|\bring (?:disk|disc)(?: selectivity)?\b/g,"rrde").replace(/\boxygen reduction(?: reaction)?\b/g,"orr");
+  const phrase=norm(q),query=canonical(q),words=query.split(" ").filter(Boolean);
+  const titleScore=r=>{const title=norm(r[1]),alias=canonical(r[1]),id=canonical(r[4]?.split(" ")[0]||"");return (query==="orr"&&r[0]==="learn/orr-chemistry"&&r[3]==="Article"?2000:0)+(title===phrase?1000:0)+(title.startsWith(phrase)?600:0)+(r[3]==="Article"&&title.startsWith(phrase)?50:0)+(alias===query?250:0)+(id===query?150:0)+(alias.startsWith(query)?80:0)+(title.includes(phrase)?40:0)+(words.every(w=>alias.includes(w))?20:0);};
+  let found=words.length?records.filter(r=>words.every(w=>canonical(r.join(" ")).includes(w))).sort((a,b)=>titleScore(b)-titleScore(a)):[];
   document.querySelector("#results").innerHTML = words.length
     ? "<p>" +
       found.length +
@@ -664,7 +656,7 @@ function init() {
   }
   document.querySelector(".brand")?.setAttribute("aria-label","ElectroChem Atlas home");
   document.title =
-    (titleFor(route) || "Page unavailable") + " · ElectroChem Atlas";
+    (route===""?"Interactive Electrochemistry Encyclopedia":titleFor(route) || "Page unavailable") + " · ElectroChem Atlas";
   document.querySelector("#menu").onclick = (e) => {
     let open = document.body.classList.toggle("open");
     e.currentTarget.setAttribute("aria-expanded", open);
