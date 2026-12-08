@@ -151,7 +151,7 @@ function advReactionComparison(id){
 function advEquation(id){
  const x={
  surface:'<mrow><msub><mi>I</mi><mi>p</mi></msub><mo>=</mo><mfrac><mrow><msup><mi>n</mi><mn>2</mn></msup><msup><mi>F</mi><mn>2</mn></msup><mi>A</mi><mi>Γ</mi><mi>v</mi></mrow><mrow><mn>4</mn><mi>R</mi><mi>T</mi></mrow></mfrac></mrow>',
- deposition:'<mrow><mi>m</mi><mo>=</mo><mfrac><mrow><mi>η</mi><mo>|</mo><mi>I</mi><mo>|</mo><mi>t</mi><mi>M</mi></mrow><mrow><mi>n</mi><mi>F</mi></mrow></mfrac></mrow>',
+ deposition:'<mrow><mi>m</mi><mo>=</mo><mfrac><mrow><mi>η</mi><mrow><mo fence="true" form="prefix" stretchy="false" lspace="0em" rspace="0em">|</mo><mi>I</mi><mo fence="true" form="postfix" stretchy="false" lspace="0em" rspace="0em">|</mo></mrow><mi>t</mi><mi>M</mi></mrow><mrow><mi>n</mi><mi>F</mi></mrow></mfrac></mrow>',
  eqcm:'<mrow><mi>Δf</mi><mo>=</mo><mo>−</mo><mfrac><mi>Δm</mi><mrow><mi>A</mi><msub><mi>C</mi><mi>q</mi></msub></mrow></mfrac></mrow>',
  xps:'<mrow><mfrac><mi>I</mi><msub><mi>I</mi><mn>0</mn></msub></mfrac><mo>=</mo><mi>exp</mi><mo>(</mo><mo>−</mo><mfrac><mi>d</mi><mrow><mi>Λ</mi><mi>cos</mi><mi>θ</mi></mrow></mfrac><mo>)</mo></mrow>',
  ir:'<mrow><mi>A</mi><mo>∝</mo><mi>θ</mi><msup><mi>cos</mi><mn>2</mn></msup><mi>β</mi></mrow>',
