@@ -3,6 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from urllib.parse import unquote, urlsplit
 import tempfile, os, json
 from playwright.sync_api import sync_playwright,expect
 class Handler(SimpleHTTPRequestHandler):
@@ -23,7 +24,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         page=browser.new_page(service_workers='block',accept_downloads=True)
         page.on('pageerror',lambda err:errors.append(str(err)))
         page.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
-        page.on('request',lambda req:externals.append(req.url) if req.url.startswith('http') and '127.0.0.1' not in req.url else None)
+        page.on('request',lambda req:externals.append(req.url) if urlsplit(req.url).scheme in ('http', 'https') and urlsplit(req.url).hostname != '127.0.0.1' else None)
         return page
     p=None
     for i,server in enumerate(servers):
@@ -48,7 +49,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert p.locator('h1').inner_text()
             assert p.locator('.brand').get_attribute('aria-label')=='ElectroChem Atlas home'
             assert p.locator('link[rel=manifest]').count()==1
-            assert 'drpouyahosseini.github.io' in p.locator('footer').inner_html()
+            expect(p.locator('footer').get_by_role('link', name='Dr. Pouya Hosseini', exact=True)).to_have_attribute('href', 'https://drpouyahosseini.github.io/')
             assert 'v'+release+' · Scientific review pending' in p.locator('footer').inner_text()
             assert p.locator('.brand .mark').text_content() == 'Ec'
             assert p.locator('link[rel=icon]').get_attribute('href').startswith('data:image/svg+xml,')
@@ -56,7 +57,6 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             if route=='explore/ir-tafel/':expect(p.locator('#it-main svg')).to_be_visible()
             for u in p.locator('a[href]').evaluate_all('(as)=>as.map(a=>a.href)'):
                 if u.startswith(base):
-                    from urllib.parse import urlsplit,unquote
                     local=unquote(urlsplit(u[len(base):]).path).strip('/')
                     assert (here/'dist'/local/'index.html').is_file() or (here/'dist'/local).is_file(),u
         # Curriculum filters share the existing lesson registry, including old chapter anchors.

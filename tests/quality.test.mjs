@@ -10,7 +10,7 @@ test("Every model equation, symbol table and default result is present and finit
 });
 test("All published routes have official home link, attribution and no missing text",()=>{
  for(const route of ["","learn","explore","lab","analyze","reference","reactions","paths","search","rights",...s.models.map(m=>"explore/"+m.id),...s.topics.map(t=>"learn/"+t.id)]){
-  const html=s.page(route,r=>"/"+(r?r+"/":""));assert.ok(html.includes('class="brand" href="/"'),route);assert.ok(html.includes('https://drpouyahosseini.github.io/'),route);assert.ok(!html.includes(">undefined<"),route);assert.ok(!html.includes('href="undefined"'),route);
+  const html=s.page(route,r=>"/"+(r?r+"/":""));assert.ok(html.includes('class="brand" href="/"'),route);assert.match(html, /<a href="https:\/\/drpouyahosseini\.github\.io\/">Dr\. Pouya Hosseini<\/a>/, route);assert.ok(!html.includes(">undefined<"),route);assert.ok(!html.includes('href="undefined"'),route);
  }
 });
 test("Prior license notices and explicit rights scope",()=>{
