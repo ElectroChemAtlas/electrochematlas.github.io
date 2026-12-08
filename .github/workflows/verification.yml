@@ -1,0 +1,39 @@
+name: Extended browser and bibliographic verification
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run build
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps ${{ matrix.engine }}
+      - run: python tests/browser_compatibility.py ${{ matrix.engine }}
+  references:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run build
+      - run: python tests/reference_audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reference-audit
+          path: audit-output/
+          if-no-files-found: warn
