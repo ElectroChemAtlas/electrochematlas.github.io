@@ -133,7 +133,7 @@ function plotControls(svg){
  const get=k=>bar.querySelector('[data-v="'+k+'"]');
  const special=record.energy||record.data.axes[0]==="Re Z (Ω)";
  let view={logX:false,logY:false,xRange:null,yRange:null},show=true,current=svg;
- get("baseline").disabled=!record.baseline;
+ if(!record.baseline)get("baseline").closest("label").hidden=true;
  if(special){get("logX").disabled=get("logY").disabled=true;get("note").textContent+=" Energy diagrams and Nyquist plots retain their original linear representation; Nyquist ranges may expand to preserve equal axis scaling.";}
  function sync(){let [x0,x1,y0,y1]=JSON.parse(current.dataset.domain);[x0,x1,y0,y1]=[view.logX?10**x0:x0,view.logX?10**x1:x1,view.logY?10**y0:y0,view.logY?10**y1:y1];for(const [k,v] of Object.entries({x0,x1,y0,y1}))get(k).value=String(v);}
  function draw(next,baseline){const h=graph(record.data,baseline?record.baseline:null,record.energy,next);const tmp=document.createElement("div");tmp.innerHTML=h;const replacement=tmp.firstElementChild;current.replaceWith(replacement);current=replacement;view=next;show=baseline;sync();get("error").hidden=true;}
@@ -273,7 +273,7 @@ function mountModel(m,query=null) {
     target.querySelector(".fields").after(container);
   }
   const physicalVisual=mountFoundationVisual(target,m);
-  let last, baseline=null;
+  let last;
   const isEnergy=["che","oer-che","her-che"].includes(m.id);
   function draw() {
     const out = target.querySelector("#output");
@@ -309,7 +309,6 @@ function mountModel(m,query=null) {
       const values=Object.fromEntries(m.fields.map(([k])=>[k,el(k).value])),params=Object.fromEntries(Object.entries(values).map(([k,v])=>["p_"+k,v]));
       target.querySelector("#model-share").href=kgURL({route:toolPath(m.id),params},url);target.querySelector("#model-share").removeAttribute("aria-disabled");target.querySelector("#model-config").disabled=false;
       target.querySelector("#model-config").onclick=()=>wsDownload(m.id+"-configuration.json",JSON.stringify({version:ATLAS_VERSION,model:m.id,parameters:p,inputValues:values,axes:last.axes,domain:m.scope},null,2),"application/json");
-      if(baseline&&baseline.axes.join("|")!==last.axes.join("|"))baseline=null;
       if (
         !Number.isFinite(last.value) ||
         last.points.some((row) => row.some((v) => !Number.isFinite(v))) ||
@@ -323,8 +322,8 @@ function mountModel(m,query=null) {
         (last.uninterpretable?"Not interpretable":fmt(last.value)+" <em>"+last.unit+"</em>") +
         "</strong><p>" +
         last.note +
-        '</p></div><div class="sectionhead"><h3>Model prediction</h3><button id="csv">Export CSV ↓</button></div><div class="compare-controls"><button type="button" id="compare">'+(baseline?"Replace baseline":"Capture baseline")+'</button>'+(baseline?'<button type="button" id="clear-baseline">Clear baseline</button><span>'+ (last.scatter?"Open orange: saved baseline · green points: current":"Dashed orange: saved baseline · solid green: current") +'</span>':"")+'</div><p class="chart-note">Calculated values, not experimental data. Axes scale to displayed series.'+(isEnergy?" Energy levels are thermodynamic states; dashed connections are not barriers.":"")+'</p>' +
-        graph(last,baseline,isEnergy) +
+        '</p></div><div class="sectionhead"><h3>Model prediction</h3><button id="csv">Export CSV ↓</button></div><p class="chart-note">Calculated values, not experimental data. Axes scale to displayed series.'+(isEnergy?" Energy levels are thermodynamic states; dashed connections are not barriers.":"")+'</p>' +
+        graph(last,null,isEnergy) +
         "<details><summary>View numerical series (" +
         last.points.length +
         ' points)</summary><div class="tablewrap"><table><thead><tr>' +
@@ -340,8 +339,6 @@ function mountModel(m,query=null) {
           .join("") +
         "</tbody></table></div></details>";
       physicalVisual?.update(p,last);
-      out.querySelector("#compare").onclick=()=>{baseline={points:last.points.map(row=>[...row]),axes:[...last.axes]};draw();};
-      if(baseline)out.querySelector("#clear-baseline").onclick=()=>{baseline=null;draw();};
       out.querySelector("#csv").onclick = () => {
         let blob = new Blob(
             [[[...last.axes,...(last.exportColumns||[]),...Object.keys(p).map(k=>"parameter:"+k)],...last.points.map((row,i)=>[...row,...(last.exportRows?.[i]||[]),...Object.values(p)])].map(row=>row.map(v=>'"'+(Object.is(v,-0)?"-0":String(v)).replace(/"/g,'""')+'"').join(",")).join("\n")],
@@ -366,7 +363,6 @@ function mountModel(m,query=null) {
     for (const [k, , v] of m.fields) el(k).value = Array.isArray(v) ? v[0] : v;
   }
   target.querySelector("#reset").onclick = () => {
-    baseline=null;
     physicalVisual?.reset();
     defaults();
     if (target.querySelector("#preset"))

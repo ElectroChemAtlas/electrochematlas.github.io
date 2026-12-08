@@ -307,6 +307,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         saved_bounds=[float(rp.locator('#ra-plot-'+k).input_value()) for k in ['xmin','xmax']]
         assert saved_bounds[1]>saved_bounds[0] and saved_bounds[1]-saved_bounds[0]<0.12
         if i==0:rp.locator('#rd-plot-task').screenshot(path='screenshots/research-plot-audit.png',animations='disabled',style='header {visibility:hidden!important}')
+        rp.locator('#rd-stats-tab').click()
+        rp.locator('#ra-stats-unit').fill('Independent preparation')
+        rp.locator('#ra-stats-row').fill('2')
+        rp.locator('#rd-spectra-tab').click()
+        rp.locator('#ra-map-label').fill('Potential (V)')
+        rp.locator('#ra-map-fields [data-map-coordinate]').first.fill('0.42')
         rp.locator('#rd-projects-tab').click()
         rp.locator('#ra-project-title').fill('Phase D browser roundtrip')
         rp.locator('#ra-project-notes').fill('Local synthetic verification <script>no execution</script>')
@@ -324,7 +330,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         rp.locator('#ra-project-saved').select_option('Phase D browser roundtrip')
         rp.locator('#rd-project-open').click()
         expect(rp.locator('#ra-project-status')).to_contain_text('Restored 4 verified datasets')
-        rp.locator('#rd-dataset-select').select_option(tafel_id)
+        expect(rp.locator('#rd-dataset-select')).to_have_value(tafel_id)
+        rp.locator('#rd-stats-tab').click()
+        expect(rp.locator('#ra-stats-unit')).to_have_value('Independent preparation')
+        expect(rp.locator('#ra-stats-row')).to_have_value('2')
+        expect(rp.locator('#ra-stats-confirm')).not_to_be_checked()
+        rp.locator('#rd-spectra-tab').click()
+        expect(rp.locator('#ra-map-label')).to_have_value('Potential (V)')
+        expect(rp.locator('#ra-map-fields [data-map-coordinate]').first).to_have_value('0.42')
         rp.locator('#rd-plot-tab').click()
         assert [float(rp.locator('#ra-plot-'+k).input_value()) for k in ['xmin','xmax']]==saved_bounds
         rp.locator('#rd-plot-run').click()
@@ -820,10 +833,10 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         p.goto(base+'learn/diffusion/')
         p.locator('[data-foundation-load="early"]').click()
         expect(p.locator('#model [name=t]')).to_have_value('1')
-        p.locator('#compare').click()
+        assert p.locator('#compare,#clear-baseline').count()==0
         p.locator('[data-foundation-load="later"]').click()
         expect(p.locator('#model [name=t]')).to_have_value('4')
-        expect(p.locator('#clear-baseline')).to_be_visible()
+        assert p.locator('#compare,#clear-baseline').count()==0
         for width in [360,390,768,1440]:
             p.set_viewport_size({'width':width,'height':900})
             assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),('foundation lesson',width)
@@ -899,13 +912,13 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert sorted(cards.evaluate_all("els=>els.map(el=>el.id)"))==sorted(f'protocol-{n}' for n in range(50))
         p.goto(base+'paths/');assert p.locator('.learning-path').count()==15
         p.goto(base+'explore/ionic-strength/');p.locator('[name=c2]').fill('10');assert '40' in p.locator('.readout strong').inner_text()
-        p.locator('#compare').click();assert p.locator('#clear-baseline').is_visible();p.locator('#reset').click();assert '25' in p.locator('.readout strong').inner_text()
+        assert p.locator('#compare,#clear-baseline').count()==0;p.locator('#reset').click();assert '25' in p.locator('.readout strong').inner_text()
         p.goto(base+'learn/electrolytes/');p.locator('#article-model-picker').select_option('davies');assert 'Activity coefficient' in p.locator('.readout').inner_text()
         p.goto(base+'learn/oer/');assert p.locator('math').count()>0
         p.locator('[data-medium=acid]').click();assert not p.locator('.alk-step').first.is_visible()
         p.locator('[data-medium=alkaline]').click();assert not p.locator('.acid-step').first.is_visible()
         p.locator('#article-model-picker').select_option('gas-yield');assert 'Product amount' in p.locator('.readout').inner_text()
-        p.locator('#compare').click();assert p.locator('#clear-baseline').is_visible();p.locator('#clear-baseline').click()
+        assert p.locator('#compare,#clear-baseline').count()==0
         p.goto(base+'analyze/');p.locator('#data-run').click();assert '0.002 C' in p.locator('#data-output').inner_text()
         p.locator('#data-raw').fill('x,y\n0,1\n1,3\n2,5');p.locator('#data-mode').select_option('fit');p.locator('#data-run').click();assert 'Slope: 2' in p.locator('#data-output').inner_text()
         with p.expect_download() as save:p.locator('#data-export').click()

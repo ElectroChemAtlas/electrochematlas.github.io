@@ -67,3 +67,5 @@ test('deterministic noisy Gaussian benchmark and peak identifiability',()=>{
  const x=Array.from({length:201},(_,i)=>1930+.5*i),y=x.map(v=>.08*Math.exp(-4*Math.LN2*((v-1980)/14)**2)+rand()*.0006);
  const g=R.peaks(x,y,'gaussian',defs([.05,1976,20],[0,1950,1],[.2,2000,50]));assert.ok(g.converged&&g.covariance);near(g.parameters[0],.08,.001);near(g.parameters[1],1980,.1);near(g.parameters[2],14,.15);
 });
+
+test('project roundtrip retains active dataset and secondary selections without trusting results',async()=>{const a=await dataset('tafel'),b=await dataset('eis'),workspace={activeDatasetId:b.id,secondary:{fields:{'stats-row':'2','map-label':'Potential (V)'},statsIds:[a.id],mapRows:[{id:b.id,include:true,x:'c0',y:'c1',coordinate:'0.42'}]}},text=R.projectText([{dataset:a,view:D.rawView(a)},{dataset:b,view:D.rawView(b)}],'roundtrip','notes',{}, {},workspace),q=await R.openProject(text);assert.equal(q.workspace.activeDatasetId,b.id);assert.equal(q.workspace.secondary.mapRows[0].coordinate,'0.42');const invalid=JSON.parse(text);invalid.workspace.activeDatasetId='absent';await assert.rejects(R.openProject(JSON.stringify(invalid)),/active dataset/);});

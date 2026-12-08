@@ -146,8 +146,8 @@ function projectEntry(dataset,view){
  const s=dataset.source;return {id:dataset.id,source:{filename:s.filename,origin:s.origin,sha256:s.sha256,hashBasis:s.hashBasis,rawText:s.rawText,settings:s.settings,mapping:s.mapping},metadata:dataset.metadata,recipe:view.recipe};
 }
 const PROJECT_LIMIT=10_000_000,MAX_DATASETS=8;
-function projectText(entries,title,notes,analyses={},plotSettings={}){
- if(!entries.length||entries.length>MAX_DATASETS)fail('Project must contain 1–8 datasets.');const doc={format:'electrochem-atlas-project',schemaVersion:1,softwareVersion:ATLAS_VERSION,createdAt:new Date().toISOString(),title:String(title).slice(0,200),notes:String(notes).slice(0,10000),datasets:entries.map(e=>projectEntry(e.dataset,e.view)),analyses,plotSettings};const out=JSON.stringify(doc);if(new TextEncoder().encode(out).length>PROJECT_LIMIT)fail('Project exceeds 10 MB limit.');return out;
+function projectText(entries,title,notes,analyses={},plotSettings={},workspace={}){
+ if(!entries.length||entries.length>MAX_DATASETS)fail('Project must contain 1–8 datasets.');const doc={format:'electrochem-atlas-project',schemaVersion:1,softwareVersion:ATLAS_VERSION,createdAt:new Date().toISOString(),title:String(title).slice(0,200),notes:String(notes).slice(0,10000),datasets:entries.map(e=>projectEntry(e.dataset,e.view)),analyses,plotSettings,workspace};const out=JSON.stringify(doc);if(new TextEncoder().encode(out).length>PROJECT_LIMIT)fail('Project exceeds 10 MB limit.');return out;
 }
 async function openProject(text){
  if(typeof text!=='string'||new TextEncoder().encode(text).length>PROJECT_LIMIT)fail('Project exceeds 10 MB limit.');let doc;try{doc=JSON.parse(text);}catch{fail('Invalid project JSON.');}
@@ -158,8 +158,10 @@ async function openProject(text){
  }
  // Saved analysis/plot results are untrusted metadata, not executed or accepted as fresh fits.
  const safeConfig=(x,depth=0)=>{if(depth>8)fail('Project configuration too deeply nested.');if(x===null||typeof x==='boolean'||typeof x==='string'&&x.length<=1000||typeof x==='number'&&Number.isFinite(x))return x;if(Array.isArray(x)&&x.length<=100)return x.map(v=>safeConfig(v,depth+1));if(x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length<=100)return Object.fromEntries(Object.entries(x).map(([k,v])=>[k,safeConfig(v,depth+1)]));fail('Invalid saved configuration.');};
- const analyses=doc.analyses===undefined?{}:safeConfig(doc.analyses),plotSettings=doc.plotSettings===undefined?{}:safeConfig(doc.plotSettings);
- return {title:doc.title,notes:doc.notes,entries,analyses,plotSettings,softwareVersion:typeof doc.softwareVersion==='string'?doc.softwareVersion.slice(0,80):'unknown'};
+ const analyses=doc.analyses===undefined?{}:safeConfig(doc.analyses),plotSettings=doc.plotSettings===undefined?{}:safeConfig(doc.plotSettings),workspace=doc.workspace===undefined?{}:safeConfig(doc.workspace);
+ if(!workspace||typeof workspace!=='object'||Array.isArray(workspace))fail('Invalid workspace configuration.');
+ if(workspace.activeDatasetId!==undefined&&(typeof workspace.activeDatasetId!=='string'||!seen.has(workspace.activeDatasetId)))fail('Saved active dataset does not exist in project.');
+ return {title:doc.title,notes:doc.notes,entries,analyses,plotSettings,workspace,softwareVersion:typeof doc.softwareVersion==='string'?doc.softwareVersion.slice(0,80):'unknown'};
 }
 return Object.freeze({F,stats,t95,linear,weightedLinear,linearIntervals,ratio,monotonic,integral,aligned,polynomial,filter,derivative,scanSegments,extraProcess,boundedFit,impedance,eis,peak,peakArea,peaks,mixture,absorbance,xrd,rrde,projectText,openProject,PROJECT_LIMIT,MAX_DATASETS,workerSource:()=>researchEngine.toString()});
 })();
