@@ -1254,3 +1254,7 @@ footer a{overflow-wrap:anywhere}
 @media(max-width:480px){.oa-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.oa-plot-panel{padding:6px}.oa-controls label{font-size:12px}.oa-controls input,.oa-controls select{min-height:44px}.oa-buttons button{flex:1 1 43%}}
 
 #oa-dyn-plot svg,#oa-op-plot svg,#oa-op-spectrum svg{display:block;width:100%;height:auto;max-width:100%}
+
+.oa-product-dot{animation:oa-release var(--oa-duration) linear var(--oa-delay) infinite;transform-box:fill-box;transform-origin:center}
+@keyframes oa-release{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-15px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.oa-product-dot{animation:none;opacity:.75}}
