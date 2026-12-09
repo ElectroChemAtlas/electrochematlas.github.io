@@ -53,3 +53,23 @@ test("all reactions, geometries, modes and extreme parameter bounds remain finit
   const z=o.at(q,700);for(const n of [z.I,z.Ik,z.sites,z.supply,z.removal,z.rate,z.tof,z.total])assert.ok(Number.isFinite(n)&&n>=0);
  }
 });
+
+test("transient planar solver converges to Cottrell limit and conserves mass",()=>{
+ const p=o.defaults();p.radius=1500;
+ const opt={diffusionLimit:true,cells:240,steps:140,substeps:16};
+ const a=o.planarTransient(p,opt),b=o.planarTransient(p,{...opt,cells:480,substeps:32});
+ const u=a.rows.at(-1),v=b.rows.at(-1);
+ assert.ok(Math.abs(v.I/v.cottrell-1)<.01);
+ assert.ok(Math.abs(v.I/v.cottrell-1)<Math.abs(u.I/u.cottrell-1));
+ assert.ok(Math.abs(b.massResidual/b.initialInventory)<1e-10);
+ assert.ok(b.rows.every(z=>z.cs===0&&z.I>0&&z.total>=z.I));
+ const q=copy(p);q.top.tof=0;const n=o.planarTransient(q,{steps:20,cells:40});
+ assert.ok(n.rows.every(z=>z.I===0));
+});
+test("optical precursor model conserves productive, nonproductive and stored inventory",()=>{
+ const a=o.precursor({sites:1e-12,formation:1,turnover:.5,loss:.1,step:5,relax:10});
+ assert.ok(Math.abs(a.residual)<1e-24);
+ assert.ok(a.rows.every(z=>z.theta>=0&&z.theta<=1));
+ assert.ok(a.rows.slice(100).every(z=>z.I===0));
+ assert.ok(a.rows[100].rate>0&&a.rows.at(-1).theta<a.rows[99].theta);
+});
