@@ -73,3 +73,13 @@ test("optical precursor model conserves productive, nonproductive and stored inv
  assert.ok(a.rows.slice(100).every(z=>z.I===0));
  assert.ok(a.rows[100].rate>0&&a.rows.at(-1).theta<a.rows[99].theta);
 });
+
+test("specialist markup uses unique identifiers and separate geometry control/figure",()=>{
+ const context=vm.createContext({});
+ vm.runInContext(readFileSync("src/origins.js","utf8")+";const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;');"+readFileSync("src/origins-ui.js","utf8"),context);
+ const markup=vm.runInContext('originsMarkup(r=>"/"+r+"/")',context);
+ const ids=[...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(new Set(ids).size,ids.length);
+ assert.match(markup,/<select id="oa-geometry">/);
+ assert.match(markup,/<div id="oa-geometry-figure"><\/div>/);
+});
