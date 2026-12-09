@@ -1252,3 +1252,5 @@ footer a{overflow-wrap:anywhere}
 #oa-heat{max-width:420px}
 @media(max-width:850px){.oa-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.oa-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.oa-plot-panel{padding:6px}.oa-controls label{font-size:12px}.oa-controls input,.oa-controls select{min-height:44px}.oa-buttons button{flex:1 1 43%}}
+
+#oa-dyn-plot svg,#oa-op-plot svg,#oa-op-spectrum svg{display:block;width:100%;height:auto;max-width:100%}
