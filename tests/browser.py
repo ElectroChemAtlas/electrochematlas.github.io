@@ -72,10 +72,10 @@ def check_origins_discover(p,base,offline=False):
     expect(p.locator('#od-insight')).to_contain_text('Inlaid microdisk')
     expect(p.locator('#od-insight')).to_contain_text('4Dr')
     expect(p.locator('#od-interface')).to_contain_text('2r = 10 µm')
-    before=p.locator('#od-interface').inner_text()
+    before=p.locator('#od-interface svg text').all_text_contents()
     p.locator('#od-value').focus()
     p.locator('#od-value').press('ArrowRight')
-    expect(p.locator('#od-interface')).not_to_have_text(before)
+    p.wait_for_function("(before)=>JSON.stringify([...document.querySelectorAll('#od-interface svg text')].map(e=>e.textContent))!==JSON.stringify(before)",arg=before)
     assert p.locator('#od-sites').inner_text()!='1×'
     assert p.locator('#od-current').inner_text()!='1×'
     for width,height in [(390,844),(360,640),(1280,900)]:
@@ -97,6 +97,11 @@ def check_origins_discover(p,base,offline=False):
     p.locator('#oa-expert-nav [data-od-mode="discover"]').click()
     expect(p.locator('#od-insight')).to_contain_text('Inlaid microdisk')
     expect(p.locator('#od-discover')).to_be_visible()
+    assert 'mode=discover' in p.url and 'reaction=ORR' in p.url
+    p.reload()
+    expect(p.locator('#od-discover')).to_be_visible()
+    expect(p.locator('#od-insight')).to_contain_text('Inlaid microdisk')
+    assert p.locator('#od-sites').inner_text()!='1×'
     p.locator('#od-discover [data-od-mode="landing"]').click()
     expect(p.locator('#od-landing')).to_be_visible()
 
