@@ -136,6 +136,8 @@ def check_origins_lab(p,base,offline=False):
     p.go_back()
     expect(p.locator('#oa-geometry')).to_have_value('cylinder')
     expect(p.locator('#oa-mode')).to_have_value('combined')
+    expect(p.locator('#oa-level')).to_have_value('advanced')
+    expect(p.locator('[data-oa-group="side"][data-oa-field="tof"]')).to_have_value('20')
     expect(p.locator('#oa-plot svg')).to_be_visible()
 
 with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
