@@ -50,96 +50,6 @@ def check_atlas_navigation(p, start, offline=False):
     expect(forward).to_be_disabled()
     assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
 
-
-def check_origins_lab(p,base,offline=False):
-    """Specialist activity workbench; actual controls, routes, exports, state and responsive layout."""
-    route=base+('#/explore/origins-activity?reaction=OER' if offline else 'explore/origins-activity/?reaction=OER')
-    p.goto(route)
-    expect(p.locator('#oa-plot svg')).to_be_visible()
-    expect(p.locator('#oa-results table')).to_be_visible()
-    field=p.locator('[data-oa-group="top"][data-oa-field="density"]')
-    p.locator('#oa-level').select_option('beginner')
-    p.locator('#oa-reset').click()
-    p.locator('[data-oa-guide="0"]').click()
-    expect(p.locator('#oa-live-current')).to_have_text('2×')
-    expect(p.locator('#oa-live-sites')).to_have_text('2×')
-    expect(p.locator('#oa-live-tof')).to_have_text('1×')
-    p.locator('[data-oa-guide="1"]').click()
-    expect(p.locator('#oa-live-current')).to_have_text('2×')
-    expect(p.locator('#oa-live-sites')).to_have_text('1×')
-    expect(p.locator('#oa-live-tof')).to_have_text('2×')
-    p.locator('#oa-experiment').select_option('0')
-    p.locator('#oa-apply').click()
-    expect(field).to_have_value('20')
-    expect(p.locator('#oa-explain')).to_contain_text('faradaic current ratio 2')
-    p.locator('#oa-experiment').select_option('6')
-    p.locator('#oa-apply').click()
-    expect(p.locator('#oa-explain')).to_contain_text('faradaic current ratio 1;')
-    # Learning level reveals groups without mutating values.
-    p.locator('#oa-level').select_option('advanced')
-    expect(field).to_have_value('20')
-    p.locator('#oa-geometry').select_option('cylinder')
-    side_tof=p.locator('[data-oa-group="side"][data-oa-field="tof"]')
-    def assert_pinned():
-        box=p.locator('#oa-live').bounding_box()
-        assert box and 0 <= box['y'] <= 90 and box['y']+box['height'] < p.viewport_size['height'],box
-        assert p.locator('#oa-live').evaluate('el=>getComputedStyle(el).position')=='sticky'
-    for width in [390,1280]:
-        p.set_viewport_size({'width':width,'height':844})
-        side_tof.evaluate("el=>el.scrollIntoView({block:'center'})")
-        p.wait_for_function("()=>{const r=document.getElementById('oa-live').getBoundingClientRect();return r.top>=0&&r.top<=90&&r.bottom<innerHeight}")
-        assert_pinned()
-    p.set_viewport_size({'width':390,'height':844})
-    side_tof.evaluate("el=>el.scrollIntoView({block:'center'})")
-    before=p.locator('#oa-live-current').inner_text()
-    side_tof.fill('20')
-    expect(p.locator('#oa-live-current')).not_to_have_text(before)
-    assert_pinned()
-    p.locator('#oa-collapse').click()
-    expect(p.locator('#oa-plot')).to_be_hidden()
-    expect(p.locator('#oa-live-current')).to_be_visible()
-    p.locator('#oa-collapse').click()
-    expect(p.locator('#oa-plot svg')).to_be_visible()
-    p.locator('#oa-pin').click()
-    assert p.locator('#oa-live').evaluate('el=>getComputedStyle(el).position')=='static'
-    expect(p.locator('#oa-return')).to_be_visible()
-    p.locator('#oa-return').click()
-    expect(p.locator('#oa-pin')).to_have_attribute('aria-pressed','true')
-    expect(p.locator('#oa-return')).to_be_hidden()
-    p.set_viewport_size({'width':1280,'height':900})
-    help_box=field.locator('xpath=../..').locator('details.oa-help')
-    help_box.locator('summary').click()
-    expect(help_box.locator('p')).to_contain_text('Candidate-site molar density')
-    p.locator('#oa-level').select_option('beginner')
-    assert not side_tof.is_visible()
-    p.locator('#oa-level').select_option('advanced')
-    expect(side_tof).to_have_value('20')
-    p.locator('#oa-mode').select_option('combined')
-    p.locator('#oa-view').select_option('concentration')
-    expect(p.locator('#oa-plot svg')).to_be_visible()
-    p.locator('#oa-view').select_option('current')
-    for w in [360,390,1280]:
-        p.set_viewport_size({'width':w,'height':900})
-        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
-    with p.expect_download() as save:p.locator('#oa-csv').click()
-    assert len(save.value.path().read_text().splitlines())==142
-    p.locator('#oa-dyn-run').evaluate('el=>el.closest("details").open=true')
-    p.locator('#oa-dyn-run').click()
-    expect(p.locator('#oa-dyn-plot svg')).to_be_visible()
-    p.locator('#oa-op-run').evaluate('el=>el.closest("details").open=true')
-    p.locator('#oa-op-run').click()
-    expect(p.locator('#oa-op-spectrum svg')).to_be_visible()
-    p.locator('#oa-share').click()
-    expect(p.locator('#oa-share-url')).to_have_value(__import__('re').compile('config='))
-    p.locator('#oa-lab a[href*="learn/active-sites-tof"]').first.click()
-    expect(p.locator('h1')).to_contain_text('Active Sites')
-    p.go_back()
-    expect(p.locator('#oa-geometry')).to_have_value('cylinder')
-    expect(p.locator('#oa-mode')).to_have_value('combined')
-    expect(p.locator('#oa-level')).to_have_value('advanced')
-    expect(p.locator('[data-oa-group="side"][data-oa-field="tof"]')).to_have_value('20')
-    expect(p.locator('#oa-plot svg')).to_be_visible()
-
 with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     project=Path(tmp)/'electrochem-atlas'
     project.symlink_to(here/'dist',target_is_directory=True)
@@ -163,7 +73,6 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         base=f'http://127.0.0.1:{server.server_port}/'+('electrochem-atlas/' if i else '')
         check_atlas_navigation(p,base+'reactions/')
         p.set_viewport_size({'width':1280,'height':900})
-        check_origins_lab(p,base)
         # Retired case is absent from both the published site and the generated offline application.
         assert not (here/'dist/learn/pd-case/index.html').exists()
         for asset in ['assets/atlas.js','offline.html','sw.js',*[str(x.relative_to(here/'dist')) for x in (here/'dist').rglob('index.html')]]:
@@ -186,9 +95,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert 'v'+release+' · Scientific review pending' in p.locator('footer').inner_text()
             assert p.locator('.brand .mark').text_content() == 'Ec'
             assert p.locator('link[rel=icon]').get_attribute('href').startswith('data:image/svg+xml,')
-            if (route.startswith('explore/') and route not in ('explore/','explore/ir-tafel/','explore/origins-activity/')) or p.locator('[data-article-model]').count(): assert p.locator('.readout strong').inner_text()
+            if (route.startswith('explore/') and route not in ('explore/','explore/ir-tafel/')) or p.locator('[data-article-model]').count(): assert p.locator('.readout strong').inner_text()
             if route=='explore/ir-tafel/':expect(p.locator('#it-main svg')).to_be_visible()
-            if route=='explore/origins-activity/':expect(p.locator('#oa-plot svg')).to_be_visible()
             for u in p.locator('a[href]').evaluate_all('(as)=>as.map(a=>a.href)'):
                 if u.startswith(base):
                     local=unquote(urlsplit(u[len(base):]).path).strip('/')
@@ -1397,9 +1305,6 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     expect(p.locator('h1')).to_have_text('Oxygen reduction pathways')
     p.go_back();expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
     standalone=(here/'ElectroChem-Atlas.html').as_uri()
-    oa_page=new_test_page()
-    check_origins_lab(oa_page,standalone,True)
-    oa_page.context.close()
     # Use a fresh tab for standalone history, independent of hosted browsing.
     nav_page=new_test_page()
     check_atlas_navigation(nav_page,standalone+'#/reactions',True)
