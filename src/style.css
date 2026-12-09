@@ -1326,3 +1326,6 @@ footer a{overflow-wrap:anywhere}
 
 .oa-lab[data-oa-short=true] .oa-live{position:static!important}
 .oa-lab[data-oa-short=true] .oa-live #oa-plot svg{max-height:none}
+
+.oa-guide-reset{min-height:44px;font-size:12px;padding:6px 10px}
+.oa-lab[data-oa-short=true] #oa-return{display:none!important}
