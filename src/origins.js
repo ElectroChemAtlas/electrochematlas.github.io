@@ -16,6 +16,7 @@ const origins=(()=>{
   const p=defaults(Object.hasOwn(reactions,raw.reaction)?raw.reaction:"OER");
   if(geometries.includes(raw.geometry))p.geometry=raw.geometry;
   if(modes.includes(raw.mode))p.mode=raw.mode;
+  if(p.reaction!=="OER"&&!["kinetic","reactant"].includes(p.mode))p.mode="reactant";
   for(const [k,[l,h]] of Object.entries(bounds))p[k]=number(raw[k],p[k],l,h);
   for(const k of ["top","side","internalSurface"])for(const [q,[l,h]] of Object.entries(surfaceBounds))p[k][q]=number(raw[k]?.[q],p[k][q],l,h);
   return p;
@@ -69,7 +70,7 @@ const origins=(()=>{
   }
   const sites=populations.reduce((a,b)=>a+b,0),accessible=g.accessible.reduce((a,b)=>a+b,0);
   const cap=accessible*p.cap*.01*p.scan;
-  return {eta,Ik,I,cap,total:I+cap,sites,populations,tofs,contributions,geometry:g,accessible,supply,removal,G,Gp,cs:react?Math.max(0,p.C-I*x.s/(x.n*F*G)):null,cp:p.mode==="kinetic"?null:p.Cp+I/(x.n*F*Gp),rate:I/(x.n*F),tof:sites?I/(x.n*F*sites):0,intrinsicTOF:sites?Ik/(x.n*F*sites):0,fraction:Ik?I/Ik:1,tau:g.r*g.r/p.D};
+  return {eta,Ik,I,cap,total:I+cap,sites,populations,tofs,contributions,geometry:g,accessible,supply,removal,G,Gp,cs:react?Math.max(0,p.C-I*x.s/(x.n*F*G)):null,cp:p.reaction!=="OER"||p.mode==="kinetic"?null:p.Cp+I/(x.n*F*Gp),rate:I/(x.n*F),tof:sites?I/(x.n*F*sites):0,intrinsicTOF:sites?Ik/(x.n*F*sites):0,fraction:Ik?I/Ik:1,tau:g.r*g.r/p.D};
  }
  function curve(p){return Array.from({length:141},(_,i)=>at(p,i*5));}
  function norm(row,mode){const g=row.geometry;return mode==="foot"?g.foot:mode==="exposed"?g.exposed:mode==="accessible"?row.accessible:1;}
