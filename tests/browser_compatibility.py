@@ -44,7 +44,7 @@ try:
         page.locator("#od-micro").click()
         expect(page.locator("#od-insight")).to_contain_text("4Dr")
         page.locator("#od-value").evaluate("el=>{el.value='60';el.dispatchEvent(new Event('input',{bubbles:true}))}")
-        assert page.locator("#od-sites").inner_text()!="1×"
+        expect(page.locator("#od-sites")).not_to_have_text("1×")
         page.wait_for_function("""()=>['od-plot','od-interface','od-editor'].every(id=>{
           const el=document.getElementById(id),r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+2&&r.height>0;
         })""")
