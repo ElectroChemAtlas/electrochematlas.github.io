@@ -21,7 +21,7 @@ const icons = {
   Reactions: "⇌",
 };
 const titleFor = (route) =>
-  route === ""
+  route === "learn/active-sites-tof" ? "Active Sites, Turnover Frequency and Intrinsic Activity" : route === "explore/origins-activity" ? "Origins of Electrocatalytic Activity" : route === ""
     ? "Overview"
     : route.startsWith("materials/") ? libMaterials.find(m=>m[0]===route.slice(10))?.[2] : route.startsWith("characterization/") ? libMethods.find(m=>m[0]===route.slice(17))?.[1] : route.startsWith("learn/")
       ? article(route.slice(6))?.title
@@ -448,6 +448,10 @@ function page(route, url) {
   let body = "";
   if (route === "") {
     body = atlasHomePage(url,search,chaptersUI);
+  } else if (route === "learn/active-sites-tof") {
+    body=heading("CHAPTER 09 / ELECTROCATALYSIS",titleFor(route),"Separate reaction-specific active sites, intrinsic turnover frequency and transport.")+originsLesson(url);
+  } else if (route === "explore/origins-activity") {
+    body=heading("EXPLORE / ELECTROCATALYSIS",titleFor(route),"Active sites, TOF, geometry and mass transport — from macroelectrodes to nanoparticles.")+originsMarkup(url);
   } else if (route === "learn")
     body =
       heading(
@@ -456,7 +460,7 @@ function page(route, url) {
         "Explore scientific subjects from foundations to research practice, or follow a guided reading sequence.",
       ) +
       a("paths", "Choose a learning path →", "solid") + libSectionLinks(url,[["materials","Materials atlas","Working-state chemistry and catalyst families","Lab"],["characterization","Characterization","Spectroscopy, microscopy and analytical probes","Research"],["knowledge-map","Knowledge map","Explore connected concepts","Paths"]]) +
-      curriculumIndexMarkup(url);
+      libSectionLinks(url,[["learn/active-sites-tof","Active Sites, Turnover Frequency and Intrinsic Activity","Chapter 09 · supplemental electrocatalysis lesson","Learn"]])+curriculumIndexMarkup(url);
   else if (route==="materials"||route.startsWith("materials/"))
     body=heading("MATERIALS",route==="materials"?"Materials and catalyst atlas":esc(libMaterials.find(m=>m[0]===route.slice(10))[2]),"Structure, working-state chemistry, stability and experimental evidence.")+libMaterialPage(route==="materials"?null:route.slice(10),url)+(route==="materials"?"":kgOverview("material:"+route.slice(10),url));
   else if (route==="characterization"||route.startsWith("characterization/"))
@@ -482,7 +486,7 @@ function page(route, url) {
         "Change a parameter, inspect the predicted response, and export the numerical series.",
       ) +
       libSectionLinks(url,[["explore/nernst","Thermodynamics","Activities and equilibrium potentials","Reference"],["explore/cv","Voltammetry","Reversible solution CV","Explore"],["explore/eis","Impedance","Complex frequency response","Research"]])+'<p class="meta">'+models.length+' standard scientific models · Use search or open a subject group.</p>'+libSectionLinks(url,[["explore/ir-tafel","Influence of iR Compensation on Tafel Analysis","Intrinsic, local and fitted slopes · residual resistance · measurement artifacts","Specialist simulator"]])+
-      modelDiscoveryMarkup(url)+'<h2>Foundational and established models</h2>'+atlasModelGroups.map(([label,ids])=>{const list=models.filter(m=>!m.sweep&&ids.split(" ").includes(m.id));return list.length?atlasIndex(label,rows(list.map(m=>[toolPath(m.id),m.title,m.question,"Model"])),list.length):"";}).join("")+(()=>{const list=models.filter(m=>!m.sweep&&!atlasModelGroups.some(g=>g[1].split(" ").includes(m.id)));return list.length?atlasIndex("Other established models",rows(list.map(m=>[toolPath(m.id),m.title,m.question,"Model"])),list.length):"";})()+
+      libSectionLinks(url,[["explore/origins-activity","Origins of Electrocatalytic Activity","Compare site populations, intrinsic kinetics, geometry and physically parameterized transport","Explore"]])+modelDiscoveryMarkup(url)+'<h2>Foundational and established models</h2>'+atlasModelGroups.map(([label,ids])=>{const list=models.filter(m=>!m.sweep&&ids.split(" ").includes(m.id));return list.length?atlasIndex(label,rows(list.map(m=>[toolPath(m.id),m.title,m.question,"Model"])),list.length):"";}).join("")+(()=>{const list=models.filter(m=>!m.sweep&&!atlasModelGroups.some(g=>g[1].split(" ").includes(m.id)));return list.length?atlasIndex("Other established models",rows(list.map(m=>[toolPath(m.id),m.title,m.question,"Model"])),list.length):"";})()+
       '<h2>Extended model library</h2>'+atlasIndex("Browse advanced models by scientific topic",atlasIndexSearch("extended-model-index","Search model titles or scientific topics…")+'<div id="extended-model-index">'+Object.entries(topicToolsV03).map(([id,list])=>atlasIndex(article(id).title,rows(list.map(key=>{const m=tool(key);return [toolPath(key),m.title,m.question,"Model"];})),list.length)).join("")+'</div>',Object.keys(topicToolsV03).length);
   else if (route === "explore/ir-tafel")
     body=heading("EXPLORE / ELECTROCHEMICAL KINETICS · MEASUREMENT ARTIFACTS","Influence of iR Compensation on Tafel Analysis","Explore how residual resistance, total current and fitting range change apparent Tafel slopes while intrinsic kinetics stay constant.")+irTafelMarkup(url)+kgOverview("model:ir-tafel",url);
@@ -632,6 +636,11 @@ function page(route, url) {
   if(["learn/tafel-method","learn/ohmic","learn/cell","learn/exchange","learn/impedance","learn/oer","learn/orr-chemistry","learn/her","explore/tafel","explore/ir","explore/kinetics","explore/eis","research","analyze"].includes(route)){
     const link=libSectionLinks(url,[["explore/ir-tafel","Influence of iR Compensation on Tafel Analysis","Interactive residual resistance, fitting interval and local-slope simulator","Kinetics"]]);
     if(route.startsWith("learn/"))body=body.replace('<h2 id="experiment">',link+'<h2 id="experiment">');else body+=link;
+  }
+  const originsReaction={"learn/oer":"OER","learn/orr-chemistry":"ORR","learn/her":"HER","learn/hor":"HOR","learn/co2rr":"CO2RR"};
+  if(Object.hasOwn(originsReaction,route)||["learn/area","learn/tafel-method","learn/diffusion","learn/rotation","learn/electrocatalyst-metrics","learn/spectroscopy","learn/cv-method","learn/kinetics","learn/exchange","learn/microelectrodes","learn/lsv","learn/nanoelectrodes","explore/kinetics","explore/tafel","characterization","reactions"].includes(route)||route.startsWith("characterization/")){
+    const link='<section class="panel"><h2>Origins of electrocatalytic activity</h2><p>Separate the effects of active-site count, turnover frequency, electrode area and mass transport on polarization curves.</p><p><a href="'+url("explore/origins-activity")+'?reaction='+(originsReaction[route]||"OER")+'">Open interactive laboratory →</a> · <a href="'+url("learn/active-sites-tof")+'">Read theoretical foundations →</a></p></section>';
+    if(body.includes('<h2 id="experiment">'))body=body.replace('<h2 id="experiment">',link+'<h2 id="experiment">');else body+=link;
   }
   const activeSection=r=>r===""?route==="":route.split("/")[0]===r;
   const nav=(r,t,icon)=>'<a class="navlink'+(activeSection(r)?' active':'')+'" href="'+url(r)+'"'+(route===r?' aria-current="page"':'')+'><span class="ico">'+atlasIcon(icon)+'</span><span>'+esc(t)+'</span></a>';
