@@ -1313,7 +1313,7 @@ footer a{overflow-wrap:anywhere}
 }
 @media(max-width:1099px){
  .oa-live{top:70px;padding:8px}
- .oa-live #oa-plot svg{max-height:min(28dvh,230px)}
+ .oa-live #oa-plot svg{max-height:min(28dvh,230px,max(100px,calc(42dvh - 115px)))}
  .oa-live .oa-legend{justify-content:center}
  .oa-live-head{margin-bottom:3px}
  .oa-live-values{padding-top:5px;margin-top:4px}
@@ -1323,3 +1323,6 @@ footer a{overflow-wrap:anywhere}
 @media(max-height:500px){.oa-live{position:static!important}.oa-live #oa-plot svg{max-height:none}.oa-control-column :is(input,select,button,summary){scroll-margin-top:85px}}
 @media(max-width:359px){.oa-guide-buttons,.oa-control-column .oa-controls{grid-template-columns:minmax(0,1fr)}}
 @media print{.oa-live{position:static!important;box-shadow:none}.oa-workspace{display:block}#oa-return,.oa-live-head button{display:none!important}}
+
+.oa-lab[data-oa-short=true] .oa-live{position:static!important}
+.oa-lab[data-oa-short=true] .oa-live #oa-plot svg{max-height:none}
