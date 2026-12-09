@@ -102,7 +102,7 @@ function originsMarkup(url){
  '<div class="oa-workspace"><section class="oa-plot-panel oa-live" id="oa-live" aria-label="Live polarization comparison"><div class="oa-live-head"><strong>Live response</strong><div><button id="oa-pin" type="button" aria-pressed="true" aria-label="Pin live graph while scrolling">Unpin</button><button id="oa-collapse" type="button" aria-expanded="true" aria-controls="oa-plot">Collapse</button></div></div>'+
  graph+'<div class="oa-live-values" aria-label="Faradaic comparison at selected overpotential"><div><span>Current ratio</span><strong id="oa-live-current">—</strong></div><div><span>Active-site ratio</span><strong id="oa-live-sites">—</strong></div><div><span>Intrinsic TOF ratio</span><strong id="oa-live-tof">—</strong></div></div><p class="oa-live-caption" id="oa-live-caption">Faradaic modified / reference</p></section>'+
  '<div class="oa-control-column"><div class="oa-level-row"><label>Learning level <select id="oa-level"><option value="beginner">Beginner — sites and TOF</option><option value="intermediate">Intermediate — geometry and transport</option><option value="advanced">Advanced — all surface populations</option></select></label><p class="oa-level-description" id="oa-level-description"></p></div>'+
- '<section class="oa-guide"><h3>Guided comparison</h3><p>For a clean demonstration use Reset first. Each step applies to the current reference; it replaces the modified electrode. Watch the orange curve and the three ratios above.</p><div class="oa-guide-buttons"><button type="button" data-oa-guide="0">1 · Double sites</button><button type="button" data-oa-guide="1">2 · Double TOF</button><button type="button" data-oa-guide="6">3 · Double sites, halve TOF</button><button type="button" data-oa-guide="22">4 · Introduce reactant supply</button></div><p id="oa-guide-note" aria-live="polite">Start with step 1. More sites and faster sites can yield the same current.</p></section>'+
+ '<section class="oa-guide"><h3>Guided comparison</h3><p>For a clean demonstration reset both electrodes first. Each step applies to the current reference; it replaces the modified electrode. Watch the orange curve and the three ratios above.</p><div class="oa-guide-buttons"><button type="button" data-oa-guide="0">1 · Double sites</button><button type="button" data-oa-guide="1">2 · Double TOF</button><button type="button" data-oa-guide="6">3 · Double sites, halve TOF</button><button type="button" data-oa-guide="22">4 · Introduce reactant supply</button></div><button type="button" class="oa-guide-reset" data-oa-guide-reset>Reset both electrodes</button><p id="oa-guide-note" aria-live="polite">Start with step 1. More sites and faster sites can yield the same current.</p></section>'+
  '<h3>Quick controls</h3><p class="oa-brief">Sliders use logarithmic spacing so you can explore several orders of magnitude. For exact values use the independent parameters below.</p>'+quick+
  '<details data-oa-tier="intermediate"><summary>Reaction, electrode geometry and transport model</summary>'+setup+'</details>'+
  '<details open><summary>Graph settings and inspection potential</summary>'+viewControls+cursorOptions+'</details>'+
@@ -114,8 +114,10 @@ function originsMarkup(url){
  '<section class="oa-extra"><h2>Further investigations</h2><p>These independent exercises have their own results; the main live graph is not pinned over them.</p>'+annotate(inverse)+annotate(advancedLabs)+'</section><button id="oa-return" type="button" hidden>Return to live graph</button></section>';
 
 }
+let originsResizeCleanup=null;
 function originsMount(query){
  const root=document.getElementById("oa-lab");if(!root)return;
+ originsResizeCleanup?.();
  const $=id=>root.querySelector("#oa-"+id),key="ec-origins-activity-v1";
  let stored=null;try{stored=JSON.parse(sessionStorage.getItem(key));}catch{}
  let shared=null;try{shared=JSON.parse(query.get("config"));}catch{}
@@ -126,8 +128,8 @@ function originsMount(query){
  let data=[],baseData=[],svg="",frame=0,compactPlot=false,resizeFrame=0;
  let pinned=state.pinned!==false,collapsed=state.collapsed===true,level=["beginner","intermediate","advanced"].includes(state.level)?state.level:"beginner";
  const choose=(id,v)=>{$(id).value=v;};
- const inputs=[...root.querySelectorAll("[data-oa-field]")];
- function persist(){try{sessionStorage.setItem(key,JSON.stringify({p,ref,view:$("view").value,scale:$("scale").value,cursor:+$("cursor").value,window:$("window").value,level,pinned,collapsed}));}catch{}}
+ const inputs=[...root.querySelectorAll("[data-oa-field]")],groups=[...root.querySelectorAll("details:not(.oa-help)")];
+ function persist(){try{sessionStorage.setItem(key,JSON.stringify({p,ref,view:$("view").value,scale:$("scale").value,cursor:+$("cursor").value,window:$("window").value,level,pinned,collapsed,components:$("components").checked,kinetic:$("kinetic").checked,openGroups:groups.map(g=>g.open)}));}catch{}}
  function sync(){
   choose("reaction",p.reaction);choose("geometry",p.geometry);choose("mode",p.mode);
   inputs.forEach(el=>{const g=el.dataset.oaGroup,k=el.dataset.oaField;el.value=(g==="global"?p:p[g])[k];});
@@ -145,7 +147,7 @@ function originsMount(query){
  }
  function setPin(){
   root.dataset.oaPinned=String(pinned);
-  $("pin").setAttribute("aria-pressed",String(pinned));$("pin").textContent=pinned?"Unpin":"Pin";
+  $("pin").setAttribute("aria-pressed",String(pinned));$("pin").setAttribute("aria-label",pinned?"Unpin live graph":"Pin live graph");$("pin").textContent=pinned?"Unpin":"Pin";
   $("return").hidden=pinned;updateObstruction();
  }
  function setCollapse(){
@@ -177,6 +179,7 @@ function originsMount(query){
  }
  window.addEventListener("resize",onResize,{passive:true});
  window.visualViewport?.addEventListener("resize",onResize,{passive:true});
+ originsResizeCleanup=()=>{window.removeEventListener("resize",onResize);window.visualViewport?.removeEventListener("resize",onResize);if(resizeFrame)cancelAnimationFrame(resizeFrame);};
  root.querySelector(".oa-control-column").addEventListener("focusin",event=>{
   const target=event.target;
   requestAnimationFrame(()=>{
@@ -267,7 +270,8 @@ function originsMount(query){
  $("reference").onclick=()=>{ref=origins.copy(p);draw();$("status").textContent="Reference updated.";};
  $("freeze").onclick=()=>{if(frozen.length===3)frozen.shift();frozen.push(origins.curve(p));plot();};
  $("clear").onclick=()=>{frozen=[];plot();};
- $("reset").onclick=()=>{p=origins.defaults(p.reaction);ref=origins.copy(p);frozen=[];sync();draw();};
+ $("reset").onclick=()=>{p=origins.defaults(p.reaction);ref=origins.copy(p);frozen=[];sync();draw();$("guide-note").textContent="Teaching baseline restored. Start with step 1.";};
+ root.querySelector("[data-oa-guide-reset]").onclick=()=>$("reset").click();
  $("perturb-apply").onclick=()=>{const t=+$("cation").value,theta=t/(1+t),mode=$("perturb").value;p=origins.copy(ref);for(const s of [p.top,p.side,p.internalSurface]){if(mode==="sites"||mode==="both")s.active*=1-theta;if(mode==="tof"||mode==="both")s.tof*=1-theta;if(mode==="increase")s.tof*=1+theta;if(mode==="slope")s.b*=1+theta;if(mode==="activation"){s.activation=1;s.mid+=100*theta;}}p=origins.validate(p);sync();draw();};
  function download(name,blob){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
  $("csv").onclick=()=>{const header="eta_mV,reference_I_F_A,modified_I_F_A,modified_I_total_A,modified_I_k_A,modified_sites_mol,modified_TOF_s-1,modified_top_A,modified_side_A,modified_internal_A,reactant_surface_mM,product_surface_mM";const lines=data.map((z,i)=>[z.eta,baseData[i].I,z.I,z.total,z.Ik,z.sites,z.tof,...z.contributions,z.cs??"",z.cp??""].join(","));download("origins-activity.csv",new Blob([[header,...lines].join("\n")],{type:"text/csv"}));};
@@ -305,5 +309,9 @@ function originsMount(query){
  choose("scale",["linear","log"].includes(state.scale)?state.scale:"log");
  if(["400","500","600","700"].includes(state.window)){$("window").value=state.window;$("cursor").max=state.window;}
  if(Number.isFinite(state.cursor))$("cursor").value=Math.round(Math.max(0,Math.min(+$("cursor").max,state.cursor))/5)*5;
- setLevel(level);setPin();setCollapse();sync();draw();identify();
+ setLevel(level);
+ if(Array.isArray(state.openGroups)&&state.openGroups.length===groups.length)groups.forEach((g,i)=>{g.open=state.openGroups[i]===true;});
+ for(const k of ["components","kinetic"])if(typeof state[k]==="boolean")$(k).checked=state[k];
+ for(const group of groups)group.addEventListener("toggle",persist);
+ setPin();setCollapse();sync();draw();identify();
 }
