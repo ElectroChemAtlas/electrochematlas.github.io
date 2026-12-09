@@ -1239,7 +1239,7 @@ footer a{overflow-wrap:anywhere}
 .oa-controls input:not([type=checkbox]),.oa-controls select,#oa-share-url{width:100%;min-width:0;max-width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)}
 .oa-controls input[type=checkbox]{align-self:flex-start}
 .oa-plot-panel{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
-#oa-plot svg,#oa-geometry svg,#oa-heat svg{display:block;width:100%;height:auto;max-width:100%}
+#oa-plot svg,#oa-geometry-figure svg,#oa-heat svg{display:block;width:100%;height:auto;max-width:100%}
 .oa-legend,.oa-buttons{display:flex;flex-wrap:wrap;gap:8px 12px}
 .oa-legend span{font-size:12px;display:inline-flex;align-items:center;gap:5px}
 .oa-legend i{width:14px;height:4px;display:inline-block}
