@@ -85,3 +85,19 @@ test("specialist markup uses unique identifiers and separate geometry control/fi
  assert.match(markup,/<select id="oa-geometry">/);
  assert.match(markup,/<div id="oa-geometry-figure"><\/div>/);
 });
+
+test("live workbench keeps one plot and all original parameter controls",()=>{
+ const context=vm.createContext({});
+ vm.runInContext(readFileSync("src/origins.js","utf8"),context);
+ vm.runInContext("const esc = s => String(s);",context);
+ vm.runInContext(readFileSync("src/origins-ui.js","utf8"),context);
+ const markup=vm.runInContext('originsMarkup(r=>"/"+r+"/")',context);
+ assert.equal((markup.match(/id="oa-plot"/g)||[]).length,1);
+ assert.equal((markup.match(/data-oa-field="/g)||[]).length,51);
+ assert.equal((markup.match(/data-oa-guide="/g)||[]).length,4);
+ assert.ok((markup.match(/class="oa-help"/g)||[]).length>=75);
+ assert.match(markup,/id="oa-level"/);
+ assert.match(markup,/aria-controls="oa-plot"/);
+ assert.match(markup,/data-oa-tier="advanced"/);
+ assert.ok(!markup.includes(">undefined<"));
+});
