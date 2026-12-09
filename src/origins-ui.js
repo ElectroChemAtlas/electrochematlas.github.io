@@ -79,7 +79,7 @@ function originsMarkup(url){
  const sel=(id,items)=>'<div class="oa-field"><label>'+esc(labels[id]||id)+'<select id="oa-'+id+'">'+items.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join("")+'</select></label>'+info(id,labels[id]||id)+'</div>';
  const fields=(rows,group)=>rows.map(([key,label])=>{const [lo,hi]=(group==="global"?origins.bounds:origins.surfaceBounds)[key];return '<div class="oa-field"><label>'+esc(label)+'<input type="number" step="any" min="'+lo+'" max="'+hi+'" data-oa-field="'+key+'" data-oa-group="'+group+'"></label>'+info(key,label)+'</div>';}).join("");
  // Add the same accessible inline help to explicitly authored slider and experiment controls.
- const annotate=html=>html.replace(/<label>([\s\S]*?)<\/label>/g,(match,inside)=>{const id=inside.match(/\bid="oa-([^"]+)"/)?.[1];const key=id?.startsWith("quick-")?id.slice(6):id;return key&&originsHelp[key]?'<div class="oa-field">'+match+info(key,inside.split("<")[0]||key)+'</div>':match;});
+ const annotate=html=>html.replace(/<label>([\s\S]*?)<\/label>/g,(match,inside)=>{const id=inside.match(/\bid="oa-([^"]+)"/)?.[1];const key=id?.startsWith("quick-")?id.slice(6):id;return key&&originsHelp[key]&&(!inside.includes("<select")||key==="window")?'<div class="oa-field">'+match+info(key,inside.replace(/<[^>]*>/g,"").trim()||key)+'</div>':match;});
  const geometryLabels=["Planar macroelectrode","Inlaid microdisk","Nanodisk","Hemisphere","Isolated sphere","Protruding cylinder","Recessed disk","Supported nanoparticle","Porous layer","Rotating disk"];
  const modeLabels=["Pure kinetic control","Reactant supply","Explicit product ceiling","Product inhibition","Reactant + product inhibition","Unrestricted product accumulation"];
 
@@ -108,10 +108,10 @@ function originsMarkup(url){
  '<details open><summary>Graph settings and inspection potential</summary>'+viewControls+cursorOptions+'</details>'+
  '<details open><summary>Virtual experiments, reference and export</summary>'+experiments+tools+'</details>'+
  '<p id="oa-explain" class="oa-interpretation"></p>'+parameterGroups+
- '<details data-oa-tier="advanced"><summary>Optical signal and cation perturbation</summary>'+perturbation+'</details>'+
+ '<details data-oa-tier="advanced"><summary>Optical signal and cation perturbation</summary>'+annotate(perturbation)+'</details>'+
  '<details open><summary>Geometry and active-site visualization</summary>'+geometryFigure+'</details>'+
  '<h3>Quantitative comparison</h3><div id="oa-results" class="tablewrap"></div></div></div>'+
- '<section class="oa-extra"><h2>Further investigations</h2><p>These independent exercises have their own results; the main live graph is not pinned over them.</p>'+inverse+annotate(advancedLabs)+'</section><button id="oa-return" type="button" hidden>Return to live graph</button></section>';
+ '<section class="oa-extra"><h2>Further investigations</h2><p>These independent exercises have their own results; the main live graph is not pinned over them.</p>'+annotate(inverse)+annotate(advancedLabs)+'</section><button id="oa-return" type="button" hidden>Return to live graph</button></section>';
 
 }
 function originsMount(query){
@@ -123,10 +123,11 @@ function originsMount(query){
  let state=shared||(!validRx||stored?.p?.reaction===rx?stored:null)||{};
  let p=origins.validate(state.p||origins.defaults(validRx?rx:"OER")),ref=origins.validate(state.ref||p),frozen=[];
  if(ref.reaction!==p.reaction)ref=origins.defaults(p.reaction);
- let data=[],baseData=[],svg="",frame=0;
+ let data=[],baseData=[],svg="",frame=0,compactPlot=false,resizeFrame=0;
+ let pinned=state.pinned!==false,collapsed=state.collapsed===true,level=["beginner","intermediate","advanced"].includes(state.level)?state.level:"beginner";
  const choose=(id,v)=>{$(id).value=v;};
  const inputs=[...root.querySelectorAll("[data-oa-field]")];
- function persist(){try{sessionStorage.setItem(key,JSON.stringify({p,ref,view:$("view").value,scale:$("scale").value,cursor:+$("cursor").value,window:$("window").value}));}catch{}}
+ function persist(){try{sessionStorage.setItem(key,JSON.stringify({p,ref,view:$("view").value,scale:$("scale").value,cursor:+$("cursor").value,window:$("window").value,level,pinned,collapsed}));}catch{}}
  function sync(){
   choose("reaction",p.reaction);choose("geometry",p.geometry);choose("mode",p.mode);
   inputs.forEach(el=>{const g=el.dataset.oaGroup,k=el.dataset.oaField;el.value=(g==="global"?p:p[g])[k];});
@@ -135,6 +136,44 @@ function originsMount(query){
  }
  const fmt=v=>v===null||!Number.isFinite(v)?"—":v===0?"0":Math.abs(v)<.001||Math.abs(v)>=1e4?v.toExponential(3):Number(v.toPrecision(4)).toString();
  const colors=["#2474c8","#db681b","#178b55","#8657bd","#008b91","#ae4779","#87939b"];
+
+ function updateObstruction(){
+  const mobile=window.matchMedia("(max-width:1099px)").matches&&window.matchMedia("(min-height:501px)").matches;
+  root.style.setProperty("--oa-obstruction",(mobile&&pinned?Math.ceil($("live").getBoundingClientRect().height):0)+"px");
+ }
+ function setPin(){
+  root.dataset.oaPinned=String(pinned);
+  $("pin").setAttribute("aria-pressed",String(pinned));$("pin").textContent=pinned?"Unpin":"Pin";
+  $("return").hidden=pinned;updateObstruction();
+ }
+ function setCollapse(){
+  root.dataset.oaCollapsed=String(collapsed);
+  $("plot").hidden=collapsed;
+  $("collapse").setAttribute("aria-expanded",String(!collapsed));$("collapse").textContent=collapsed?"Expand":"Collapse";
+  if(!collapsed&&data.length)plot();
+  updateObstruction();
+ }
+ function setLevel(value){
+  level=value;$("level").value=value;
+  const rank={beginner:0,intermediate:1,advanced:2};
+  for(const group of root.querySelectorAll("details[data-oa-tier]"))group.open=rank[group.dataset.oaTier]<=rank[value];
+  $("level-description").textContent={beginner:"Start with site density, TOF and radius. Other parameter groups remain available below.",intermediate:"Explore electrode geometry, intrinsic kinetics and transport. Advanced surface and optical groups can still be opened.",advanced:"All main parameter groups are expanded. Existing model values remain unchanged."}[value];
+ }
+ $("level").onchange=()=>{setLevel($("level").value);persist();};
+ $("pin").onclick=()=>{pinned=!pinned;setPin();persist();};
+ $("collapse").onclick=()=>{collapsed=!collapsed;setCollapse();persist();};
+ $("return").onclick=()=>{pinned=true;collapsed=false;setPin();setCollapse();$("live").scrollIntoView({block:"start"});$("pin").focus({preventScroll:true});persist();};
+ const guideText={0:"Step 1: the candidate population increases. At fixed TOF and without clipping or transport loss, kinetic current doubles.",1:"Step 2: faster sites can yield exactly the same kinetic curve as more sites, with otherwise identical dependencies.",6:"Step 3: twice as many sites and half the TOF cancel in Iₖ = nFNactiveTOF. A current curve alone cannot identify both.",22:"Step 4: a finite supply may cap the orange curve at high driving force. The dashed kinetic curve shows what the surface could produce without that constraint."};
+ for(const button of root.querySelectorAll("[data-oa-guide]"))button.onclick=()=>{
+  const i=+button.dataset.oaGuide;$("experiment").value=String(i);experiment(ref);
+  $("guide-note").textContent=guideText[i]+" Inspect the actual ratios; existing reference settings and transport can affect them.";
+ };
+ function onResize(){
+  if(!root.isConnected){window.removeEventListener("resize",onResize);return;}
+  if(resizeFrame)return;
+  resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;if(!root.isConnected)return;if(data.length&&!collapsed)plot();updateObstruction();});
+ }
+ window.addEventListener("resize",onResize,{passive:true});
  function trace(rows,view,k){return rows.map((z,i)=>{
   if(view==="tof")return k==="Ik"?z.intrinsicTOF:z.tof;
   if(view==="sites")return z.sites;
@@ -156,14 +195,17 @@ function originsMount(query){
   const all=traces.flatMap(t=>t[2].slice(0,last+1).map(tr)).filter(v=>v!==null);
   let min=all.length?Math.min(...all):0,max=all.length?Math.max(...all):1;
   if(!log)min=Math.min(0,min);if(max===min)max=min+1;
-  const X=i=>66+i/last*510,Y=v=>265-(v-min)/(max-min)*226;
-  let marks="";for(let i=0;i<=4;i++){const v=min+(max-min)*i/4,y=Y(v);marks+='<path d="M66 '+y+'H576" stroke="#a1aaa5" opacity=".35"/><text x="60" y="'+(y+4)+'" text-anchor="end">'+fmt(log?10**v:v)+'</text>';}
-  for(let i=0;i<=last/20;i++){const x=X(i*20);marks+='<text x="'+x+'" y="283" text-anchor="middle">'+(i*100)+'</text>';}
+  const width=$("plot").clientWidth;if(width>0)compactPlot=width<480;
+  const W=compactPlot?380:600,H=compactPlot?218:320,left=compactPlot?72:66,right=W-24,top=compactPlot?30:39,bottom=H-50;
+  const X=i=>left+i/last*(right-left),Y=v=>bottom-(v-min)/(max-min)*(bottom-top);
+  let marks="";for(let i=0;i<=4;i++){const v=min+(max-min)*i/4,y=Y(v);marks+='<path d="M'+left+' '+y+'H'+right+'" stroke="#a1aaa5" opacity=".35"/><text x="'+(left-6)+'" y="'+(y+4)+'" text-anchor="end">'+fmt(log?10**v:v)+'</text>';}
+  for(let i=0;i<=last/20;i++){const x=X(i*20);marks+='<text x="'+x+'" y="'+(bottom+17)+'" text-anchor="middle">'+(i*100)+'</text>';}
   const paths=traces.map(([name,color,vals,dash])=>{let d="",open=false;vals.slice(0,last+1).forEach((v,i)=>{const a=tr(v);if(a===null){open=false;return;}d+=(open?"L":"M")+X(i).toFixed(2)+" "+Y(a).toFixed(2);open=true;});return '<path d="'+d+'" stroke="'+color+'" stroke-width="2.2" fill="none" '+(dash?'stroke-dasharray="6 4"':'')+'/>';}).join("");
   const cursor=X(Math.min(last,+$("cursor").value/5));
   const label={current:"Current (A)",foot:"Footprint j (mA/cm²)",exposed:"Exposed j (mA/cm²)",accessible:"Accessible j (mA/cm²)",tof:"TOF (s⁻¹)",sites:"Sites (mol)",concentration:"Concentration (mM)",slope:"Tafel slope (mV/dec)"}[view];
-  svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" width="600" height="320" role="img" aria-label="'+label+'"><rect width="600" height="320" rx="6" fill="#ffffff"/><g fill="#233c35" font-family="system-ui,sans-serif" font-size="12"><text x="66" y="21" font-weight="600">'+label+(log?" · logarithmic":"")+'</text>'+marks+'<path d="M66 39V265H576" fill="none" stroke="#52685c"/>'+paths+'<path d="M'+cursor+' 39V265" stroke="#444" stroke-dasharray="3 4"/><text x="321" y="306" text-anchor="middle">Driving overpotential η (mV)</text></g></svg>';
+  svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+label+'"><rect width="'+W+'" height="'+H+'" rx="6" fill="#ffffff"/><g fill="#233c35" font-family="system-ui,sans-serif" font-size="'+(compactPlot?12:13)+'"><text x="'+left+'" y="'+(compactPlot?17:21)+'" font-weight="600">'+label+(log?" · logarithmic":"")+'</text>'+marks+'<path d="M'+left+' '+top+'V'+bottom+'H'+right+'" fill="none" stroke="#52685c"/>'+paths+'<path d="M'+cursor+' '+top+'V'+bottom+'" stroke="#444" stroke-dasharray="3 4"/><text x="'+((left+right)/2)+'" y="'+(H-8)+'" text-anchor="middle">Driving overpotential η (mV)</text></g></svg>';
   $("plot").innerHTML=svg+'<div class="oa-legend">'+traces.map(([n,c])=>'<span><i style="background:'+c+'"></i>'+n+'</span>').join("")+'</div>';
+  updateObstruction();
  }
  function diagram(a,z){
   const g=p.geometry,shape=g==="sphere"?'<circle cx="150" cy="100" r="48" fill="#a9c5b7" stroke="#427b68"/>':["hemisphere","supported"].includes(g)?'<path d="M102 142A48 48 0 0 1 198 142Z" fill="#a9c5b7" stroke="#427b68"/>':g==="cylinder"?'<rect x="102" y="'+(138-Math.min(90,Math.max(14,p.height/p.radius*38)))+'" width="96" height="'+Math.min(90,Math.max(14,p.height/p.radius*38))+'" fill="#a9c5b7" stroke="#427b68"/><ellipse cx="150" cy="'+(138-Math.min(90,Math.max(14,p.height/p.radius*38)))+'" rx="48" ry="12" fill="#e1efe5" stroke="#427b68"/>':'<rect x="102" y="'+(g==="recessed"?142:130)+'" width="96" height="12" rx="4" fill="#a9c5b7" stroke="#427b68"/>';
@@ -187,6 +229,8 @@ function originsMount(query){
   const fields=[["Radius (µm)",ref.radius,p.radius],["Height (µm)",ref.height,p.height],["Footprint (m²)",a.geometry.foot,b.geometry.foot],["Exposed geometric area (m²)",a.geometry.exposed,b.geometry.exposed],["Accessible area (m²)",a.accessible,b.accessible],["Active sites (mol)",a.sites,b.sites],["Active sites (count)",a.sites*origins.NA,b.sites*origins.NA],["Intrinsic TOF (s⁻¹)",a.intrinsicTOF,b.intrinsicTOF],["Apparent TOF (s⁻¹)",a.tof,b.tof],["Kinetic current (A)",a.Ik,b.Ik],["Faradaic current (A)",a.I,b.I],["Capacitive current magnitude (A)",a.cap,b.cap],["Footprint j (mA/cm²)",origins.value(a,"foot","I"),origins.value(b,"foot","I")],["Accessible j (mA/cm²)",origins.value(a,"accessible","I"),origins.value(b,"accessible","I")],["Reactant supply capacity (A)",a.supply,b.supply],["OER product ceiling capacity (A)",ref.reaction==="OER"?a.removal:null,p.reaction==="OER"?b.removal:null],["Reactant G (m³/s)",a.G,b.G],["Surface reactant (mM)",a.cs,b.cs],["Surface product (mM)",a.cp,b.cp],["Product rate (mol/s)",a.rate,b.rate],["Top current (A)",a.contributions[0],b.contributions[0]],["Side current (A)",a.contributions[1],b.contributions[1]],["Internal current (A)",a.contributions[2],b.contributions[2]],["Diffusion timescale r²/D (s)",a.tau,b.tau]];
   $("results").innerHTML='<table><thead><tr><th>Quantity</th><th>Reference</th><th>Modified</th></tr></thead><tbody>'+fields.map(([n,x,y])=>'<tr><td>'+n+'</td><td>'+fmt(x)+'</td><td>'+fmt(y)+'</td></tr>').join("")+'</tbody></table>';
   const ratio=a.I?b.I/a.I:null,site=a.sites?b.sites/a.sites:null,tof=a.intrinsicTOF?b.intrinsicTOF/a.intrinsicTOF:null;
+  for(const [id,v] of [["live-current",ratio],["live-sites",site],["live-tof",tof]])$(id).textContent=v===null?"—":fmt(v)+"×";
+  $("live-caption").textContent="At "+eta+" mV · modified / reference · faradaic current";
   $("explain").textContent="At "+eta+" mV: faradaic current ratio "+fmt(ratio)+"; active-site ratio "+fmt(site)+"; intrinsic population-weighted TOF ratio "+fmt(tof)+". Modified I/Iₖ = "+fmt(b.fraction)+" ("+(b.fraction>.9?"predominantly kinetic":b.fraction<.1?"strongly constrained":"mixed")+"). Identical current does not establish identical active sites or TOF. "+(p.scan&&b.tau*p.scan>.01?"Timescale warning: quasi-steady approximation may be poor. ":"")+"Check product flux, site population and independent transport.";
   $("optical-result").textContent="Relative optical signal: "+fmt((a.sites?b.sites/a.sites:0)*+$("optical").value + +$("spectator").value)+"; modified product rate "+fmt(b.rate)+" mol/s; apparent TOF "+fmt(b.tof)+" s⁻¹. A spectator can change the optical response without changing current.";
   diagram(a,b);
@@ -217,7 +261,7 @@ function originsMount(query){
  function download(name,blob){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
  $("csv").onclick=()=>{const header="eta_mV,reference_I_F_A,modified_I_F_A,modified_I_total_A,modified_I_k_A,modified_sites_mol,modified_TOF_s-1,modified_top_A,modified_side_A,modified_internal_A,reactant_surface_mM,product_surface_mM";const lines=data.map((z,i)=>[z.eta,baseData[i].I,z.I,z.total,z.Ik,z.sites,z.tof,...z.contributions,z.cs??"",z.cp??""].join(","));download("origins-activity.csv",new Blob([[header,...lines].join("\n")],{type:"text/csv"}));};
  $("svg").onclick=()=>download("origins-activity.svg",new Blob([svg],{type:"image/svg+xml"}));
- $("png").onclick=()=>{const u=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"})),img=new Image();img.onload=()=>{try{const c=document.createElement("canvas");c.width=1200;c.height=640;c.getContext("2d").drawImage(img,0,0,1200,640);c.toBlob(b=>{if(b)download("origins-activity.png",b);});}finally{URL.revokeObjectURL(u);}};img.onerror=()=>{URL.revokeObjectURL(u);$("status").textContent="PNG export unavailable; use SVG.";};img.src=u;};
+ $("png").onclick=()=>{const u=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"})),img=new Image();img.onload=()=>{try{const c=document.createElement("canvas");const v=$("plot").querySelector("svg").viewBox.baseVal;c.width=1200;c.height=Math.round(1200*v.height/v.width);c.getContext("2d").drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{if(b)download("origins-activity.png",b);});}finally{URL.revokeObjectURL(u);}};img.onerror=()=>{URL.revokeObjectURL(u);$("status").textContent="PNG export unavailable; use SVG.";};img.src=u;};
  $("share").onclick=()=>{const u=new URL(location.href),q=new URLSearchParams({config:JSON.stringify({p,ref,view:$("view").value,scale:$("scale").value,cursor:+$("cursor").value,window:$("window").value})});if(document.documentElement.hasAttribute("data-single"))u.hash="/explore/origins-activity?"+q;else u.search=q;const el=$("share-url");el.hidden=false;el.value=u.href;el.focus();el.select();$("status").textContent="Copy the selected URL to share this configuration.";};
 
  function smallPlot(container,title,xlabel,x,series,cut=null){
@@ -250,5 +294,5 @@ function originsMount(query){
  choose("scale",["linear","log"].includes(state.scale)?state.scale:"log");
  if(["400","500","600","700"].includes(state.window)){$("window").value=state.window;$("cursor").max=state.window;}
  if(Number.isFinite(state.cursor))$("cursor").value=Math.round(Math.max(0,Math.min(+$("cursor").max,state.cursor))/5)*5;
- sync();draw();identify();
+ setLevel(level);setPin();setCollapse();sync();draw();identify();
 }
