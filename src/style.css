@@ -1222,3 +1222,12 @@ footer a{overflow-wrap:anywhere}
 
 /* Discovery and configuration controls: compact but keyboard/touch usable. */
 #model-discovery{max-height:34rem;overflow:auto;overscroll-behavior:contain}.lesson-opening h2{margin-top:0}.lesson-opening h3{margin:12px 0 6px}.ws-buttons a#model-share,#adv-compare-share,#mp-share{display:inline-flex;align-items:center;min-height:44px}.ws-buttons button,#review-filter,#review-query,#protocol-category,#model-category,#model-query,#search-type{min-height:44px}#model-share[aria-disabled=true]{opacity:.65;text-decoration:none}.hero-actions a{white-space:normal}.tablewrap:focus-within{outline:2px solid var(--green);outline-offset:2px}
+
+/* Global history controls: native buttons with persistent sticky-header access. */
+#atlas-back,#atlas-forward{min-height:44px;min-width:44px;white-space:nowrap;padding:6px 10px}
+#atlas-back:disabled,#atlas-forward:disabled{opacity:.42;cursor:default;color:var(--muted)}
+.atlas-breadcrumb{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;color:var(--muted);font-size:13px;margin:0 0 16px;overflow-wrap:anywhere}
+.atlas-breadcrumb [aria-current=page]{color:var(--ink)}
+@media(max-width:850px){#atlas-back span,#atlas-forward span{display:none}.actions{gap:4px}}
+@media(max-width:520px){header{padding-inline:10px;gap:8px}.brand strong{display:none}.actions button{min-width:44px;padding-inline:8px}.actions{gap:4px}.brand{flex-shrink:0}}
+@media print{.atlas-breadcrumb{display:none}}
