@@ -127,7 +127,7 @@ function originsMount(query){
  let state=shared||(!validRx||stored?.p?.reaction===rx?stored:null)||{};
  let p=origins.validate(state.p||origins.defaults(validRx?rx:"OER")),ref=origins.validate(state.ref||p),frozen=[];
  if(ref.reaction!==p.reaction)ref=origins.defaults(p.reaction);
- let data=[],baseData=[],svg="",frame=0,compactPlot=false,resizeFrame=0,discover=null,initialized=false;
+ let data=[],baseData=[],svg="",frame=0,compactPlot=false,resizeFrame=0,discover=null,initialized=false,cachedRef=null;
  let pinned=state.pinned!==false,collapsed=state.collapsed===true,level=["beginner","intermediate","advanced"].includes(state.level)?state.level:"beginner";
  const choose=(id,v)=>{$(id).value=v;};
  const inputs=[...root.querySelectorAll("[data-oa-field]")],groups=[...root.querySelectorAll("#oa-expert details:not(.oa-help)")];
@@ -177,7 +177,7 @@ function originsMount(query){
  function onResize(){
   if(!root.isConnected){window.removeEventListener("resize",onResize);window.visualViewport?.removeEventListener("resize",onResize);return;}
   if(resizeFrame)return;
-  resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;if(!root.isConnected)return;if(data.length&&!collapsed)plot();updateObstruction();});
+  resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;if(!root.isConnected)return;if(data.length&&!collapsed&&root.dataset.oaMode==="expert")plot();updateObstruction();});
  }
  window.addEventListener("resize",onResize,{passive:true});
  window.visualViewport?.addEventListener("resize",onResize,{passive:true});
@@ -250,7 +250,6 @@ function originsMount(query){
   $("explain").textContent="At "+eta+" mV: faradaic current ratio "+fmt(ratio)+"; active-site ratio "+fmt(site)+"; intrinsic population-weighted TOF ratio "+fmt(tof)+". Modified I/Iₖ = "+fmt(b.fraction)+" ("+(b.fraction>.9?"predominantly kinetic":b.fraction<.1?"strongly constrained":"mixed")+"). Identical current does not establish identical active sites or TOF. "+(p.scan&&b.tau*p.scan>.01?"Timescale warning: quasi-steady approximation may be poor. ":"")+"Check product flux, site population and independent transport.";
   $("optical-result").textContent="Relative optical signal: "+fmt((a.sites?b.sites/a.sites:0)*+$("optical").value + +$("spectator").value)+"; modified product rate "+fmt(b.rate)+" mol/s; apparent TOF "+fmt(b.tof)+" s⁻¹. A spectator can change the optical response without changing current.";
   diagram(a,b);
-  discover?.refresh(p,ref,data,baseData,eta);
  }
  function identify(){
   const target=+$("target").value,x=+$("id-sites").value,y=+$("id-tof").value,con=$("id-constraint").checked;
@@ -258,7 +257,11 @@ function originsMount(query){
   $("heat").innerHTML='<svg viewBox="0 0 340 300" role="img" aria-label="Log site multiplier versus log TOF multiplier; darker means lower mismatch"><g font-size="10" fill="currentColor">'+cells+'<circle cx="'+(48+(x+1)*120+3)+'" cy="'+(12+(1-y)*120+3)+'" r="5" fill="none" stroke="#e4512a" stroke-width="2"/><text x="171" y="286" text-anchor="middle">log₁₀(site multiplier)</text><text x="12" y="135" transform="rotate(-90 12 135)" text-anchor="middle">log₁₀(TOF multiplier)</text><text x="48" y="272">−1</text><text x="170" y="272">0</text><text x="281" y="272">1</text><text x="30" y="20">1</text><text x="30" y="138">0</text><text x="26" y="257">−1</text></g></svg>';
   $("id-result").textContent="Site multiplier "+fmt(10**x)+", TOF multiplier "+fmt(10**y)+", predicted kinetic current ratio "+fmt(10**(x+y))+", target "+target+"; relative mismatch "+fmt(Math.abs(10**(x+y)/target-1)*100)+"%. Dark ridge: equal products of the factors. Gray: excluded by independent site measurement.";
  }
- function draw(){data=origins.curve(p);baseData=origins.curve(ref);plot();results();persist();if(initialized)originsReplaceModeURL(root.dataset.oaMode,p.reaction,true);}
+ function renderResponses(){
+  if(root.dataset.oaMode==="expert"){plot();results();}
+  else if(root.dataset.oaMode==="discover")discover?.refresh(p,ref,data,baseData,+$("cursor").value);
+ }
+ function draw(){data=origins.curve(p);if(cachedRef!==ref){baseData=origins.curve(ref);cachedRef=ref;}renderResponses();persist();if(initialized)originsReplaceModeURL(root.dataset.oaMode,p.reaction,true);}
  function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;if(root.isConnected)draw();});}
  inputs.forEach(el=>{el.addEventListener("input",()=>{if(el.value.trim()===""||!el.validity.valid)return;const g=el.dataset.oaGroup,k=el.dataset.oaField;(g==="global"?p:p[g])[k]=+el.value;p=origins.validate(p);schedule();});el.addEventListener("change",()=>{sync();schedule();});});
  $("reaction").onchange=()=>{p=origins.defaults($("reaction").value);ref=origins.copy(p);frozen=[];sync();draw();};
@@ -308,7 +311,7 @@ function originsMount(query){
   smallPlot($("op-spectrum"),"Synthetic bands (arbitrary absorbance)","Wavelength (nm)",wave,[["End of bias",colors[1],wave.map(w=>options.coefficient*peak*band(w)+options.spectator*spectatorBand(w))],["After relaxation",colors[0],wave.map(w=>options.coefficient*relaxed*band(w)+options.spectator*spectatorBand(w))]]);
   $("op-status").textContent="Modified O₂ produced "+fmt(a.product)+" mol; competing loss "+fmt(a.lost)+" mol; remaining precursor "+fmt(a.stored)+" mol; population-balance residual "+fmt(a.residual)+" mol. External current is zero during open circuit, while stored precursor can still produce O₂. Spectator absorption is not a site count.";
  };
- discover=originsDiscoverMount(root,query,{get:()=>({p,ref,eta:+$("cursor").value}),change:(next,newReference)=>{p=origins.validate(next);if(newReference){ref=origins.validate(newReference);frozen=[];}sync();draw();},cursor:eta=>{const el=$("cursor");if(eta>+el.max){$("window").value="700";el.max="700";}el.value=eta;plot();results();persist();},showExpert:()=>{plot();results();},repaint:()=>{if(data.length)discover?.refresh(p,ref,data,baseData,+$("cursor").value);}});
+ discover=originsDiscoverMount(root,query,{get:()=>({p,ref,eta:+$("cursor").value}),change:(next,newReference,clearFrozen=true,defer=false)=>{p=origins.validate(next);if(newReference){ref=origins.validate(newReference);if(clearFrozen)frozen=[];}sync();if(defer)schedule();else draw();},cursor:eta=>{const el=$("cursor");if(eta>+el.max){$("window").value="700";el.max="700";}el.value=eta;renderResponses();persist();},showExpert:()=>{plot();results();},repaint:()=>{if(data.length)discover?.refresh(p,ref,data,baseData,+$("cursor").value);}});
  if([...$("view").options].some(o=>o.value===state.view))choose("view",state.view);
  choose("scale",["linear","log"].includes(state.scale)?state.scale:"log");
  if(["400","500","600","700"].includes(state.window)){$("window").value=state.window;$("cursor").max=state.window;}
@@ -351,7 +354,7 @@ function odRealizedRate(p,z,i){return z.populations[i]>0?z.contributions[i]/(ori
 function originsDiscoverMarkup(){
  const cards='<section id="od-landing" class="od-landing"><p class="od-kicker">Choose your laboratory</p><h2>One scientific model. Two ways to explore.</h2><p>What makes a catalyst more active? Follow the curve from the electrode surface to the measured current.</p><div class="od-cards"><button type="button" class="od-card od-card-discover" data-od-mode="discover"><span class="od-recommended">Suggested starting point</span><svg viewBox="0 0 280 110" aria-hidden="true"><g fill="none" stroke="#367f68" stroke-width="1.5"><circle cx="30" cy="24" r="13"/><circle cx="30" cy="65" r="13"/><path d="M43 24L70 43M43 65L70 43"/><circle cx="70" cy="43" r="8"/><path d="M99 12V92H267" stroke="#80978b"/><path d="M99 89Q165 90 181 49T267 24" stroke="#2474c8" stroke-width="2.5"/><path d="M99 89Q145 90 167 44T267 14" stroke="#db681b" stroke-width="2.5"/><path d="M20 97H82"/><path d="M37 97A14 14 0 0 1 65 97Z" fill="#b9d8ca"/></g><g fill="#367f68"><circle cx="25" cy="20" r="3"/><circle cx="35" cy="28" r="3"/><circle cx="30" cy="65" r="5"/></g></svg><strong>Discover mode</strong><span>Animated parameter bubbles, live polarization curves and synchronized electrode interfaces.</span><span class="od-card-action">Start exploring →</span></button><button type="button" class="od-card" data-od-mode="expert"><svg viewBox="0 0 280 110" aria-hidden="true"><g stroke="#82968a" fill="none" stroke-width="1.5"><path d="M18 18H90M18 41H90M18 64H90M18 87H90"/><path d="M112 12V95H266"/><path d="M112 93Q168 92 186 52T266 25" stroke="#2474c8" stroke-width="2.5"/><path d="M112 93Q148 91 174 43T266 15" stroke="#db681b" stroke-width="2.5"/></g><g fill="#4a8d75"><circle cx="48" cy="18" r="5"/><circle cx="77" cy="41" r="5"/><circle cx="36" cy="64" r="5"/><circle cx="61" cy="87" r="5"/></g></svg><strong>Expert mode</strong><span>All independent numerical parameters, virtual experiments, advanced analysis and scientific exports.</span><span class="od-card-action">Open full workbench →</span></button></div><p class="od-note">Switch modes at any time without losing the reference or modified electrode configuration.</p></section>';
  const controls=odClusters.map(([id,title,symbol,sub,keys])=>'<section class="od-cluster" data-od-cluster="'+id+'"><button type="button" class="od-bubble" aria-expanded="false" aria-controls="od-children-'+id+'"><span class="od-symbol">'+esc(symbol)+'</span><span><strong>'+esc(title)+'</strong><small>'+esc(sub)+'</small></span></button><div class="od-children" id="od-children-'+id+'" hidden>'+keys.map(k=>'<button type="button" data-od-param="'+k+'" aria-pressed="false">'+esc(odLabels[k])+'</button>').join("")+'</div></section>').join("");
- return cards+'<section id="od-discover" class="od-discover" hidden aria-label="Interactive electrocatalysis discovery laboratory"><div class="od-bar"><button type="button" data-od-mode="landing">← Modes</button><strong>Discover laboratory</strong><button type="button" data-od-mode="expert">Expert →</button></div><div class="od-work"><div class="od-menu" aria-label="Interactive parameter clusters"><div class="od-menu-head"><strong>Explore parameters</strong></div><div class="od-quick"><button type="button" id="od-reset">Reset both</button><button type="button" id="od-micro" title="Reset both electrodes to a 5 µm radius ORR microdisk example">Microdisk ORR</button><button type="button" id="od-reference">Set as reference</button></div><div class="od-clusters">'+controls+'</div><div class="od-editor" id="od-editor"></div></div><div class="od-visuals"><section class="od-panel od-curve"><div class="od-panel-head"><strong>Polarization response</strong><div><select id="od-quantity" aria-label="Polarization quantity"><option value="current">Current (A)</option><option value="foot">Footprint j (mA/cm²)</option><option value="total">Total current (A)</option></select><select id="od-scale" aria-label="Current scale"><option value="linear">Linear</option><option value="log">Log</option></select></div></div><div id="od-plot"></div><div class="od-legend"><span class="od-ref-label">━━ Reference</span><span class="od-mod-label">┄┄ Modified</span><span id="od-regime"></span></div><label class="od-eta">Inspect η <input id="od-cursor" type="range" min="0" max="700" step="5" value="300"><output id="od-eta-value">300 mV</output></label></section><section class="od-panel od-physical"><div class="od-panel-head"><strong>Electrode interface</strong><button type="button" id="od-motion" aria-pressed="true">Pause motion</button></div><div id="od-interface"></div><div class="od-readouts"><div><small>Active sites</small><strong id="od-sites">—</strong></div><div><small>Intrinsic TOF</small><strong id="od-tof">—</strong></div><div><small>Faradaic current</small><strong id="od-current">—</strong></div></div><p class="od-note od-physical-note">Green active · orange blocked · gray inactive · blue product. T/S/P = top/side/pore sites. Geometry and dots schematic; arrows indicate modeled depletion, not molecular paths.</p></section></div></div><p id="od-insight" class="od-insight" aria-live="polite"></p></section>';
+ return cards+'<section id="od-discover" class="od-discover" hidden aria-label="Interactive electrocatalysis discovery laboratory"><div class="od-bar"><button type="button" data-od-mode="landing">← Modes</button><strong>Discover laboratory</strong><button type="button" data-od-mode="expert">Expert →</button></div><div class="od-work"><div class="od-menu" aria-label="Interactive parameter clusters"><div class="od-menu-head"><strong>Explore parameters</strong></div><div class="od-quick"><button type="button" id="od-reset">Reset both</button><button type="button" id="od-micro" title="Reset both electrodes to a 5 µm radius ORR microdisk example">Microdisk ORR</button><button type="button" id="od-reference">Set as reference</button></div><div class="od-clusters">'+controls+'</div><div class="od-editor" id="od-editor"></div></div><div class="od-visuals"><section class="od-panel od-curve"><div class="od-panel-head"><strong>Polarization response</strong><div><select id="od-quantity" aria-label="Polarization quantity"><option value="current">Current (A)</option><option value="foot">Footprint j (mA/cm²)</option><option value="total">Total current (A)</option></select><select id="od-scale" aria-label="Current scale"><option value="linear">Linear</option><option value="log">Log</option></select></div></div><div id="od-plot"></div><div class="od-legend"><span class="od-ref-label">━━ Reference</span><span class="od-mod-label">┄┄ Modified</span><span id="od-regime"></span></div><label class="od-eta">Inspect η <input id="od-cursor" type="range" min="0" max="700" step="5" value="300"><output id="od-eta-value">300 mV</output></label></section><section class="od-panel od-physical"><div class="od-panel-head"><strong>Electrode interface</strong><button type="button" id="od-motion" aria-pressed="true">Pause motion</button></div><div id="od-interface"></div><div class="od-readouts"><div><small>Active sites</small><strong id="od-sites">—</strong></div><div><small>Intrinsic TOF</small><strong id="od-tof">—</strong></div><div><small>Faradaic current</small><strong id="od-current">—</strong></div></div><p class="od-note od-physical-note">Green active · orange blocked · gray inactive · blue product. T/S/P = top/side/pore sites. Geometry and dots schematic; arrows show relative modeled consumption; opacity indicates depletion. Not molecular paths.</p></section></div></div><p id="od-insight" class="od-insight" aria-live="polite"></p></section>';
 }
 // Preserve the selected mode on native Back/reload without creating a second
 // history entry or losing Atlas's per-entry scroll restoration metadata.
@@ -361,7 +364,7 @@ function originsReplaceModeURL(mode,reaction,dropConfig=false){
  if(mode==="discover"||mode==="expert")q.set("mode",mode);else q.delete("mode");
  q.set("reaction",reaction);
  if(dropConfig)q.delete("config");
- if(single)u.hash="/explore/origins-activity"+(q.size?"?"+q.toString():"");
+ if(single)u.hash="/explore/origins-activity?"+q.toString();
  else u.search=q.toString();
  if(u.href!==location.href)atlasNavReplaceURL(u.href);
 }
@@ -390,14 +393,14 @@ function originsDiscoverMount(root,query,bridge){
   if(k==="internal")return p.geometry==="porous";
   return true;
  }
- function edit(key,value){
-  let {p,ref}=bridge.get();p=origins.copy(p);
+ function edit(key,value,defer=false){
+  let {p}=bridge.get();p=origins.copy(p);
   if(key==="reaction"){const next=origins.defaults(value);surface="top";bridge.change(next,origins.copy(next));buildEditor();return;}
   if(Object.hasOwn(origins.surfaceBounds,key))p[surface][key]=value;
   else p[key]=value;
   if(key==="geometry"){p.radius=value==="planar"||value==="rde"?1500:value==="nanodisk"||value==="supported"?.05:5;if(value==="porous"&&p.internal===0)p.internal=5;if(!odSurfaceAvailable(p,surface))surface="top";}
   if(key==="scan"||key==="cap")$("quantity").value="total";
-  bridge.change(p);
+  bridge.change(p,undefined,true,defer);
  }
  function buildEditor(){
   const {p}=bridge.get();
@@ -423,7 +426,7 @@ function originsDiscoverMount(root,query,bridge){
    const output=document.createElement("output");output.id="od-value-label";output.textContent=odFmt(value)+(odUnits[param]?" "+odUnits[param]:"");host.appendChild(output);
    const input=document.createElement("input");input.id="od-value";input.type="range";input.min="0";input.max="100";input.step=".1";input.value=String(odSlider(param,value));input.setAttribute("aria-label",odLabels[param]);input.setAttribute("aria-valuetext",output.textContent);
    input.onpointerdown=()=>{dragging=true;};input.onpointerup=input.onpointercancel=()=>{dragging=false;};input.onblur=()=>{dragging=false;};
-   input.oninput=()=>{const v=odSlider(param,+input.value,true);edit(param,v);output.textContent=odFmt(getValue(bridge.get().p,param))+(odUnits[param]?" "+odUnits[param]:"");input.setAttribute("aria-valuetext",output.textContent);};
+   input.oninput=()=>{const v=odSlider(param,+input.value,true);edit(param,v,true);output.textContent=odFmt(getValue(bridge.get().p,param))+(odUnits[param]?" "+odUnits[param]:"");input.setAttribute("aria-valuetext",output.textContent);};
    host.appendChild(input);
    const bounds=origins.surfaceBounds[param]||origins.bounds[param],range=document.createElement("small");range.textContent=odFmt(bounds[0])+" – "+odFmt(bounds[1])+(odLogKeys.has(param)?" · logarithmic spacing":"");host.appendChild(range);
   }
@@ -442,7 +445,7 @@ function originsDiscoverMount(root,query,bridge){
  }
  $("reset").onclick=()=>{const p=origins.defaults(bridge.get().p.reaction);surface="top";bridge.change(p,origins.copy(p));buildEditor();};
  $("micro").onclick=()=>{const p=origins.defaults("ORR");p.mode="reactant";p.geometry="microdisk";p.radius=5;surface="top";$("quantity").value="foot";$("scale").value="linear";bridge.change(p,origins.copy(p));group="geometry";param="radius";buildEditor();};
- $("reference").onclick=()=>{const {p}=bridge.get();bridge.change(p,origins.copy(p));};
+ $("reference").onclick=()=>{const {p}=bridge.get();bridge.change(p,origins.copy(p),false);};
  $("motion").onclick=()=>{motion=!motion;$("motion").textContent=motion?"Pause motion":"Play motion";$("motion").setAttribute("aria-pressed",String(motion));bridge.repaint();};
  $("motion").textContent=motion?"Pause motion":"Play motion";$("motion").setAttribute("aria-pressed",String(motion));
  $("cursor").oninput=()=>bridge.cursor(+$("cursor").value);
@@ -469,7 +472,7 @@ function originsDiscoverMount(root,query,bridge){
   h+='<text x="240" y="168" text-anchor="middle">Driving overpotential η (mV)</text><text x="10" y="77" transform="rotate(-90 10 77)" text-anchor="middle">'+(quantity==="foot"?"j (mA/cm²)":quantity==="total"?"Total I (A)":"Faradaic I (A)")+'</text></g>';
   $("plot").innerHTML='<svg viewBox="0 0 420 174" role="img" aria-label="Reference and modified polarization response at selected potential">'+h+'</svg>';
  }
- function geometrySvg(p,z,offset,maxCandidates){
+ function geometrySvg(p,z,offset,maxCandidates,maxCurrent){
   const w=Math.max(16,Math.min(49,31+8*Math.log10(p.radius/5))),cx=90,y=61;
   const kind=p.geometry,radial=["microdisk","nanodisk","recessed","hemisphere","sphere","supported","cylinder"].includes(kind);
   let h='<g transform="translate('+offset+' 0)"><rect x="1" y="1" width="178" height="140" rx="6" fill="#f3f8f4" stroke="#d7e4da"/>';
@@ -482,7 +485,7 @@ function originsDiscoverMount(root,query,bridge){
   else h+=disk;
   if(radial){for(const d of [8,17])h+='<path d="M'+Math.max(4,cx-w-d)+' 48Q90 '+Math.max(7,28-d)+' '+Math.min(176,cx+w+d)+' 48" stroke="#6ba6b7" fill="none" stroke-dasharray="3 3"/>';}
   else {const yy=kind==="rde"?28:Math.max(14,Math.min(43,38-5*Math.log10(p.delta/100)));h+='<path d="M18 '+yy+'H162" stroke="#6ba6b7" stroke-dasharray="4 3"/>';if(kind==="rde")h+='<path d="M60 14Q90 2 120 14l-7 -1m7 1 -4 -6" fill="none" stroke="#6ba6b7"/>';}
-  if(z.cs!==null&&p.C>0&&z.I>0){const depletion=Math.max(0,Math.min(1,1-z.cs/p.C)),arrows=Math.max(1,Math.round(1+4*depletion));for(let i=0;i<arrows;i++){const x=20+(i+.5)*140/arrows;h+='<path d="M'+x+' 16v9m-3 -3 3 3 3 -3" fill="none" stroke="#438fa5" opacity="'+(.35+.65*depletion)+'"/>';}}
+  if(z.cs!==null&&p.C>0&&z.I>0){const depletion=Math.max(0,Math.min(1,1-z.cs/p.C)),arrows=Math.max(1,Math.round(5*Math.sqrt(z.I/maxCurrent)));for(let i=0;i<arrows;i++){const x=20+(i+.5)*140/arrows;h+='<path class="od-reactant" style="--od-flow-delay:-'+i*.21+'s" d="M'+x+' 16v9m-3 -3 3 3 3 -3" fill="none" stroke="#438fa5" opacity="'+(.35+.65*depletion)+'"/>';}}
   h+='<text x="90" y="81" font-size="9" text-anchor="middle" fill="#385a49">2r = '+odFmt(2*p.radius)+' µm</text>';
   const counts=odCandidateCounts(p,z);
   for(let i=0;i<3;i++){
@@ -507,13 +510,14 @@ function originsDiscoverMount(root,query,bridge){
   const regime=b.Ik===0?"No kinetic current":b.fraction>=.9?"Kinetic":b.fraction<=.1?"Strongly constrained":"Mixed";
   setText("regime",regime);
   plot(p,ref,data,baseData,eta);
-  const max=Math.max(1e-30,...odCandidateCounts(p,b),...odCandidateCounts(ref,a));
-  $("interface").innerHTML='<svg viewBox="0 0 364 157" role="img" aria-label="Reference and modified electrode cross sections and surface site populations"><g font-family="system-ui,sans-serif"><text x="90" y="10" fill="#2474c8" font-size="10" text-anchor="middle">Reference</text><text x="274" y="10" fill="#db681b" font-size="10" text-anchor="middle">Modified</text><g transform="translate(0 14)">'+geometrySvg(ref,a,0,max)+geometrySvg(p,b,184,max)+'</g></g></svg>';
+  const max=Math.max(1e-30,...odCandidateCounts(p,b),...odCandidateCounts(ref,a)),maxCurrent=Math.max(a.I,b.I,1e-30);
+  $("interface").innerHTML='<svg viewBox="0 0 364 157" role="img" aria-label="Reference and modified electrode cross sections and surface site populations"><g font-family="system-ui,sans-serif"><text x="90" y="10" fill="#2474c8" font-size="10" text-anchor="middle">Reference</text><text x="274" y="10" fill="#db681b" font-size="10" text-anchor="middle">Modified</text><g transform="translate(0 14)">'+geometrySvg(ref,a,0,max,maxCurrent)+geometrySvg(p,b,184,max,maxCurrent)+'</g></g></svg>';
   $("interface").classList.toggle("od-paused",!motion);
   const species=origins.reactions[p.reaction];
   const supply=b.cs!==null?" · surface "+species.reactant+" "+odFmt(b.cs)+" mM of "+odFmt(p.C)+" mM bulk · reactant supply capacity "+ratio(a.supply,b.supply):"";
+  const buildup=b.cp===null?"":" · modeled surface "+species.product+" "+odFmt(b.cp)+" mM";
   const warning=p.mode==="kinetic"?" No transport ceiling imposed.":p.mode==="product-cap"?" Explicit product ceiling, not a universal OER plateau.":p.mode==="accumulation"?" Product buildup alone imposes no ceiling.":"";
-  setText("insight",odGeometryNames[p.geometry]+" · "+p.reaction+" · "+regime+" at "+eta+" mV · I/Iₖ "+odFmt(b.fraction)+supply+". "+warning+(p.geometry==="microdisk"||p.geometry==="nanodisk"?" Ideal steady radial conductance 4Dr; at fixed D and concentration, absolute supply scales with r and footprint-normalized supply with 1/r.":""));
+  setText("insight",odGeometryNames[p.geometry]+" · "+p.reaction+" · "+regime+" at "+eta+" mV · I/Iₖ "+odFmt(b.fraction)+supply+buildup+". Quasi-steady synthetic current magnitude. "+warning+(p.geometry==="microdisk"||p.geometry==="nanodisk"?" Ideal steady radial conductance 4Dr; at fixed D and concentration, absolute supply scales with r and footprint-normalized supply with 1/r.":""));
  }
  return {open,refresh};
 }
