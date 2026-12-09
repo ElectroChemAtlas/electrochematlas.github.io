@@ -37,6 +37,7 @@ function originsMount(query){
  const rx=query.get("reaction"),validRx=Object.hasOwn(origins.reactions,rx);
  let state=shared||(!validRx||stored?.p?.reaction===rx?stored:null)||{};
  let p=origins.validate(state.p||origins.defaults(validRx?rx:"OER")),ref=origins.validate(state.ref||p),frozen=[];
+ if(ref.reaction!==p.reaction)ref=origins.defaults(p.reaction);
  let data=[],baseData=[],svg="",frame=0;
  const choose=(id,v)=>{$(id).value=v;};
  const inputs=[...root.querySelectorAll("[data-oa-field]")];
@@ -79,10 +80,21 @@ function originsMount(query){
   svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" width="600" height="320" role="img" aria-label="'+label+'"><rect width="600" height="320" rx="6" fill="#ffffff"/><g fill="#233c35" font-family="system-ui,sans-serif" font-size="12"><text x="66" y="21" font-weight="600">'+label+(log?" · logarithmic":"")+'</text>'+marks+'<path d="M66 39V265H576" fill="none" stroke="#52685c"/>'+paths+'<path d="M'+cursor+' 39V265" stroke="#444" stroke-dasharray="3 4"/><text x="321" y="306" text-anchor="middle">Driving overpotential η (mV)</text></g></svg>';
   $("plot").innerHTML=svg+'<div class="oa-legend">'+traces.map(([n,c])=>'<span><i style="background:'+c+'"></i>'+n+'</span>').join("")+'</div>';
  }
- function diagram(z){
+ function diagram(a,z){
   const g=p.geometry,shape=g==="sphere"?'<circle cx="150" cy="100" r="48" fill="#a9c5b7" stroke="#427b68"/>':["hemisphere","supported"].includes(g)?'<path d="M102 142A48 48 0 0 1 198 142Z" fill="#a9c5b7" stroke="#427b68"/>':g==="cylinder"?'<rect x="102" y="'+(138-Math.min(90,Math.max(14,p.height/p.radius*38)))+'" width="96" height="'+Math.min(90,Math.max(14,p.height/p.radius*38))+'" fill="#a9c5b7" stroke="#427b68"/><ellipse cx="150" cy="'+(138-Math.min(90,Math.max(14,p.height/p.radius*38)))+'" rx="48" ry="12" fill="#e1efe5" stroke="#427b68"/>':'<rect x="102" y="'+(g==="recessed"?142:130)+'" width="96" height="12" rx="4" fill="#a9c5b7" stroke="#427b68"/>';
-  const surfaces=[ref.top,p.top].map((s,j)=>{let dots="";for(let i=0;i<48;i++){const fraction=(i+.5)/48,active=s.active*(1-s.blocked);const col=fraction<active?"#21845d":fraction<active+s.blocked?"#c55d40":"#a8b4ac";dots+='<circle cx="'+(15+i%12*10)+'" cy="'+(20+Math.floor(i/12)*10)+'" r="3.1" fill="'+col+'"/>';}return '<g transform="translate('+(j*148)+' 0)">'+dots+'<text x="15" y="71">'+(j?"Modified":"Reference")+'</text></g>';}).join("");
-  $("geometry").innerHTML='<svg viewBox="0 0 300 180" role="img" aria-label="Schematic electrode geometry"><path d="M15 154H285" stroke="#8c9b94" stroke-width="2"/><path d="M65 95Q150 20 235 95M45 75Q150 -10 255 75" stroke="#5795b2" stroke-dasharray="5 5" fill="none"/>'+shape+'<g stroke="#427b68"><path d="M102 166H198M102 161V171M198 161V171"/></g><text x="150" y="179" text-anchor="middle" fill="currentColor" font-size="11">2r = '+fmt(2*p.radius)+' µm</text></svg><svg viewBox="0 0 300 80" role="img" aria-label="Schematic active, blocked and inactive sites"><g fill="currentColor" font-size="11">'+surfaces+'</g></svg><p class="meta">Green active · orange blocked · gray inactive; top surface only, schematic fractions.</p>';
+  // Scale visible dots by candidate population relative to the larger electrode;
+  // animation rate is a bounded visual proxy of intrinsic top-surface TOF.
+  const candidates=[a,z].map((row,j)=>row.geometry.accessible[0]*(j?p:ref).top.density);
+  const maxCandidates=Math.max(1e-30,...candidates);
+  const surfaces=[ref.top,p.top].map((s,j)=>{const row=j?z:a,active=s.active*(1-s.blocked)*s.util*(s.activation?1/(1+Math.exp(-(row.eta-s.mid)/s.width)):1);
+   const count=candidates[j]===0?0:Math.max(1,Math.round(48*candidates[j]/maxCandidates));
+   let dots="",products="";
+   for(let i=0;i<count;i++){const fraction=(i+.5)/count,xx=15+i%12*10,yy=24+Math.floor(i/12)*10,col=fraction<active?"#21845d":fraction<active+s.blocked?"#c55d40":"#a8b4ac";dots+='<circle cx="'+xx+'" cy="'+yy+'" r="3.1" fill="'+col+'"/>';
+    if(i<Math.round(active*count)&&i%4===0&&row.contributions[0]>0){const duration=Math.max(.35,Math.min(4,2.4/(1+Math.log10(1+row.tofs[0]))));products+='<circle class="oa-product-dot" cx="'+xx+'" cy="'+(yy-4)+'" r="2.1" fill="#2474c8" style="--oa-duration:'+duration+'s;--oa-delay:-'+(i*.17)+'s"/>';}
+   }
+   return '<g transform="translate('+(j*148)+' 0)">'+dots+products+'<text x="15" y="71">'+(j?"Modified":"Reference")+'</text></g>';
+  }).join("");
+  $("geometry").innerHTML='<svg viewBox="0 0 300 180" role="img" aria-label="Schematic electrode geometry"><path d="M15 154H285" stroke="#8c9b94" stroke-width="2"/><path d="M65 95Q150 20 235 95M45 75Q150 -10 255 75" stroke="#5795b2" stroke-dasharray="5 5" fill="none"/>'+shape+'<g stroke="#427b68"><path d="M102 166H198M102 161V171M198 161V171"/></g><text x="150" y="179" text-anchor="middle" fill="currentColor" font-size="11">2r = '+fmt(2*p.radius)+' µm</text></svg><svg viewBox="0 0 300 80" role="img" aria-label="Schematic active, blocked and inactive sites"><g fill="currentColor" font-size="11">'+surfaces+'</g></svg><p class="meta">Green active · orange blocked · gray inactive · moving blue product. Top-surface dot count is relative to the larger candidate population; animation is a bounded TOF proxy, not a molecular trajectory.</p>';
  }
  function results(){
   const eta=+$("cursor").value,a=baseData[Math.round(eta/5)],b=data[Math.round(eta/5)];
@@ -92,7 +104,7 @@ function originsMount(query){
   const ratio=a.I?b.I/a.I:null,site=a.sites?b.sites/a.sites:null,tof=a.intrinsicTOF?b.intrinsicTOF/a.intrinsicTOF:null;
   $("explain").textContent="At "+eta+" mV: faradaic current ratio "+fmt(ratio)+"; active-site ratio "+fmt(site)+"; intrinsic population-weighted TOF ratio "+fmt(tof)+". Modified I/Iₖ = "+fmt(b.fraction)+" ("+(b.fraction>.9?"predominantly kinetic":b.fraction<.1?"strongly constrained":"mixed")+"). Identical current does not establish identical active sites or TOF. "+(p.scan&&b.tau*p.scan>.01?"Timescale warning: quasi-steady approximation may be poor. ":"")+"Check product flux, site population and independent transport.";
   $("optical-result").textContent="Relative optical signal: "+fmt((a.sites?b.sites/a.sites:0)*+$("optical").value + +$("spectator").value)+"; modified product rate "+fmt(b.rate)+" mol/s; apparent TOF "+fmt(b.tof)+" s⁻¹. A spectator can change the optical response without changing current.";
-  diagram(b);
+  diagram(a,b);
  }
  function identify(){
   const target=+$("target").value,x=+$("id-sites").value,y=+$("id-tof").value,con=$("id-constraint").checked;
