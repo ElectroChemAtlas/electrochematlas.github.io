@@ -603,6 +603,7 @@ function openAtlasAnchor(anchor){
  dst.scrollIntoView();
 }
 function init() {
+  const restore=atlasNavEnter();
   const frag = location.hash.slice(2),
     route = single
       ? frag.split("?")[0]
@@ -659,7 +660,8 @@ function init() {
       group.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
     });
   }
-  openAtlasAnchor(single ? query.get("open") : location.hash.slice(1));
+  if(restore===null)openAtlasAnchor(single ? query.get("open") : location.hash.slice(1));
+  else atlasNavRestore(restore);
   if (single)
     document.querySelector(".skip").onclick = (e) => {
       e.preventDefault();
@@ -671,4 +673,4 @@ init();
 mountPlotControls();
 new MutationObserver(mountPlotControls).observe(root,{childList:true,subtree:true});
 if (single) window.addEventListener("hashchange", init);
-else window.addEventListener("hashchange",()=>openAtlasAnchor(location.hash.slice(1)));
+else window.addEventListener("hashchange",()=>{const restore=atlasNavEnter();if(restore===null)openAtlasAnchor(location.hash.slice(1));else atlasNavRestore(restore);});
