@@ -10,6 +10,46 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
 here=Path.cwd()
 release=json.loads((here/'package.json').read_text())['version']
+
+def check_atlas_navigation(p, start, offline=False):
+    """The OER cross-link path must be reversible without losing reading position."""
+    p.set_viewport_size({'width':390,'height':844})
+    p.goto(start)
+    back=p.locator('#atlas-back')
+    forward=p.locator('#atlas-forward')
+    expect(back).to_be_disabled()
+    expect(forward).to_be_disabled()
+    oer=p.locator('#reaction-catalog a[href*="learn/oer"]').first
+    oer.evaluate("el=>el.scrollIntoView({block:'center'})")
+    y=p.evaluate('scrollY')
+    oer.click()
+    expect(p.locator('h1')).to_contain_text('Oxygen evolution')
+    expect(back).to_be_enabled()
+    expect(forward).to_be_disabled()
+    expect(p.locator('nav[aria-label="Breadcrumb"]')).to_be_visible()
+    back.click()
+    expect(p.locator('#reaction-catalog')).to_be_visible()
+    p.wait_for_function("(y)=>Math.abs(scrollY-y)<12",arg=y)
+    expect(forward).to_be_enabled()
+    forward.click()
+    expect(p.locator('h1')).to_contain_text('Oxygen evolution')
+    # Cross-links from the article must create another real history entry.
+    link=p.locator('main a[href*="explore/oer-che"]').first
+    link.evaluate("el=>el.scrollIntoView({block:'center'})")
+    article_y=p.evaluate('scrollY')
+    link.click()
+    p.wait_for_url('**/explore/oer-che'+('' if offline else '/')+'**')
+    back.click()
+    expect(p.locator('h1')).to_contain_text('Oxygen evolution')
+    p.wait_for_function("(y)=>Math.abs(scrollY-y)<12",arg=article_y)
+    p.go_back()
+    expect(p.locator('#reaction-catalog')).to_be_visible()
+    p.wait_for_function("(y)=>Math.abs(scrollY-y)<12",arg=y)
+    # A new link after Back replaces the abandoned forward branch.
+    p.locator('#reaction-catalog a[href*="learn/her"]').first.click()
+    expect(forward).to_be_disabled()
+    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+
 with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     project=Path(tmp)/'electrochem-atlas'
     project.symlink_to(here/'dist',target_is_directory=True)
@@ -31,6 +71,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         if p is not None:p.context.close()
         p=new_test_page()
         base=f'http://127.0.0.1:{server.server_port}/'+('electrochem-atlas/' if i else '')
+        check_atlas_navigation(p,base+'reactions/')
+        p.set_viewport_size({'width':1280,'height':900})
         # Retired case is absent from both the published site and the generated offline application.
         assert not (here/'dist/learn/pd-case/index.html').exists()
         for asset in ['assets/atlas.js','offline.html','sw.js',*[str(x.relative_to(here/'dist')) for x in (here/'dist').rglob('index.html')]]:
@@ -1263,6 +1305,10 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     expect(p.locator('h1')).to_have_text('Oxygen reduction pathways')
     p.go_back();expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
     standalone=(here/'ElectroChem-Atlas.html').as_uri()
+    # Use a fresh tab for standalone history, independent of hosted browsing.
+    nav_page=new_test_page()
+    check_atlas_navigation(nav_page,standalone+'#/reactions',True)
+    nav_page.context.close()
     p.goto(standalone+'#/paths?open=course-first-principles')
     expect(p.locator('#course-first-principles')).to_have_attribute('open','')
     p.goto(standalone+'#/learn/diffusion?course=first-principles')

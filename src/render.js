@@ -645,9 +645,10 @@ function page(route, url) {
       '<span class="mark">E<span>c</span></span><strong>ElectroChem <em>Atlas</em></strong>',
       "brand",
     ) +
-    '<div class="actions"><button id="theme" aria-label="Change color theme">◐ <span>Theme</span></button><button id="menu" aria-expanded="false" aria-controls="side">☰ Menu</button></div></header><aside id="side"><nav aria-label="Main navigation">' +
+    '<div class="actions"><button id="atlas-back" type="button" aria-label="Previous Atlas page" title="Previous Atlas page" disabled>← <span>Back</span></button><button id="atlas-forward" type="button" aria-label="Next Atlas page" title="Next Atlas page" disabled>→ <span>Forward</span></button><button id="theme" aria-label="Change color theme">◐ <span>Theme</span></button><button id="menu" aria-expanded="false" aria-controls="side">☰ Menu</button></div></header><aside id="side"><nav aria-label="Main navigation">' +
     nav("","Home","Home")+nav("search","Search the atlas","Search")+navGroups+
     '</nav></aside><main id="main" tabindex="-1">' +
+    (route?'<nav class="atlas-breadcrumb" aria-label="Breadcrumb"><a href="'+url("")+'">Home</a>'+ (route.includes("/")&&titleFor(route.split("/")[0])?' <span aria-hidden="true">/</span> <a href="'+url(route.split("/")[0])+'">'+esc(titleFor(route.split("/")[0]))+'</a>':'')+' <span aria-hidden="true">/</span> <span aria-current="page">'+esc(titleFor(route)||"Page unavailable")+'</span></nav>':'') +
     body +
     ('<footer><div>© 2026 respective rights holders · Created and maintained by <a href="https://drpouyahosseini.github.io/">Dr. Pouya Hosseini</a> · '+a("rights","Rights & attribution")+' · <a href="https://github.com/ElectroChemAtlas/electrochematlas.github.io">Repository</a></div><span>v'+ATLAS_VERSION+' · Scientific review pending</span></footer></main>')
   );
