@@ -38,7 +38,7 @@ def check_atlas_navigation(p, start, offline=False):
     link.evaluate("el=>el.scrollIntoView({block:'center'})")
     article_y=p.evaluate('scrollY')
     link.click()
-    expect(p.locator('h1')).not_to_contain_text('Oxygen evolution')
+    p.wait_for_url('**/explore/oer-che'+('' if offline else '/')+'**')
     back.click()
     expect(p.locator('h1')).to_contain_text('Oxygen evolution')
     p.wait_for_function("(y)=>Math.abs(scrollY-y)<12",arg=article_y)
