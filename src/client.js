@@ -393,7 +393,7 @@ function mountModel(m,query=null) {
   draw();
 }
 function searchResults(q) {
-  const records = [...kgSearchRecords(),["learn/active-sites-tof","Active Sites, Turnover Frequency and Intrinsic Activity","Active-site count, ECSA, intrinsic TOF, current and mass transport","Article","TOF electrocatalysis"],["explore/origins-activity","Origins of Electrocatalytic Activity","Interactive LSV laboratory: top side internal surfaces, microelectrodes, nanoelectrodes, kinetics and transport","Model","TOF active sites LSV"]];
+  const records = kgSearchRecords();
   const norm=s=>String(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ");
   const canonical=s=>norm(s).replace(/\brotating ring (?:disk|disc)(?: electrode)?\b|\bring (?:disk|disc)(?: selectivity)?\b/g,"rrde").replace(/\boxygen reduction(?: reaction)?\b/g,"orr");
   const phrase=norm(q),query=canonical(q),words=query.split(" ").filter(Boolean);
@@ -638,8 +638,7 @@ function init() {
     input.oninput = () => searchResults(input.value);
     const filter=document.getElementById("search-type");if(filter)filter.onchange=()=>searchResults(input.value);
   }
-  if (route === "explore/origins-activity") originsMount(query);
-  else if (route === "explore/ir-tafel") itMount(query);
+  if (route === "explore/ir-tafel") itMount(query);
   else if (route.startsWith("explore/") && tool(route.slice(8))) mountModel(tool(route.slice(8)),query);
   if(route.startsWith("learn/")){
     const embedded=document.querySelector("[data-article-model]");
