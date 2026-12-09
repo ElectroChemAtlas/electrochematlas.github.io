@@ -1440,3 +1440,8 @@ footer a{overflow-wrap:anywhere}
 .od-paused .od-product{animation:none;opacity:.85}
 @media(prefers-reduced-motion:reduce){.od-product{opacity:.85}}
 @media(max-width:1000px){.od-quick{grid-template-columns:repeat(3,minmax(0,1fr))}.od-quick button{padding:4px;min-height:40px}}
+
+.od-reactant{animation:od-feed 1.65s linear var(--od-flow-delay) infinite;transform-box:fill-box;transform-origin:center}
+@keyframes od-feed{from{transform:translateY(-3px)}to{transform:translateY(4px)}}
+.od-paused .od-reactant{animation:none}
+@media(prefers-reduced-motion:reduce){.od-reactant{animation:none!important}}
