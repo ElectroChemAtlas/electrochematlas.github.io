@@ -51,9 +51,58 @@ def check_atlas_navigation(p, start, offline=False):
     assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
 
 
+
+def check_origins_discover(p,base,offline=False):
+    """Both modes share the same state and mobile graphs stay in view during parameter edits."""
+    route=base+('#/explore/origins-activity?reaction=OER' if offline else 'explore/origins-activity/?reaction=OER')
+    p.set_viewport_size({'width':390,'height':844})
+    p.goto(route)
+    expect(p.locator('#od-landing')).to_be_visible()
+    expect(p.locator('#oa-expert')).to_be_hidden()
+    p.locator('#od-landing [data-od-mode="discover"]').click()
+    expect(p.locator('#od-plot svg')).to_be_visible()
+    expect(p.locator('#od-interface svg')).to_be_visible()
+    p.locator('#od-reset').click()
+    p.locator('[data-od-cluster="sites"] .od-bubble').click()
+    p.locator('[data-od-param="active"]').click()
+    p.locator('#od-value').evaluate("el=>{el.value='50';el.dispatchEvent(new Event('input',{bubbles:true}))}")
+    expect(p.locator('#od-sites')).to_have_text('0.5×')
+    expect(p.locator('#od-current')).to_have_text('0.5×')
+    p.locator('#od-micro').click()
+    expect(p.locator('#od-insight')).to_contain_text('Inlaid microdisk')
+    expect(p.locator('#od-insight')).to_contain_text('4Dr')
+    expect(p.locator('#od-interface')).to_contain_text('2r = 10 µm')
+    before=p.locator('#od-interface').inner_text()
+    p.locator('#od-value').focus()
+    p.locator('#od-value').press('ArrowRight')
+    expect(p.locator('#od-interface')).not_to_have_text(before)
+    assert p.locator('#od-sites').inner_text()!='1×'
+    assert p.locator('#od-current').inner_text()!='1×'
+    for width,height in [(390,844),(360,640),(1280,900)]:
+        p.set_viewport_size({'width':width,'height':height})
+        p.locator('#od-discover').evaluate("el=>el.scrollIntoView({block:'start',behavior:'instant'})")
+        p.wait_for_function("""()=>['od-plot','od-interface','od-editor'].every(id=>{
+          const el=document.getElementById(id),r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+2&&r.height>0;
+        })""")
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+    p.locator('#od-motion').click()
+    expect(p.locator('#od-interface')).to_have_class(__import__('re').compile('od-paused'))
+    p.locator('#od-motion').click()
+    p.locator('#od-discover [data-od-mode="expert"]').click()
+    expect(p.locator('#oa-plot svg')).to_be_visible()
+    expect(p.locator('#oa-geometry')).to_have_value('microdisk')
+    expect(p.locator('#oa-reaction')).to_have_value('ORR')
+    expect(p.locator('#oa-mode')).to_have_value('reactant')
+    assert float(p.locator('[data-oa-group="global"][data-oa-field="radius"]').input_value())>5
+    p.locator('#oa-expert-nav [data-od-mode="discover"]').click()
+    expect(p.locator('#od-insight')).to_contain_text('Inlaid microdisk')
+    expect(p.locator('#od-discover')).to_be_visible()
+    p.locator('#od-discover [data-od-mode="landing"]').click()
+    expect(p.locator('#od-landing')).to_be_visible()
+
 def check_origins_lab(p,base,offline=False):
     """Specialist activity workbench; actual controls, routes, exports, state and responsive layout."""
-    route=base+('#/explore/origins-activity?reaction=OER' if offline else 'explore/origins-activity/?reaction=OER')
+    route=base+('#/explore/origins-activity?reaction=OER&mode=expert' if offline else 'explore/origins-activity/?reaction=OER&mode=expert')
     p.goto(route)
     expect(p.locator('#oa-plot svg')).to_be_visible()
     expect(p.locator('#oa-results table')).to_be_visible()
@@ -163,6 +212,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         base=f'http://127.0.0.1:{server.server_port}/'+('electrochem-atlas/' if i else '')
         check_atlas_navigation(p,base+'reactions/')
         p.set_viewport_size({'width':1280,'height':900})
+        check_origins_discover(p,base)
         check_origins_lab(p,base)
         # Retired case is absent from both the published site and the generated offline application.
         assert not (here/'dist/learn/pd-case/index.html').exists()
@@ -188,7 +238,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
             assert p.locator('link[rel=icon]').get_attribute('href').startswith('data:image/svg+xml,')
             if (route.startswith('explore/') and route not in ('explore/','explore/ir-tafel/','explore/origins-activity/')) or p.locator('[data-article-model]').count(): assert p.locator('.readout strong').inner_text()
             if route=='explore/ir-tafel/':expect(p.locator('#it-main svg')).to_be_visible()
-            if route=='explore/origins-activity/':expect(p.locator('#oa-plot svg')).to_be_visible()
+            if route=='explore/origins-activity/':expect(p.locator('#od-landing')).to_be_visible()
             for u in p.locator('a[href]').evaluate_all('(as)=>as.map(a=>a.href)'):
                 if u.startswith(base):
                     local=unquote(urlsplit(u[len(base):]).path).strip('/')
@@ -1398,6 +1448,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     p.go_back();expect(p.locator('h1')).to_have_text('ElectroChem Atlas')
     standalone=(here/'ElectroChem-Atlas.html').as_uri()
     oa_page=new_test_page()
+    check_origins_discover(oa_page,standalone,True)
     check_origins_lab(oa_page,standalone,True)
     oa_page.context.close()
     # Use a fresh tab for standalone history, independent of hosted browsing.
