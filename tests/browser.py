@@ -76,6 +76,12 @@ def check_origins_lab(p,base,offline=False):
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
     with p.expect_download() as save:p.locator('#oa-csv').click()
     assert len(save.value.path().read_text().splitlines())==142
+    p.locator('#oa-dyn-run').evaluate('el=>el.closest("details").open=true')
+    p.locator('#oa-dyn-run').click()
+    expect(p.locator('#oa-dyn-plot svg')).to_be_visible()
+    p.locator('#oa-op-run').evaluate('el=>el.closest("details").open=true')
+    p.locator('#oa-op-run').click()
+    expect(p.locator('#oa-op-spectrum svg')).to_be_visible()
     p.locator('#oa-share').click()
     expect(p.locator('#oa-share-url')).to_have_value(__import__('re').compile('config='))
     p.locator('#oa-lab a[href*="learn/active-sites-tof"]').first.click()
