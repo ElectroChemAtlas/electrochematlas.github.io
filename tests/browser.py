@@ -81,9 +81,20 @@ def check_origins_discover(p,base,offline=False):
     for width,height in [(390,844),(360,640),(1280,900)]:
         p.set_viewport_size({'width':width,'height':height})
         p.locator('#od-discover').evaluate("el=>el.scrollIntoView({block:'start',behavior:'instant'})")
-        p.wait_for_function("""()=>['od-plot','od-interface','od-editor'].every(id=>{
-          const el=document.getElementById(id),r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+2&&r.height>0;
-        })""")
+        # Keep the original simultaneous-visibility requirement; report actual
+        # geometry on failure so a layout regression can be diagnosed precisely.
+        try:
+            p.wait_for_function("""()=>['od-plot','od-interface','od-editor'].every(id=>{
+              const el=document.getElementById(id),r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+2&&r.height>0;
+            })""",timeout=5000)
+        except Exception as exc:
+            bounds=p.evaluate("""()=>Object.fromEntries(['main','oa-lab','od-discover','od-plot','od-interface','od-editor'].map(id=>{
+              const e=document.getElementById(id),r=e.getBoundingClientRect();return [id,{top:r.top,bottom:r.bottom,width:r.width,height:r.height,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight}];
+            }))""")
+            raise AssertionError(f'Discover viewport {width}×{height}: {bounds}') from exc
+        for selector in ['#od-plot svg','#od-interface svg']:
+            box=p.locator(selector).bounding_box()
+            assert box and box['width']>0 and box['height']>0, (width,height,selector,box)
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
     p.locator('#od-motion').click()
     expect(p.locator('#od-interface')).to_have_class(__import__('re').compile('od-paused'))
