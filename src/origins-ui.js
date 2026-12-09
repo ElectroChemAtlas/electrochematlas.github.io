@@ -127,7 +127,7 @@ function originsMount(query){
  let state=shared||(!validRx||stored?.p?.reaction===rx?stored:null)||{};
  let p=origins.validate(state.p||origins.defaults(validRx?rx:"OER")),ref=origins.validate(state.ref||p),frozen=[];
  if(ref.reaction!==p.reaction)ref=origins.defaults(p.reaction);
- let data=[],baseData=[],svg="",frame=0,compactPlot=false,resizeFrame=0,discover=null;
+ let data=[],baseData=[],svg="",frame=0,compactPlot=false,resizeFrame=0,discover=null,initialized=false;
  let pinned=state.pinned!==false,collapsed=state.collapsed===true,level=["beginner","intermediate","advanced"].includes(state.level)?state.level:"beginner";
  const choose=(id,v)=>{$(id).value=v;};
  const inputs=[...root.querySelectorAll("[data-oa-field]")],groups=[...root.querySelectorAll("#oa-expert details:not(.oa-help)")];
@@ -258,7 +258,7 @@ function originsMount(query){
   $("heat").innerHTML='<svg viewBox="0 0 340 300" role="img" aria-label="Log site multiplier versus log TOF multiplier; darker means lower mismatch"><g font-size="10" fill="currentColor">'+cells+'<circle cx="'+(48+(x+1)*120+3)+'" cy="'+(12+(1-y)*120+3)+'" r="5" fill="none" stroke="#e4512a" stroke-width="2"/><text x="171" y="286" text-anchor="middle">log₁₀(site multiplier)</text><text x="12" y="135" transform="rotate(-90 12 135)" text-anchor="middle">log₁₀(TOF multiplier)</text><text x="48" y="272">−1</text><text x="170" y="272">0</text><text x="281" y="272">1</text><text x="30" y="20">1</text><text x="30" y="138">0</text><text x="26" y="257">−1</text></g></svg>';
   $("id-result").textContent="Site multiplier "+fmt(10**x)+", TOF multiplier "+fmt(10**y)+", predicted kinetic current ratio "+fmt(10**(x+y))+", target "+target+"; relative mismatch "+fmt(Math.abs(10**(x+y)/target-1)*100)+"%. Dark ridge: equal products of the factors. Gray: excluded by independent site measurement.";
  }
- function draw(){data=origins.curve(p);baseData=origins.curve(ref);plot();results();persist();}
+ function draw(){data=origins.curve(p);baseData=origins.curve(ref);plot();results();persist();if(initialized)originsReplaceModeURL(root.dataset.oaMode,p.reaction,true);}
  function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;if(root.isConnected)draw();});}
  inputs.forEach(el=>{el.addEventListener("input",()=>{if(el.value.trim()===""||!el.validity.valid)return;const g=el.dataset.oaGroup,k=el.dataset.oaField;(g==="global"?p:p[g])[k]=+el.value;p=origins.validate(p);schedule();});el.addEventListener("change",()=>{sync();schedule();});});
  $("reaction").onchange=()=>{p=origins.defaults($("reaction").value);ref=origins.copy(p);frozen=[];sync();draw();};
@@ -319,6 +319,7 @@ function originsMount(query){
  for(const group of groups)group.addEventListener("toggle",persist);
  setPin();setCollapse();sync();draw();identify();
  discover.open(query.get("mode")==="discover"?"discover":query.get("mode")==="expert"||shared?"expert":"landing",false);
+ initialized=true;
 }
 
 /* Discover and Expert are two views of the same originsMount state, not two models. */
@@ -352,6 +353,18 @@ function originsDiscoverMarkup(){
  const controls=odClusters.map(([id,title,symbol,sub,keys])=>'<section class="od-cluster" data-od-cluster="'+id+'"><button type="button" class="od-bubble" aria-expanded="false" aria-controls="od-children-'+id+'"><span class="od-symbol">'+esc(symbol)+'</span><span><strong>'+esc(title)+'</strong><small>'+esc(sub)+'</small></span></button><div class="od-children" id="od-children-'+id+'" hidden>'+keys.map(k=>'<button type="button" data-od-param="'+k+'" aria-pressed="false">'+esc(odLabels[k])+'</button>').join("")+'</div></section>').join("");
  return cards+'<section id="od-discover" class="od-discover" hidden aria-label="Interactive electrocatalysis discovery laboratory"><div class="od-bar"><button type="button" data-od-mode="landing">← Modes</button><strong>Discover laboratory</strong><button type="button" data-od-mode="expert">Expert →</button></div><div class="od-work"><div class="od-menu" aria-label="Interactive parameter clusters"><div class="od-menu-head"><strong>Explore parameters</strong></div><div class="od-quick"><button type="button" id="od-reset">Reset both</button><button type="button" id="od-micro" title="Reset both electrodes to a 5 µm radius ORR microdisk example">Microdisk ORR</button><button type="button" id="od-reference">Set as reference</button></div><div class="od-clusters">'+controls+'</div><div class="od-editor" id="od-editor"></div></div><div class="od-visuals"><section class="od-panel od-curve"><div class="od-panel-head"><strong>Polarization response</strong><div><select id="od-quantity" aria-label="Polarization quantity"><option value="current">Current (A)</option><option value="foot">Footprint j (mA/cm²)</option><option value="total">Total current (A)</option></select><select id="od-scale" aria-label="Current scale"><option value="linear">Linear</option><option value="log">Log</option></select></div></div><div id="od-plot"></div><div class="od-legend"><span class="od-ref-label">━━ Reference</span><span class="od-mod-label">┄┄ Modified</span><span id="od-regime"></span></div><label class="od-eta">Inspect η <input id="od-cursor" type="range" min="0" max="700" step="5" value="300"><output id="od-eta-value">300 mV</output></label></section><section class="od-panel od-physical"><div class="od-panel-head"><strong>Electrode interface</strong><button type="button" id="od-motion" aria-pressed="true">Pause motion</button></div><div id="od-interface"></div><div class="od-readouts"><div><small>Active sites</small><strong id="od-sites">—</strong></div><div><small>Intrinsic TOF</small><strong id="od-tof">—</strong></div><div><small>Faradaic current</small><strong id="od-current">—</strong></div></div><p class="od-note od-physical-note">Green active · orange blocked · gray inactive · blue product. T/S/P = top/side/pore sites. Geometry and dots schematic; arrows indicate modeled depletion, not molecular paths.</p></section></div></div><p id="od-insight" class="od-insight" aria-live="polite"></p></section>';
 }
+// Preserve the selected mode on native Back/reload without creating a second
+// history entry or losing Atlas's per-entry scroll restoration metadata.
+function originsReplaceModeURL(mode,reaction,dropConfig=false){
+ const u=new URL(location.href),single=document.documentElement.hasAttribute("data-single");
+ const q=new URLSearchParams(single?u.hash.split("?")[1]||"":u.search);
+ if(mode==="discover"||mode==="expert")q.set("mode",mode);else q.delete("mode");
+ q.set("reaction",reaction);
+ if(dropConfig)q.delete("config");
+ if(single)u.hash="/explore/origins-activity"+(q.size?"?"+q.toString():"");
+ else u.search=q.toString();
+ if(u.href!==location.href)atlasNavReplaceURL(u.href);
+}
 function originsDiscoverMount(root,query,bridge){
  const $=id=>root.querySelector("#od-"+id),expert=root.querySelector("#oa-expert"),nav=root.querySelector("#oa-expert-nav");
  let mode="landing",group="kinetics",param="tof",surface="top",motion=!window.matchMedia("(prefers-reduced-motion: reduce)").matches,dragging=false;
@@ -364,7 +377,7 @@ function originsDiscoverMount(root,query,bridge){
   $("landing").hidden=mode!=="landing";$("discover").hidden=mode!=="discover";expert.hidden=mode!=="expert";nav.hidden=mode!=="expert";
   if(mode==="discover"){buildEditor();bridge.repaint();}
   if(mode==="expert")bridge.showExpert();
-  if(focus){const target=mode==="landing"?$("landing"):mode==="discover"?$("discover"):nav;target.scrollIntoView({block:"start"});target.querySelector("button")?.focus({preventScroll:true});}
+  if(focus){originsReplaceModeURL(mode,bridge.get().p.reaction,true);const target=mode==="landing"?$("landing"):mode==="discover"?$("discover"):nav;target.scrollIntoView({block:"start"});target.querySelector("button")?.focus({preventScroll:true});}
  }
  root.querySelectorAll("[data-od-mode]").forEach(b=>b.onclick=()=>open(b.dataset.odMode));
  function getValue(p,key){return Object.hasOwn(origins.surfaceBounds,key)?p[surface][key]:p[key];}
