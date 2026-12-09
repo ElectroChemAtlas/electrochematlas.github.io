@@ -251,8 +251,8 @@ function libMapMount(url,query=null){
   const total=kgConnections(n.id).length;status.textContent=connections.length+" of "+total+" relationships displayed · "+[...g.nodes.values()].filter(x=>kgMatch(x,q.value)).length+" matching focus resources"+(q.value&&!kgMatch(n,q.value)?" (current focus retained)":"")+".";
  };
  function updateOptions(){const old=sel.value;sel.innerHTML=kgOptions(q.value,old);sel.value=old;draw();}
- function select(id){if(!g.nodes.has(id))return;q.value="";sel.innerHTML=kgOptions("",id);sel.value=id;draw();try{history.replaceState(null,"",kgFocusURL(id,url));}catch{}sel.focus();}
- sel.onchange=()=>{draw();try{history.replaceState(null,"",kgFocusURL(sel.value,url));}catch{}};
+ function select(id){if(!g.nodes.has(id))return;q.value="";sel.innerHTML=kgOptions("",id);sel.value=id;draw();try{atlasNavReplaceURL(kgFocusURL(id,url));}catch{}sel.focus();}
+ sel.onchange=()=>{draw();try{atlasNavReplaceURL(kgFocusURL(sel.value,url));}catch{}};
  q.oninput=updateOptions;type.onchange=draw;
  document.getElementById("kg-reset").onclick=()=>{q.value="";type.value="all";updateOptions();};
  document.getElementById("main").onclick=e=>{const b=e.target.closest("[data-map-id]");if(b)select(b.dataset.mapId);};draw();
