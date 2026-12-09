@@ -101,3 +101,27 @@ test("live workbench keeps one plot and all original parameter controls",()=>{
  assert.match(markup,/data-oa-tier="advanced"/);
  assert.ok(!markup.includes(">undefined<"));
 });
+
+test("Discover mode exposes all geometries and uses the existing numerical engine",()=>{
+ const context=vm.createContext({});
+ vm.runInContext(readFileSync("src/origins.js","utf8"),context);
+ vm.runInContext("const esc = s => String(s);",context);
+ vm.runInContext(readFileSync("src/origins-ui.js","utf8"),context);
+ const markup=vm.runInContext('originsMarkup(r=>"/"+r+"/")',context);
+ assert.match(markup,/id="od-landing"/);
+ assert.match(markup,/id="od-discover"[^>]*hidden/);
+ assert.match(markup,/id="oa-expert" hidden/);
+ assert.match(markup,/id="od-plot"/);
+ assert.match(markup,/id="od-interface"/);
+ const checks=vm.runInContext(`(()=>{
+  const p=origins.defaults("ORR");p.mode="reactant";
+  const a=origins.at(p,300),q=origins.copy(p);q.radius*=2;
+  const b=origins.at(q,300);
+  const keys=[...Object.keys(origins.bounds),...Object.keys(origins.surfaceBounds)].filter(k=>k!=="activation");
+  const sliders=keys.every(k=>{const [lo,hi]=origins.surfaceBounds[k]||origins.bounds[k];return [lo,hi,(lo+hi)/2].every(v=>Math.abs(odSlider(k,odSlider(k,v),true)-v)<=1e-8*Math.max(1,Math.abs(v)));});
+  const relative=(x,y)=>Math.abs(x-y)<=1e-9*Math.max(Math.abs(x),Math.abs(y),1e-30);
+  const rates=origins.geometries.every(geometry=>{const r=origins.defaults("ORR");r.geometry=geometry;r.internal=3;r.mode="reactant";const z=origins.at(r,400);return [0,1,2].every(i=>relative(odRealizedRate(r,z,i)*z.populations[i]*4*origins.F,z.contributions[i]));});
+  return {sliders,rates,geometries:origins.geometries.every(k=>Object.hasOwn(odGeometryNames,k)),microSupply:relative(b.supply,2*a.supply),microDensity:relative(b.supply/b.geometry.foot,a.supply/a.geometry.foot/2),candidateSites:relative(odCandidateCounts(q,b)[0],4*odCandidateCounts(p,a)[0])};
+ })()`,context);
+ for(const [name,passed] of Object.entries(checks))assert.ok(passed,name);
+});
