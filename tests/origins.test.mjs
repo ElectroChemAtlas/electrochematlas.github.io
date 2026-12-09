@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+const o=vm.runInNewContext(readFileSync("src/origins.js","utf8")+";origins");
+const eq=(a,b)=>assert.ok(Math.abs(a-b)<=1e-10*Math.max(Math.abs(a),Math.abs(b),1e-30),a+" != "+b);
+const copy=o.copy;
+test("site population and TOF are structurally degenerate",()=>{
+ const p=o.defaults(),z=o.at(p,300);
+ for(const [i,ratio] of [[0,2],[1,2],[5,4],[6,1],[29,1],[32,.5]])eq(o.at(o.experiment(p,i),300).Ik,z.Ik*ratio);
+ for(const mode of ["kinetic","reactant","product-cap","combined"]){
+  const q=copy(p);q.mode=mode;const b=o.experiment(q,6);
+  for(const eta of [0,150,300,450,700])eq(o.at(q,eta).I,o.at(b,eta).I);
+ }
+});
+test("analytical conductances and dimensions",()=>{
+ const p=o.defaults(),z=o.at(p,300),q=copy(p);q.radius*=2;
+ eq(o.at(q,300).Ik,4*z.Ik);eq(o.at(q,300).supply,2*z.supply);
+ q.radius=p.radius;q.D*=2;eq(o.at(q,300).supply,2*z.supply);
+ q.D=p.D;q.C*=2;eq(o.at(q,300).supply,2*z.supply);
+ q.C=p.C;q.top.rough=10;eq(o.at(q,300).supply,z.supply);
+ q.geometry="planar";const a=o.at(q,300);q.delta*=2;eq(o.at(q,300).supply,a.supply/2);
+ q.geometry="sphere";eq(o.conductance(q,q.D),4*Math.PI*q.D*q.radius*1e-6);
+ q.geometry="hemisphere";eq(o.conductance(q,q.D),2*Math.PI*q.D*q.radius*1e-6);
+ q.geometry="rde";const r=o.conductance(q,q.D);q.rpm*=4;eq(o.conductance(q,q.D),r*2);
+ q.geometry="recessed";assert.ok(o.conductance(q,q.D)<4*q.D*q.radius*1e-6);
+});
+test("alkaline OER stoichiometry and shared transport",()=>{
+ const p=o.defaults();p.geometry="cylinder";p.mode="combined";p.side.tof=40;
+ for(const eta of [0,100,300,500,700]){
+  const z=o.at(p,eta);
+  eq(z.I,o.F*z.G*(p.C-z.cs));eq(z.I,4*o.F*z.Gp*(z.cp-p.Cp));eq(z.I,4*o.F*z.rate);
+  eq(z.I,z.contributions.reduce((a,b)=>a+b,0));
+  assert.ok(z.cs>=0&&z.cs<=p.C&&z.I<=z.supply*(1+1e-10));
+ }
+ p.mode="product-cap";p.critical=p.Cp;eq(o.at(p,700).I,0);
+ p.mode="reactant";p.C=0;eq(o.at(p,700).I,0);
+ p.mode="kinetic";p.top.active=0;p.side.active=0;eq(o.at(p,700).I,0);
+});
+test("geometry and normalized currents; distinct surfaces",()=>{
+ const p=o.defaults();p.geometry="cylinder";p.top.rough=2;p.side.rough=3;const z=o.at(p,300),r=p.radius*1e-6,h=p.height*1e-6;
+ eq(z.geometry.areas[0],Math.PI*r*r);eq(z.geometry.areas[1],2*Math.PI*r*h);
+ eq(z.accessible,2*Math.PI*r*r+3*2*Math.PI*r*h);
+ eq(o.value(z,"foot","I"),z.I/z.geometry.foot*.1);
+ p.top.tof=0;eq(o.at(p,300).contributions[0],0);
+ p.geometry="porous";p.internal=5;p.internalSurface.active=1;assert.ok(o.at(p,300).contributions[2]>0);
+ p.internalSurface.active=0;eq(o.at(p,300).contributions[2],0);
+});
+test("all reactions, geometries, modes and extreme parameter bounds remain finite",()=>{
+ for(const rx of Object.keys(o.reactions))for(const geometry of o.geometries)for(const mode of o.modes){
+  const p=o.defaults(rx);Object.assign(p,{geometry,mode,radius:.005,height:10000,internal:1000,D:1e-12,Dp:1e-12,C:2000,Cp:100,delta:.01});
+  const q=o.validate(p);q.top.b=20;q.top.density=1e4;q.top.tof=1e5;q.top.rough=1000;
+  const z=o.at(q,700);for(const n of [z.I,z.Ik,z.sites,z.supply,z.removal,z.rate,z.tof,z.total])assert.ok(Number.isFinite(n)&&n>=0);
+ }
+});
