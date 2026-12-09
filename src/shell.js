@@ -78,14 +78,14 @@ function atlasNavControls(){
   forward.onclick=()=>{atlasNavRemember();history.forward();};
   // Where supported, the Navigation API can additionally detect a boundary
   // caused by leaving Atlas or opening a new tab.
-  if(window.navigation){
-    if(!navigation.canGoBack)back.disabled=true;
-    if(!navigation.canGoForward)forward.disabled=true;
+  if(window.navigation&&location.protocol!=="file:"){
+    if(!window.navigation.canGoBack)back.disabled=true;
+    if(!window.navigation.canGoForward)forward.disabled=true;
   }
 }
 function atlasNavEnter(){
   const href=location.href;
-  if(atlasNavActive?.url===href&&history.state?.atlasNavigation?.id===atlasNavActive.id)return null;
+  if(atlasNavActive?.url===href)return null;
   const previous=atlasNavActive;
   if(previous)atlasNavRemember();
   let record=atlasNavRead(),entry=history.state?.atlasNavigation,restore=null;
@@ -141,6 +141,7 @@ function atlasNavInstall(url){
       if(event.persisted){atlasNavActive=null;atlasNavEnter();}
       atlasNavControls();
     });
+    if(!document.documentElement.hasAttribute("data-single")&&["","rights"].includes(document.documentElement.dataset.route))window.addEventListener("hashchange",()=>{const y=atlasNavEnter();if(y!==null)atlasNavRestore(y);});
     document.addEventListener("click",event=>{
       const a=event.target.closest?.("a[href]");
       if(!a||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||a.hasAttribute("download")||(a.target&&a.target!=="_self"))return;
