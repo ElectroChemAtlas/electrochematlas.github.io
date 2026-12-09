@@ -1434,3 +1434,9 @@ footer a{overflow-wrap:anywhere}
 @media(max-height:520px) and (min-width:701px){.od-discover{height:calc(100dvh - 80px);min-height:350px}.od-work{grid-template-columns:minmax(155px,.65fr) minmax(0,1.6fr);grid-template-rows:minmax(0,1fr)}.od-menu{grid-row:1;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}.od-quick{grid-column:1}.od-clusters{grid-row:2;grid-column:1}.od-editor{grid-row:3;grid-column:1;max-height:125px}.od-visuals{grid-row:1;grid-column:2;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.od-product,.od-children button{animation:none!important}.od-card{transition:none}}
 @media print{.od-discover{height:auto;min-height:0;overflow:visible}.od-work,.od-visuals{display:block}.od-menu,.od-bar,.od-panel button{display:none}.od-panel{min-height:200px}}
+
+/* Three always-visible quick actions, including on touch screens. */
+.od-quick{grid-template-columns:repeat(3,minmax(0,1fr))}
+.od-paused .od-product{animation:none;opacity:.85}
+@media(prefers-reduced-motion:reduce){.od-product{opacity:.85}}
+@media(max-width:1000px){.od-quick{grid-template-columns:repeat(3,minmax(0,1fr))}.od-quick button{padding:4px;min-height:40px}}
