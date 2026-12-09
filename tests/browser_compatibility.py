@@ -37,6 +37,21 @@ try:
         assert len(save.value.path().read_bytes())>100
         # Main workbench: mobile sticky plot, guided experiment and live change from a lower parameter.
         page.goto(base+"explore/origins-activity/")
+        expect(page.locator("#od-landing")).to_be_visible()
+        page.locator('#od-landing [data-od-mode="discover"]').click()
+        expect(page.locator("#od-plot svg")).to_be_visible()
+        expect(page.locator("#od-interface svg")).to_be_visible()
+        page.locator("#od-micro").click()
+        expect(page.locator("#od-insight")).to_contain_text("4Dr")
+        page.locator("#od-value").evaluate("el=>{el.value='60';el.dispatchEvent(new Event('input',{bubbles:true}))}")
+        assert page.locator("#od-sites").inner_text()!="1×"
+        page.wait_for_function("""()=>['od-plot','od-interface','od-editor'].every(id=>{
+          const el=document.getElementById(id),r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+2&&r.height>0;
+        })""")
+        page.locator('#od-discover [data-od-mode="expert"]').click()
+        expect(page.locator("#oa-geometry")).to_have_value("microdisk")
+        expect(page.locator("#oa-reaction")).to_have_value("ORR")
+        page.goto(base+"explore/origins-activity/?reaction=OER&mode=expert")
         expect(page.locator("#oa-plot svg")).to_be_visible()
         page.locator("#oa-level").select_option("beginner")
         page.locator('[data-oa-guide="0"]').click()
