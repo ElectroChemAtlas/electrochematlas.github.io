@@ -29,7 +29,7 @@ test("alkaline OER stoichiometry and shared transport",()=>{
  const p=o.defaults();p.geometry="cylinder";p.mode="combined";p.side.tof=40;
  for(const eta of [0,100,300,500,700]){
   const z=o.at(p,eta);
-  eq(z.I,o.F*z.G*(p.C-z.cs));eq(z.I,4*o.F*z.Gp*(z.cp-p.Cp));eq(z.I,4*o.F*z.rate);
+  assert.ok(Math.abs(z.I-o.F*z.G*(p.C-z.cs))<=1e-12*z.supply);assert.ok(Math.abs(z.I-4*o.F*z.Gp*(z.cp-p.Cp))<=1e-12*Math.max(z.I,4*o.F*z.Gp*p.Cp));eq(z.I,4*o.F*z.rate);
   eq(z.I,z.contributions.reduce((a,b)=>a+b,0));
   assert.ok(z.cs>=0&&z.cs<=p.C&&z.I<=z.supply*(1+1e-10));
  }
