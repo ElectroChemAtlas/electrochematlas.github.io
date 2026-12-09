@@ -1231,3 +1231,30 @@ footer a{overflow-wrap:anywhere}
 @media(max-width:850px){#atlas-back span,#atlas-forward span{display:none}.actions{gap:4px}}
 @media(max-width:520px){header{padding-inline:10px;gap:8px}.brand strong{display:none}.actions button{min-width:44px;padding-inline:8px}.actions{gap:4px}.brand{flex-shrink:0}}
 @media print{.atlas-breadcrumb{display:none}}
+
+/* Origins of electrocatalytic activity specialist workbench */
+.oa-lab{min-width:0}
+.oa-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;align-items:end;margin:12px 0}
+.oa-controls label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px;font-weight:550}
+.oa-controls input:not([type=checkbox]),.oa-controls select,#oa-share-url{width:100%;min-width:0;max-width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)}
+.oa-controls input[type=checkbox]{align-self:flex-start}
+.oa-plot-panel{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+#oa-plot svg,#oa-geometry-figure svg,#oa-heat svg{display:block;width:100%;height:auto;max-width:100%}
+.oa-legend,.oa-buttons{display:flex;flex-wrap:wrap;gap:8px 12px}
+.oa-legend span{font-size:12px;display:inline-flex;align-items:center;gap:5px}
+.oa-legend i{width:14px;height:4px;display:inline-block}
+.oa-buttons button,.oa-controls button{min-height:44px;font-size:13px}
+.oa-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.oa-lab details{padding:12px;border:1px solid var(--line);border-radius:8px;margin:10px 0}
+.oa-lab summary{cursor:pointer;font-weight:600;min-height:32px}
+#oa-results table{font-size:12px;width:100%;min-width:0}
+#oa-results th,#oa-results td{padding:6px;overflow-wrap:anywhere}
+#oa-heat{max-width:420px}
+@media(max-width:850px){.oa-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.oa-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.oa-plot-panel{padding:6px}.oa-controls label{font-size:12px}.oa-controls input,.oa-controls select{min-height:44px}.oa-buttons button{flex:1 1 43%}}
+
+#oa-dyn-plot svg,#oa-op-plot svg,#oa-op-spectrum svg{display:block;width:100%;height:auto;max-width:100%}
+
+.oa-product-dot{animation:oa-release var(--oa-duration) linear var(--oa-delay) infinite;transform-box:fill-box;transform-origin:center}
+@keyframes oa-release{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-15px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.oa-product-dot{animation:none;opacity:.75}}
